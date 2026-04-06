@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 30 25% 97%;
+    --foreground: 0 15% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 15% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 15% 15%;
+
+    --primary: 0 40% 25%;
+    --primary-foreground: 30 25% 97%;
+
+    --secondary: 30 20% 93%;
+    --secondary-foreground: 0 15% 15%;
+
+    --muted: 30 15% 94%;
+    --muted-foreground: 0 5% 45%;
+
+    --accent: 30 20% 93%;
+    --accent-foreground: 0 15% 15%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 30 15% 88%;
+    --input: 30 15% 88%;
+    --ring: 0 40% 25%;
+
+    --radius: 0rem;
+
+    --font-heading: 'Playfair Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+}
+
+@layer components {
+  .btn-outline-dark {
+    @apply border border-foreground px-8 py-3 text-sm tracking-widest uppercase font-body font-medium transition-colors duration-300;
+    @apply hover:bg-foreground hover:text-background;
+  }
+
+  .btn-outline-light {
+    @apply border border-background px-8 py-3 text-sm tracking-widest uppercase font-body font-medium text-background transition-colors duration-300;
+    @apply hover:bg-background hover:text-foreground;
+  }
+
+  .section-padding {
+    @apply px-6 md:px-12 lg:px-20 py-16 md:py-24;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
