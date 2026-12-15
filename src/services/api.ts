@@ -361,6 +361,7 @@ export interface PlanOption {
   id: Plan; name: string; price: number; productLimit: number; features: PlanFeatures;
 }
 export interface BillingState {
+  automaticPlan?: Plan; automaticStatus?: string;
   requestedTier?:Plan;basicCheckout?:boolean;premiumCheckout?:boolean;developmentSwitching: boolean; features: PlanFeatures; plans: PlanOption[];
   plan: Plan; status: string; currentPeriodEnd: string | null;
   limit: number; productCount: number; pending: boolean; whatsappConfigured: boolean;

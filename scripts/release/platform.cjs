@@ -35,6 +35,33 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
   await page.getByText('Active stores', { exact: true }).waitFor();
   const visit = async (name) =>
     page.getByRole('navigation', { name: 'Platform navigation' }).getByRole('link', { name, exact: true }).click();
+  await visit('Sellers & stores');
+  const billing = await (await newContext({ viewport })).newPage();
+  billing.setDefaultTimeout(7000);
+  await billing.goto(web + '/dashboard/billing');
+  await billing.locator('input[type=email]').fill('shop@example.test');
+  await billing.locator('input[type=password]').fill(password);
+  await billing.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await billing.getByRole('heading', { name: 'Free plan' }).waitFor();
+  for (const [plan, limit] of [['Premium', 500], ['Basic', 100], ['Free', 10], ['Automatic', 10]]) {
+    await page.setViewportSize({ width: plan === 'Basic' ? 320 : 1280, height: 740 });
+    await button('Change plan').click();
+    const form = page.getByRole('dialog');
+    const id = (await form.getByText(/Target ·/).textContent()).split(' · ')[1];
+    await form.getByLabel('New plan').selectOption(plan.toLowerCase());
+    await form.getByLabel('Reason for this action').fill('Test requested store access');
+    await form.getByLabel(/Type the exact/).fill(id);
+    assert.equal(await form.evaluate(el => el.scrollWidth > el.clientWidth + 1), false);
+    await button('Confirm Change plan').click();
+    await page.getByText(/Paper Studio now uses/).waitFor();
+    await page.getByRole('cell', { name: '0 / ' + limit, exact: true }).waitFor();
+    await billing.reload();
+    await billing.getByRole('heading', { name: (plan === 'Automatic' ? 'Free' : plan) + ' plan' }).waitFor();
+    await billing.getByText('0 of ' + limit + ' products', { exact: true }).waitFor();
+    assert.equal(await billing.getByText(/Plan managed by the platform/).count(), plan === 'Automatic' ? 0 : 1);
+  }
+  console.log('PASS owner plan changes, seller billing and restoring automatic access');
+  await visit('Overview');
   for (const width of [1440, 768, 320, 1280]) {
     await page.setViewportSize({ width, height: 920 });
     await page.evaluate(

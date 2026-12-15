@@ -79,6 +79,10 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
 }
 
 (async () => {
+  if (process.env.BANNER_ONLY === '1') {
+    await run(require('./home-banner.cjs'), 1440, { developmentPlans: true });
+    return;
+  }
   if(process.env.PLATFORM_ONLY==='1'){await run(require('./platform.cjs'),1440);return;}
   if (process.env.SESSION_ONLY === '1') {
     await run(require('./seller-session.cjs'), 1280, { developmentPlans: true });
@@ -99,6 +103,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
     return;
   }
   if (process.env.TEMPLATES_ONLY === '1') {
+    await run(require('./home-banner.cjs'), 1440, { developmentPlans: true });
     await run(require('./templates.cjs'), 1440, { developmentPlans: true });
     return;
   }

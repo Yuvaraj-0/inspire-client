@@ -313,6 +313,29 @@
 .pa td button {
   min-height: 34px;
 }
+.pa td button.plan-edit {
+  margin-top: 5px;
+  color: var(--purple);
+  background: var(--fog);
+  padding: 5px 9px;
+}
+.pa .plan-target {
+  display: grid;
+  gap: 3px;
+  background: var(--fog);
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.pa .plan-target span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pa .plan-warning {
+  padding: 12px;
+  background: #fff5db;
+  color: #764511;
+  border-radius: 10px;
+}
 .pa .pill:is(.active, .success, .delivered, .resolved, .visible) {
   color: #116649;
   background: #dcf8ed;

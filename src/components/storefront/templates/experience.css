@@ -686,6 +686,90 @@ body:has(.sf dialog[open]) {
   overflow-wrap: anywhere;
   min-height: 44px;
 }
+.sf .sf-hero-title,
+.sf .sf-intro p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sf .sf-intro {
+  min-width: 0;
+}
+.sf .sf-read-more {
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: inherit;
+}
+.sf .sf-intro-panel {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sf .sf-full-description {
+  white-space: pre-line;
+  margin-top: 14px;
+  line-height: 1.65;
+}
+.sf .sf-hero .sf-copy .sf-intro:has(button) + .sf-button {
+  margin-top: 12px;
+}
+/* Image-first banners share the first screen with the store header and the CTA. */
+.sf[data-template="aurelia"] .sf-hero:has(.sf-intro) .sf-cover {
+  max-height: max(110px, calc(var(--screen-height, 100svh) - 570px));
+}
+.sf[data-template="aurelia"] .sf-hero:has(.sf-intro) .sf-copy {
+  padding-block: 20px;
+}
+.sf[data-template="aurelia"] .sf-hero:has(.sf-intro) .sf-hero-title {
+  margin-top: 12px;
+  font-size: clamp(34px, 5cqw, 54px);
+  -webkit-line-clamp: 2;
+}
+@container shop (max-width: 900px) {
+  .sf .sf-hero-title,
+  .sf .sf-intro p {
+    -webkit-line-clamp: 2;
+  }
+}
+@container shop (max-width: 767px) {
+  .sf[data-template] .sf-hero:has(.sf-intro) .sf-intro p {
+    margin-top: 10px;
+  }
+  .sf:is([data-template="velocity"], [data-template="terra"]) .sf-hero:has(.sf-intro) .sf-cover {
+    width: 100%;
+    max-height: max(120px, calc(var(--screen-height, 100svh) - 415px));
+  }
+}
+@container shop (max-width: 680px) {
+  .sf:is([data-template="prism"], [data-template="aurelia"]) .sf-hero:has(.sf-intro) .sf-cover {
+    max-height: max(100px, calc(var(--screen-height, 100svh) - 442px));
+  }
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) {
+    --photo-space: max(90px, calc(var(--screen-height, 100svh) - 515px - env(safe-area-inset-bottom)));
+  }
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) .sf-cover {
+    width: 100%;
+    max-height: var(--photo-space);
+  }
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) :is(.sf-inset, .sf-petal) {
+    top: min(34cqw, calc(var(--photo-space) * 0.45));
+  }
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) .sf-copy {
+    padding-top: 16px;
+  }
+}
+@media (max-height: 640px) {
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) .sf-eyebrow {
+    display: none;
+  }
+  .sf[data-template="bloom"] .sf-hero:has(.sf-intro) .sf-hero-title {
+    margin-top: 0;
+  }
+}
 .sf .sf-shelf .sf-row a {
   white-space: nowrap;
 }

@@ -1,6 +1,8 @@
 import { FormEvent, useContext, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search, ChevronRight, RefreshCw, ChevronLeft } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { planChanged } from "@/lib/planRefresh";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { root, Session, usePlatform, time, platform, title, money } from "./data";
 type Row = { id: string } & Record<string, string | number | boolean | null>;
@@ -53,8 +55,9 @@ function actions(section: string, r: Row, role: string) {
           ],
     staff: r.access === "owner" ? [] : ["role", "sign-out"],
     stores: [
+      "change-plan",
       r.status === "Active" ? "pause-store" : "resume-store",
-      "grant",
+      ...(r.planSource === "manual" ? [] : ["grant"]),
       ...(r.grantUntil ? ["revoke-grant"] : []),
       "announce",
       ...(r.status === "Suspended" ? ["transfer"] : []),
@@ -79,8 +82,40 @@ function format(key: string, x: Row[string]) {
     return <span className={"pill " + String(x).toLowerCase()}>{String(x).replace(/_/g, " ")}</span>;
   return String(x);
 }
+function PlanFields({ store }: { store: Row }) {
+  const assigned = store.planSource === "manual";
+  const automatic = String(store.automaticPlan ?? store.plan);
+  const subscription = store.automaticStatus ?? store.planSource;
+  return (
+    <>
+      <input type="hidden" name="scope" value={String(store.ownerId)} />
+      <div className="plan-target">
+        <strong>{store.name}</strong>
+        <span>/s/{store.slug}</span>
+        <p>Current access · {title(String(store.plan))} {assigned && "(manual)"}</p>
+      </div>
+      <label>
+        New plan
+        <select name="value" required defaultValue="">
+          <option value="" disabled>Choose a plan</option>
+          {["free", "basic", "premium"].map((plan) => (
+            <option key={plan} value={plan} disabled={assigned && store.plan === plan}>{title(plan)}</option>
+          ))}
+          {assigned && <option value="automatic">Automatic · {title(automatic)}</option>}
+        </select>
+      </label>
+      <p>Manual access takes effect immediately and stays in place until you choose Automatic.
+        Existing products stay saved.</p>
+      <p className={subscription === "active" ? "plan-warning" : undefined}>
+        {subscription === "active" && <strong>Active {title(automatic)} subscription. </strong>}
+        This changes access only. Existing Razorpay charges and renewals continue.
+      </p>
+    </>
+  );
+}
 export default function Records({ section }: { section: string }) {
   const { role, proof, sections } = useContext(Session);
+  const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") || "");
   const [row, setRow] = useState<Row>();
@@ -113,7 +148,10 @@ export default function Records({ section }: { section: string }) {
     try {
       await platform("/actions", proof, { action, target: row.id, ...f });
       select();
-      setSaved("Change recorded in the audit log.");
+      if (action === "change-plan") {
+        void planChanged(cache);
+        setSaved(`${row.name} now uses ${f.value === "automatic" ? "automatic plan selection" : title(String(f.value)) + " access"}. Change recorded in the audit log.`);
+      } else setSaved("Change recorded in the audit log.");
       retry();
     } catch (err) {
       setError((err as Error).message);
@@ -226,7 +264,15 @@ export default function Records({ section }: { section: string }) {
                     {data.rows.map((r) => (
                       <tr key={r.id}>
                         {columns[section].map((k) => (
-                          <td key={k}>{format(k, r[k])}</td>
+                          <td key={k}>
+                            {format(k, r[k])}
+                            {section === "stores" && k === "plan" && (
+                              <>
+                                {r.planSource === "manual" && <small> · Manual</small>}
+                                {role === "owner" && <button className="plan-edit" onClick={() => select(r, "change-plan")}>Change plan</button>}
+                              </>
+                            )}
+                          </td>
                         ))}
                         <td>
                           <button onClick={() => select(r)}>
@@ -305,6 +351,7 @@ export default function Records({ section }: { section: string }) {
                 </>
               ) : (
                 <form onSubmit={submit}>
+                  {action === "change-plan" && <PlanFields store={row} />}
                   {action === "cancel-subscription" && (
                     <p>Schedule cancellation with the provider at the end of this billing cycle.</p>
                   )}

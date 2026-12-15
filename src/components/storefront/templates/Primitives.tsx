@@ -179,6 +179,42 @@ export function Cover({ shop }: { shop: HomeProps }) {
     </div>
   );
 }
+export function HeroText({ heading, description, dot }: { heading: string; description?: string; dot?: boolean }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const summary = useRef<HTMLParagraphElement>(null);
+  const [clipped, setClipped] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const nodes = [title.current, summary.current].filter((el): el is HTMLParagraphElement => !!el);
+    const measure = () => setClipped(nodes.some(el => el.scrollHeight > el.clientHeight + 1));
+    measure();
+    const observer = new ResizeObserver(measure);
+    nodes.forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [heading, description]);
+  return (
+    <>
+      <h1 ref={title} className="sf-hero-title">{heading}{dot && <em>.</em>}</h1>
+      {(description || clipped) && (
+        <div className="sf-intro">
+          {description && <p ref={summary}>{description}</p>}
+          {clipped && (
+            <button type="button" className="sf-read-more" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+              Read more
+            </button>
+          )}
+        </div>
+      )}
+      {open && (
+        <Panel kind="intro" title="More details" close={() => setOpen(false)}>
+          <strong>{heading}</strong>
+          {description && <div className="sf-full-description">{description}</div>}
+        </Panel>
+      )}
+    </>
+  );
+}
+
 export function Copy({ shop, label, children }: { shop: HomeProps; label?: string; children?: ReactNode }) {
   const { hero } = shop.website;
   if (!hero?.enabled) return null;
@@ -190,8 +226,8 @@ export function Copy({ shop, label, children }: { shop: HomeProps; label?: strin
           {label}
         </div>
       )}
-      <h1>{hero.heading || (shop.products.length ? "The latest collection" : shop.store.name)}</h1>
-      {hero.subheading && <p>{hero.subheading}</p>}
+      <HeroText heading={hero.heading || (shop.products.length ? "The latest collection" : shop.store.name)}
+        description={hero.subheading} />
       <Link className="sf-button" to={"/s/" + shop.store.slug + (hero.buttonLink || "/products")}>
         {hero.buttonText || "Shop all products"}
         <ArrowRight size={18} />

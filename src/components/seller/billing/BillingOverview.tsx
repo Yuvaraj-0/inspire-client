@@ -51,7 +51,14 @@ export function PlanUsageSummary({ state, development, current }: Props & { curr
           </span>
         </div>
       </div>
-      {development ? (
+      {state.status === "manual" ? (
+        <div className="bp-mode bp-live">
+          <span>Plan managed by the platform. Contact support to change it.</span>
+          {state.automaticStatus === "active" && state.automaticPlan && (
+            <span>Your {state.automaticPlan} subscription continues to renew through Razorpay.</span>
+          )}
+        </div>
+      ) : development ? (
         <div className="bp-mode">
           <FlaskConical size={16} aria-hidden />
           <span>Development mode · All plans free to try</span>
@@ -79,7 +86,7 @@ export function BillingFAQ({ state, development }: Props) {
   const questions = [
     [
       "Can I change plans anytime?",
-      development
+      state.status === "manual" ? "Contact support to change your platform-managed plan." : development
         ? "Switch between all three plans here at no cost."
         : "Wait for your current subscription to finish before starting another.",
     ],

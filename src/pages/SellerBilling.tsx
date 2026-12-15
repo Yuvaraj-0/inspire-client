@@ -133,7 +133,7 @@ export default function SellerBilling() {
                 {busy ? <><LoaderCircle className="animate-spin"/>Opening checkout…</> : resume ? "Resume checkout" : "Upgrade to "+name}
                 {!busy && <ArrowRight/>}
               </Button>}
-            {!development && !active && ((premium && !state.premiumCheckout)||(id==="basic" && state.basicCheckout===false)) && <div className="bp-setup">Subscription checkout is unavailable.</div>}
+            {state.status !== "manual" && !development && !active && ((premium && !state.premiumCheckout)||(id==="basic" && state.basicCheckout===false)) && <div className="bp-setup">Subscription checkout is unavailable.</div>}
             {checkout && <div className="bp-checkout">
               <span>{name} · ₹{price}/month</span>
               {!startable && !state.pending && <span>Check your existing subscription before starting another checkout.</span>}

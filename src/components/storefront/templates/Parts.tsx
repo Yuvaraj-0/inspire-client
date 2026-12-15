@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-reac
 import { imageOf } from "./presentation";
 import { ProductGrid, ProductImage } from "@/pages/storefront/Theme";
 import { design, type HomeProps } from "./registry";
+import { HeroText } from "./Primitives";
 
 export function Hero({
   shop: { store, website, products },
@@ -28,11 +29,8 @@ export function Hero({
           <span />
           {label || (products.length ? "New arrivals" : "Welcome")}
         </div>
-        <h1>
-          {hero.heading || (products.length ? "The latest collection" : store.name)}
-          {!hero.heading && <em>.</em>}
-        </h1>
-        {hero.subheading && <p>{hero.subheading}</p>}
+        <HeroText heading={hero.heading || (products.length ? "The latest collection" : store.name)}
+          description={hero.subheading} dot={!hero.heading} />
         <Link className="sf-button" to={root + (hero.buttonLink || "/products")}>
           {hero.buttonText || "Shop all products"}
           <ArrowRight size={18} />
