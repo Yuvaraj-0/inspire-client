@@ -81,6 +81,7 @@ type Rule =
   | "payment"
   | "merchant"
   | "local"
+  | "delivery"
   | "email"
   | "chat"
   | "phone"
@@ -359,16 +360,18 @@ export const groups: Group[] = [
         "recovery",
         "Cart recovery rules",
         ShoppingCart,
-        "Set reminder rules for signed-in shoppers who opt in. Automatic sending is disabled.",
+        "Choose a reminder delay and an optional coupon for saved carts.",
         "premium",
       ),
       feature(
         "reminders",
         "Recovery emails",
         Mail,
-        "Preview reminders in the local inbox. No email is delivered.",
-        "local",
+        "Remind verified customers who opt in when email delivery is configured.",
+        "delivery",
       ),
+      feature("bulk-email", "Bulk email", Mail, "Schedule email campaigns for subscribers.", "delivery"),
+      feature("bulk-whatsapp", "Bulk WhatsApp", Megaphone, "Send approved WhatsApp templates to subscribers.", "delivery"),
     ],
   },
 ];
@@ -415,8 +418,12 @@ export function resolveFeature(
   if ((rule === "whatsapp" && !features.whatsappOrdering) || (rule === "chat" && id === "free"))
     return locked("Basic");
   if (rule === "phone" && id !== "premium") return locked("Premium");
-  if (["premium", "domain", "local", "payment", "merchant"].includes(rule) && !features.premiumTools)
+  if (["premium", "domain", "local", "payment", "merchant", "delivery"].includes(rule) && !features.premiumTools)
     return locked("Premium");
+  if (rule === "delivery")
+    return development
+      ? { indicator: "preview", text: "Preview", brief: brief + " No messages leave the local preview." }
+      : { indicator: "setup", text: "Provider setup", brief: brief + " Check delivery status in Marketing." };
   if (rule === "local")
     return development
       ? { indicator: "preview", text: "Preview", brief }

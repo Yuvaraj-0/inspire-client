@@ -92,7 +92,7 @@ it("keeps ordering and developer contact setup independent", () => {
 });
 
 it("keeps previews distinct from enabled features and live providers", () => {
-  for (const id of ["payments", "domain", "copy", "marketing-copy", "reminders"]) {
+  for (const id of ["payments", "domain", "copy", "marketing-copy", "reminders", "bulk-email", "bulk-whatsapp"]) {
     expect(row(id, basic).indicator).toBe("locked");
     expect(row(id, premium).indicator).toBe("preview");
     expect(["setup", "unavailable"]).toContain(row(id, premium, { development: false }).indicator);

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useShop, money } from "@/pages/storefront/Storefront";
 import { request, type StoreSettings, type CheckoutQuote } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
+import { authPage } from "@/lib/authDestination";
 import { base, useAction, useData } from "./api";
 export function Reminders() {
   const { store, root, basket, website, mergeItems } = useShop();
@@ -11,7 +12,7 @@ export function Reminders() {
   const [params, change] = useSearchParams();
   const token = params.get("resume");
   const eligible = !!website.features?.premiumTools;
-  const q = useData<{ consent: boolean;preview:boolean;delivery:boolean }>("/recovery", store.slug, eligible && !!user);
+  const q = useData<{ consent: boolean;preview:boolean;delivery:boolean;verified:boolean }>("/recovery", store.slug, eligible && !!user);
   const { send, busy } = useAction(store.slug);
   const lines = JSON.stringify(
     basket.lines.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })),
@@ -19,7 +20,7 @@ export function Reminders() {
   const active = q.data?.consent;
   const [off, set] = useState(false);
   useEffect(() => {
-    if (!user || !active || !eligible || off || token) return;
+    if (!user || !active || !eligible || off || token || !(q.data?.preview || q.data?.delivery)) return;
     const controller = new AbortController();
     const timer = setTimeout(
       () =>
@@ -41,10 +42,11 @@ export function Reminders() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [user, active, eligible, basket.requestId, basket.lines.length, lines, off, store.slug, token]);
+  }, [user, active, eligible, basket.requestId, basket.lines.length, lines, off, store.slug, token, q.data?.preview, q.data?.delivery]);
+  if (token && !/^[a-f0-9]{48}$/.test(token)) return <p role="alert">Invalid cart recovery link.</p>;
   if (!user)
     return token ? (
-      <Link to={"/signin?returnTo=" + root + "/account"}>Sign in first, then reopen your recovery link</Link>
+      <Link to={authPage("/signin", root + "/cart?resume=" + token)}>Sign in to restore your cart</Link>
     ) : null;
   async function stop() {
     set(true);
@@ -101,6 +103,8 @@ export function Reminders() {
           Save my cart for email reminders {q.data.preview && "(preview only)"}
         </label>
       )}
+      {active && q.data?.delivery && !q.data.verified &&
+        <Link to="/account-access#verify">Verify your email to receive reminders</Link>}
       {!eligible && params.has("unsubscribe") && <button onClick={stop}>Unsubscribe from cart reminders</button>}
     </div>
   );
@@ -126,7 +130,9 @@ export function Recovery() {
     <>
       <section className="px-box">
         <h3>Cart reminders</h3>
-        <p>Only opted-in customer carts appear here. {q.data.delivery?"Verified customers can receive reminders.":"No emails are sent."}</p>
+        <p>Only opted-in customer carts appear here. {demo ? "Preview only. Run the simulation below." :
+          q.data.delivery ? "Verified customers receive one reminder after the delay unless they order or opt out." :
+          "Email is off. Ask the platform owner to enable Resend and cart recovery."}</p>
         <form
           className="px-row"
           onSubmit={(e) => {
@@ -137,13 +143,14 @@ export function Recovery() {
         >
           <label>
             Delay in minutes
-            <input name="delay" type="number" min={demo ? 0 : 10} defaultValue={delay} required />
+            <input name="delay" type="number" min={demo ? 0 : 10} max={43200} defaultValue={delay} required />
           </label>
           <label>
             Optional coupon
-            <input name="incentive" defaultValue={incentive} />
+            <input name="incentive" maxLength={40} pattern={"[A-Za-z0-9_\\-]*"} defaultValue={incentive} />
           </label>
           <button disabled={busy}>Save rules</button>
+          <button type="button" onClick={() => void q.refetch()}>Refresh status</button>
         </form>
         {demo && (
           <button

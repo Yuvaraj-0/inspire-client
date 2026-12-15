@@ -95,7 +95,7 @@ module.exports = async function pricing({ web, newContext, viewport, call }) {
     const rows = card.locator('.bp-feature button');
     await rows.first().waitFor();
     const labels = await rows.evaluateAll((nodes) => nodes.map((b) => b.querySelector('span').textContent));
-    assert.equal(labels.length, [32, 34, 58][index], tier + ' feature count');
+    assert.equal(labels.length, [32, 34, 60][index], tier + ' feature count');
     await card.getByText(labels.length + ' features', { exact: true }).waitFor();
     assert.deepEqual(
       labels.filter((label) => previous.includes(label)),
@@ -103,7 +103,8 @@ module.exports = async function pricing({ web, newContext, viewport, call }) {
     );
     previous = labels;
     for (const label of ['WhatsApp ordering', 'WhatsApp support']) assert.equal(labels.includes(label), index > 0);
-    for (const label of ['Discount coupons', 'Online payments', 'Wishlist', 'Direct phone support'])
+    for (const label of ['Discount coupons', 'Online payments', 'Wishlist', 'Direct phone support',
+      'Recovery emails', 'Bulk email', 'Bulk WhatsApp'])
       assert.equal(labels.includes(label), tier === 'Premium');
     assert.equal(await card.locator('[data-indicator=locked],[data-indicator=unavailable]').count(), 0);
     if (tier !== 'Premium') assert.doesNotMatch(await card.innerText(), /Premium|Analytics & AI|Marketing/i);

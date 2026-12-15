@@ -4,6 +4,7 @@ import { ArrowUpRight, CheckCheck, LogOut, MapPin, Package, Truck } from "lucide
 import { authPage } from "@/lib/authDestination";
 import { ApiError } from "@/services/api";
 import { useShop } from "../Storefront";
+import { OfferPreferences } from "@/premium/OfferPreferences";
 import { Face } from "./AccountMenu";
 import { links, useSignOut } from "./navigation";
 import { date, useCustomer, useCustomerQuery, useProfile, type Overview, type Profile } from "./data";
@@ -119,7 +120,7 @@ export default function Account() {
           <Route path="orders/:id" element={<Detail />} />
           <Route path="orders/:id/track" element={<Detail tracking />} />
           <Route path="addresses" element={<AddressBook person={person} />} />
-          <Route path="settings" element={<Settings person={person} />} />
+          <Route path="settings" element={<><Settings person={person} /><OfferPreferences /></>} />
           <Route path="*" element={<Navigate replace to={path} />} />
         </Routes>
       </div>

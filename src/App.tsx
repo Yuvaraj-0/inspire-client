@@ -90,7 +90,7 @@ const App = () => (
                 <Route path="website" element={<SellerWebsitePage />} />
                 <Route path="settings" element={<SellerSettings />} />
                 <Route path="marketing" element={<Navigate replace to="/dashboard/marketing/campaigns"/>}/>
-                {["reviews","customers","payments","marketing/campaigns","marketing/coupons","marketing/abandoned-carts","analytics","ai","settings/domain","website/branding"].map(path=><Route key={path} path={path} element={<Suspense fallback={<p>Opening tools…</p>}><Tools/></Suspense>}/>)}
+                {["reviews","customers","payments","marketing/campaigns","marketing/coupons","marketing/abandoned-carts","marketing/email","marketing/whatsapp","analytics","ai","settings/domain","website/branding"].map(path=><Route key={path} path={path} element={<Suspense fallback={<p>Opening tools…</p>}><Tools/></Suspense>}/>)}
                 <Route path="billing" element={<SellerBilling />} />
               </Route>
 

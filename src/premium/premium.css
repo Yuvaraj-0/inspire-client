@@ -275,3 +275,30 @@
     transform: none !important;
   }
 }
+.px-message-preview {
+  display: grid;
+  gap: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f7fc;
+  padding: 18px;
+  border-radius: 14px;
+}
+.px-message-preview span {
+  color: #4937b0;
+}
+.sf .px-offers {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.sf .px-offers label {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+.sf .px-offers input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+}

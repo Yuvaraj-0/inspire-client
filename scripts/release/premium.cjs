@@ -44,6 +44,27 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await link('View plans').click();
   await btn('Try Premium for free').click();
   await page.getByText('1 of 500 products').waitFor();
+  await open('/s/flora/account/settings');
+  for (const label of ['Email', 'WhatsApp']) {
+    const input = page.getByLabel(label + ' offers (preview only)', { exact: true });
+    await input.click();
+    await page.locator('.px-offers input:checked:enabled').nth(label === 'Email' ? 0 : 1).waitFor();
+  }
+  await capture('marketingPreferences');
+  for (const label of ['Email', 'WhatsApp']) {
+    await open('/dashboard/marketing/' + label.toLowerCase());
+    await btn('New ' + label + ' campaign').click();
+    await fill('Campaign name', 'Weekend collection');
+    if (label === 'Email') await fill('Email subject', 'New arrivals at Flora');
+    await fill('Offer message', 'Explore our Indigo collection this weekend.');
+    await btn('Save draft').click();
+    await btn('Review campaign').click();
+    await capture('marketing' + label);
+    await btn('Confirm simulation').click();
+    await page.getByText('1 simulated', { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText('1 simulated', { exact: true }).waitFor();
+  }
   await link('Marketing').click();
   await btn('New campaign').click();
   await fill('Campaign name', 'Summer');
@@ -82,6 +103,26 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await link('Cart (1)').click();
   await page.getByLabel(/Save my cart/).click();
   await page.getByText('Reminders enabled').first().waitFor();
+  await open('/dashboard/marketing/abandoned-carts');
+  await fill('Delay in minutes', '0');
+  await fill('Optional coupon', 'HELLO');
+  await btn('Save rules').click();
+  await page.getByText('Saved', { exact: true }).first().waitFor();
+  await btn('Simulate recovery job').click();
+  await page.getByText(/Try HELLO at checkout/).waitFor();
+  const recovery = await link('Customer recovery link').getAttribute('href');
+  const fresh = await newContext({ viewport });
+  const returning = await fresh.newPage();
+  returning.setDefaultTimeout(7000);
+  await returning.goto(web + recovery);
+  await returning.getByRole('link', { name: 'Sign in to restore your cart' }).click();
+  await returning.locator('input[type=email]').fill(email);
+  await returning.locator('input[type=password]').fill(password);
+  await returning.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await returning.getByRole('button', { name: 'Restore saved items' }).click();
+  await returning.getByText('Indigo tote', { exact: true }).first().waitFor();
+  await fresh.close();
+  await open('/s/flora/cart');
   await link('Checkout').click();
   await fill('Full name', 'Buyer');
   await fill('Phone number', '9876543210');

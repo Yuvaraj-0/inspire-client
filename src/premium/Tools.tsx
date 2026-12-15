@@ -11,6 +11,7 @@ import Payments from "./Payments";
 import Customers from "./Customers";
 import { Domain, Branding } from "./Identity";
 import { Recovery } from "./Recovery";
+import { Broadcasts } from "./Broadcasts";
 import Studio from "./Studio";
 const Analytics = lazy(() => import("./Analytics"));
 const pages = {
@@ -19,9 +20,11 @@ const pages = {
   "marketing/coupons": ["Coupons", "Set discount rules for your catalog.", Coupons],
   "marketing/abandoned-carts": [
     "Abandoned carts",
-    "Review reminder consent and preview recovery messages.",
+    "Set up reminders for customers who save a cart.",
     Recovery,
   ],
+  "marketing/email": ["Bulk email", "Send offers to your email subscribers.", () => <Broadcasts channel="email" />],
+  "marketing/whatsapp": ["Bulk WhatsApp", "Reach customers who opted in through WhatsApp.", () => <Broadcasts channel="whatsapp" />],
   customers: ["Customers", "Explore purchase history and customer segments.", Customers],
   payments: ["Payments", "Choose how your customers can pay at checkout.", Payments],
   analytics: ["Analytics", "Track sales, orders and product performance.", Analytics],
