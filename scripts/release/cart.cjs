@@ -1,0 +1,85 @@
+const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
+module.exports = async function verify({ api, web, newContext, viewport }) {
+  async function seller(slug, name, product, variants) {
+    const email = slug + "@example.test", password = randomUUID();
+    const post = async (p, body, token2) => {
+      const r = await fetch(api + p, { method: "POST", headers: { "Content-Type": "application/json", ...token2 ? { authorization: "Bearer " + token2 } : {} }, body: JSON.stringify(body) });
+      assert.ok(r.ok, "Fixture setup failed " + r.status);
+      return r.json();
+    };
+    const { token } = await post("/auth/register", { email, password });
+    await post("/api/store", { name, slug }, token);
+    await post("/api/seller/products", { name: product, category: "gear", basePrice: 85, variants }, token);
+    return { email, password, token };
+  }
+  const a = await seller("linen", "Linen House", "Field shirt", [{ color: "Navy", colorHex: "#123456", sizes: [{ size: "S", price: 90, stock: 4 }, { size: "L", price: 125, stock: 2 }] }]);
+  const b = await seller("trail", "Trail Goods", "Day bag", []);
+  const owner = await newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  const sellerPage = await owner.newPage();
+  await sellerPage.route(/^https:\/\//, (r) => r.abort());
+  await sellerPage.goto(web + "/dashboard", { waitUntil: "domcontentloaded" });
+  await sellerPage.locator("input[type=email]").fill(a.email);
+  await sellerPage.locator("input[type=password]").fill(a.password);
+  await sellerPage.getByRole("button", { name: "Sign In", exact: true }).click();
+  await sellerPage.getByRole("button", { name: "Copy store URL" }).click();
+  await sellerPage.getByText("Store URL copied").waitFor();
+  const copied = await sellerPage.evaluate(() => navigator.clipboard.readText());
+  assert.equal(copied, web + "/s/linen");
+  const guest = await newContext({ viewport });
+  const page = await guest.newPage();
+  page.setDefaultTimeout(7e3);
+  await page.route(/^https:\/\//, (r) => r.abort());
+  await page.goto(copied);
+  await page.getByRole("link", { name: /Field shirt/ }).click();
+  await page.getByLabel("Size").selectOption("L");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByText("Navy / L").waitFor();
+  await page.goto(web + "/s/trail/cart");
+  await page.getByText("Your cart is empty.").waitFor();
+  await page.getByRole("link", { name: "Continue shopping" }).click();
+  await page.getByRole("link", { name: /Day bag/ }).click();
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByRole("heading", { name: "Your cart" }).waitFor();
+  await page.reload();
+  await page.getByRole("link", { name: "Day bag" }).waitFor();
+  await page.goto(copied + "/cart");
+  await page.getByText("Navy / L").waitFor();
+  assert.equal(await page.getByText("Day bag").count(), 0);
+  await page.getByRole("link", { name: "Checkout" }).click();
+  await page.getByLabel("Full name").fill("Guest Buyer");
+  await page.getByLabel("Phone number").fill("bad");
+  await page.getByLabel("Email address").fill("guest@example.test");
+  await page.getByLabel("City").fill("Chennai");
+  await page.getByLabel("State").fill("Tamil Nadu");
+  await page.getByLabel("Postal code").fill("600001");
+  await page.getByLabel("Delivery address").fill("12 Test Lane");
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.getByLabel("Full name").inputValue(), "Guest Buyer");
+  assert.equal(await page.getByLabel("Delivery address").inputValue(), "12 Test Lane");
+  await page.getByLabel("Phone number").fill("9876543210");
+  await page.route(api + "/api/public/linen/orders", async (route) => {
+    const res = await route.fetch();
+    assert.equal(res.status(), 201);
+    await route.abort();
+  }, { times: 1 });
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByText(/Failed to fetch/i).waitFor();
+  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByRole("heading", { name: "Order confirmed" }).waitFor();
+  await page.getByText(/Pay ₹125.00 on delivery/).waitFor();
+  await page.getByRole("link", { name: "Continue shopping" }).click();
+  await page.getByRole("link", { name: "Cart (0)" }).click();
+  await page.getByText("Your cart is empty.").waitFor();
+  await page.goto(web + "/s/trail/cart");
+  await page.getByRole("link", { name: "Day bag" }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("token")), null);
+  for (const [seller2, expected] of [[a, 1], [b, 0]]) {
+    const r = await fetch(api + "/api/seller/orders", { headers: { authorization: "Bearer " + seller2.token } });
+    const orders = await r.json();
+    assert.equal(orders.length, expected);
+    if (expected) assert.equal(orders[0].totalAmount, 125);
+  }
+  console.log("PASS mobile viewport: copied dashboard URL, signed-out variant shopping, two isolated carts after refresh, failed phone validation, lost response replay, confirmation, seller order visibility.");
+};

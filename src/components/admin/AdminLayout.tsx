@@ -9,7 +9,7 @@ import { getContactMessages, type ApiContactMessage } from "@/services/api";
 
 const playDing = () => {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContext = window.AudioContext || (window as Window & {webkitAudioContext?:typeof window.AudioContext}).webkitAudioContext;
     if (!AudioContext) return;
     const ctx = new AudioContext();
     const osc = ctx.createOscillator();
@@ -46,27 +46,39 @@ export default function AdminLayout() {
     if (!token) return;
 
     const API_BASE = import.meta.env.VITE_BASE_URL || "http://localhost:3001";
-    const eventSource = new EventSource(`${API_BASE}/admin/notifications?token=${token}`);
-    
-    eventSource.onmessage = (event) => {
+    const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout>;
+    async function subscribe() {
       try {
-        const data = JSON.parse(event.data) as ApiContactMessage;
-        
-        // Append new message to the top!
-        setMessages(prev => [data, ...prev]);
-
-        playDing();
-        toast({
-          title: "New Message from " + data.firstName,
-          description: `Email: ${data.email}\nMessage: ${data.message}`,
-          duration: 10000,
+        const stream = await fetch(API_BASE + "/admin/notifications", {
+          headers: { Authorization: "Bearer " + token }, signal: controller.signal,
         });
-      } catch (err) {
-        console.error("Failed to parse SSE data", err);
+        if (stream.status === 401 || stream.status === 403) return;
+        if (!stream.ok || !stream.body) throw new Error("Stream unavailable");
+        const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+        let pending = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          pending += value;
+          let end;
+          while ((end = pending.indexOf("\n\n")) !== -1) {
+            const event = pending.slice(0, end);
+            pending = pending.slice(end + 2);
+            if (!event.startsWith("data: ")) continue;
+            const data = JSON.parse(event.slice(6)) as ApiContactMessage;
+            setMessages(prev => [data, ...prev]);
+            playDing();
+            toast({ title: "New Message from " + data.firstName, description: data.message });
+          }
+        }
+      } catch {
+        // A disconnected stream reconnects while the layout is mounted.
       }
-    };
-
-    return () => eventSource.close();
+      if (!controller.signal.aborted) retry = setTimeout(subscribe, 3000);
+    }
+    void subscribe();
+    return () => { controller.abort(); clearTimeout(retry); };
   }, []);
 
   return (

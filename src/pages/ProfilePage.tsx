@@ -33,6 +33,7 @@ export default function ProfilePage() {
       case "pending": return <Clock className="w-4 h-4" />;
       case "paid": return <CheckCircle2 className="w-4 h-4" />;
       case "processing": return <Package className="w-4 h-4" />;
+      case "out_for_delivery":
       case "shipped": return <Truck className="w-4 h-4" />;
       case "delivered": return <CheckCircle2 className="w-4 h-4" />;
       case "cancelled": return <XCircle className="w-4 h-4" />;
@@ -45,6 +46,7 @@ export default function ProfilePage() {
       case "pending": return "secondary";
       case "paid": return "default";
       case "processing": return "default";
+      case "out_for_delivery":
       case "shipped": return "default";
       case "delivered": return "outline";
       case "cancelled": return "destructive";
@@ -111,7 +113,7 @@ export default function ProfilePage() {
   <span>Total: ₹{(order.totalAmount ?? 0).toFixed(2)}</span>  {/* ✅ fixed */}
   <Badge variant={getStatusColor(order.status)} className="flex items-center gap-1.5 capitalize px-3 py-1">
     {getStatusIcon(order.status)}
-    {order.status}
+    {order.status.replace(/_/g," ")}
   </Badge>
 </div>
                       </div>
@@ -122,7 +124,7 @@ export default function ProfilePage() {
                          <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Tracking Status</h4>
                          <div className="flex items-center gap-2 text-sm text-foreground">
                             {getStatusIcon(order.status)}
-                            <span>Your order is currently <strong className="capitalize">{order.status}</strong>.</span>
+                            <span>Your order is currently <strong className="capitalize">{order.status.replace(/_/g," ")}</strong>.</span>
                          </div>
                       </div>
 

@@ -1,0 +1,158 @@
+import type { HomeProps } from "../registry";
+import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
+import { Link } from "react-router-dom";
+import { Diamond } from "lucide-react";
+import { Shelf, Story } from "../Parts";
+import { Copy, Cover, Feature, Disclosure, ItemLink, Accordion } from "../Primitives";
+import "./style.css";
+
+export default function Home(shop: HomeProps) {
+  return (
+    <>
+      {shop.website.hero?.enabled && (
+        <section className="sf-hero">
+          <Cover shop={shop} />
+          <Copy shop={shop} label="The collection" />
+        </section>
+      )}
+      <Shelf shop={shop} />
+      {shop.products.length > 1 && (
+        <Feature shop={shop} product={shop.products[2] || shop.products[0]} caption="In detail" />
+      )}
+      <Story shop={shop} />
+      {shop.website.contact?.enabled &&
+        (shop.website.contact.phone ||
+          shop.website.contact.email ||
+          shop.website.contact.address ||
+          shop.website.contact.mapLink) && (
+          <section className="au-concierge">
+            <Diamond strokeWidth={1} aria-hidden />
+            <h2>Personal assistance</h2>
+            <Link to={"/s/" + shop.store.slug + "/contact"}>Contact the boutique ↗</Link>
+          </section>
+        )}
+    </>
+  );
+}
+export function Header(c: Chrome) {
+  return (
+    <>
+      <div className="sf-head sf-width">
+        {c.menu}
+        <div className="sf-desktop">{c.contact}</div>
+        {c.brand}
+        {c.tools}
+      </div>
+      <div className="sf-nav-belt">
+        {c.nav}
+        {c.directory && <Disclosure label="Collections">{c.directory}</Disclosure>}
+      </div>
+    </>
+  );
+}
+export function Mobile(c: Chrome) {
+  return (
+    <>
+      {c.mark}
+      <div className="sf-menu-photo">
+        <Cover shop={c} />
+      </div>
+      {c.nav}
+      <Accordion title="Collections">{c.directory}</Accordion>
+    </>
+  );
+}
+export function Footer(c: Chrome) {
+  return (
+    <>
+      {c.mark}
+      <div className="au-footer">
+        {c.nav}
+        {c.contact}
+        {c.legal}
+      </div>
+    </>
+  );
+}
+export function Card(c: CardProps) {
+  return (
+    <>
+      <ItemLink href={c.href}>
+        {c.photo}
+        <header className="au-title">
+          <small>{c.product.category}</small>
+          {c.title}
+          {c.price}
+          {c.rating}
+        </header>
+      </ItemLink>
+      {c.wish}
+      {c.quick("View details")}
+    </>
+  );
+}
+export function Listing(c: ListingProps) {
+  return (
+    <>
+      <div className="au-intro">
+        {c.heading}
+        {c.tabs}
+      </div>
+      <div className="sf-toolbar">
+        {c.query}
+        {c.sort}
+      </div>
+      {c.results}
+    </>
+  );
+}
+export function Detail(c: DetailProps) {
+  return (
+    <div className="sf-product">
+      {c.gallery}
+      <article className="sf-buy">
+        <div className="au-title">
+          {c.name}
+          {c.price}
+        </div>
+        {c.options}
+        {c.buy}
+        {c.description && <Accordion title="About this piece">{c.description}</Accordion>}
+        {c.specs}
+        {c.wish}
+      </article>
+    </div>
+  );
+}
+export function Gallery(c: GalleryProps) {
+  return (
+    <>
+      {c.thumbs}
+      <figure>
+        {c.photo}
+        {c.controls}
+      </figure>
+    </>
+  );
+}
+export function Bag(c: CartProps) {
+  return (
+    <>
+      {c.heading}
+      <div className="au-order">
+        {c.lines.map((l) => (
+          <article key={l.key}>
+            {l.photo}
+            {l.info}
+            {l.controls}
+          </article>
+        ))}
+      </div>
+      <aside className="sf-summary">
+        <small className="sf-overline">Order summary</small>
+        {c.summary}
+        {c.actions}
+      </aside>
+    </>
+  );
+}

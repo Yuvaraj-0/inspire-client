@@ -1,0 +1,105 @@
+const assert = require('node:assert/strict');
+const { randomUUID, createHmac } = require('node:crypto');
+function code(secret) {
+  const bits = Array.from(secret, (c) =>
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'),
+  ).join('');
+  const bytes = Buffer.from(bits.match(/.{8}/g).map((x) => parseInt(x, 2)));
+  const step = Buffer.alloc(8);
+  step.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const hash = createHmac('sha1', bytes).update(step).digest();
+  return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
+  const password = randomUUID(),
+    email = 'owner@platform.example.test';
+  await call('/auth/register', null, { email, password });
+  await mongoose.connection.collection('users').updateOne({ email }, { $set: { platformRole: 'owner' } });
+  const seller = await call('/auth/register', null, { email: 'shop@example.test', password });
+  await call('/api/store', seller.token, { name: 'Paper Studio', slug: 'paper-studio' });
+  await call('/api/seller/support', seller.token, { message: 'Help with branding' });
+  const page = await (await newContext({ viewport })).newPage();
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.name));
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  await page.goto(web + '/super-admin');
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await button('Sign In').click();
+  await button('Set up authenticator').click();
+  const secret = await page.locator('code').textContent();
+  await page.getByLabel('Authenticator or recovery code').fill(code(secret));
+  await button('Verify and continue').click();
+  await button('I saved the codes').click();
+  await page.getByText('Active stores', { exact: true }).waitFor();
+  const visit = async (name) =>
+    page.getByRole('navigation', { name: 'Platform navigation' }).getByRole('link', { name, exact: true }).click();
+  for (const width of [1440, 768, 320, 1280]) {
+    await page.setViewportSize({ width, height: 920 });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (process.env.STYLE_CAPTURE)
+      await page.screenshot({
+        path: process.env.STYLE_CAPTURE + '/owner-' + width + '.jpg',
+        quality: 86,
+        animations: 'disabled',
+      });
+    if (overflow)
+      console.log(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('.pa *')]
+            .filter((el) => el.getBoundingClientRect().right > innerWidth + 1 && !el.closest('nav,.scroll'))
+            .slice(0, 15)
+            .map((el) => [
+              el.tagName,
+              el.className?.baseVal || el.className,
+              Math.round(el.getBoundingClientRect().right),
+            ]),
+        ),
+      );
+    assert.equal(overflow, 0, 'Dashboard overflow at ' + width + ' by ' + overflow);
+  }
+  const [download] = await Promise.all([page.waitForEvent('download'), button('Export CSV').click()]);
+  assert.ok(download.suggestedFilename().endsWith('.csv'));
+  for (const name of [
+    'User accounts',
+    'Customers',
+    'Sellers & stores',
+    'Products',
+    'Orders',
+    'Subscriptions',
+    'Payments',
+    'Reviews',
+    'Announcements',
+    'Staff access',
+    'Audit log',
+    'Operations',
+    'Support inbox',
+  ]) {
+    await visit(name);
+    await page.getByText(/^[0-9,]+ records?$/).waitFor();
+  }
+  await button('View').first().click();
+  const dialog = page.getByRole('dialog');
+  const target = (await dialog.getByText(/Target ·/).textContent()).split(' · ')[1];
+  await button('Reply').click();
+  await dialog.getByLabel('Message').fill('Open the website settings.');
+  await dialog.getByLabel('Reason for this action').fill('Branding request');
+  await dialog.getByLabel(/Type the exact/).fill(target);
+  await button('Confirm Reply').click();
+  await page.getByText(/Change recorded/).waitFor();
+  assert.equal(
+    (await call('/api/seller/support/tickets', seller.token))[0].replies[0],
+    'Open the website settings.',
+  );
+  await page.reload();
+  await page.getByLabel('Authenticator or recovery code').waitFor();
+  assert.equal(await page.getByRole('table').count(), 0);
+  assert.deepEqual(errors, []);
+  console.log(
+    'PASS platform sign-in, MFA, charts, CSV, all record pages, ticket reply, refresh lock and four widths',
+  );
+};

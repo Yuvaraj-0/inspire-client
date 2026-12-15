@@ -1,0 +1,61 @@
+.sf .ca-trigger,
+.ca-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+}
+.sf .ca-trigger {
+  width: 44px;
+  min-height: 44px;
+  transition: background 0.2s;
+}
+.ca-trigger:hover {
+  background: var(--soft);
+}
+.ca-face {
+  width: 34px;
+  height: 34px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  overflow: hidden;
+}
+.ca-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@container shop (max-width:560px) {
+  .sf .sf-head,
+  .sf .sf-actions {
+    gap: 1px;
+  }
+  .sf .sf-menu {
+    width: 36px;
+  }
+  .sf .sf-actions a:first-child {
+    justify-content: center;
+    width: 40px;
+  }
+  .sf .sf-actions .sf-cart {
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .sf .sf-mark {
+    gap: 4px;
+  }
+  .sf .sf-mark :is(svg, img) {
+    width: 24px;
+    height: 24px;
+  }
+}
+@container shop (max-width:380px) {
+  .sf .sf-head .sf-mark :is(svg, img) {
+    display: none;
+  }
+  .sf .sf-head .sf-mark {
+    font-size: 16px;
+  }
+}

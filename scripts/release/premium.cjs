@@ -1,0 +1,159 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+module.exports = async ({ web, api, call, newContext, viewport }) => {
+  const password = randomUUID();
+  const email = 'premium@example.test';
+  const { token } = await call('/auth/register', null, { email, password });
+  await call('/api/store', token, { slug: 'flora', name: 'Flora Studio' });
+  const item = await call('/api/seller/products', token, {
+    name: 'Indigo tote',
+    category: 'bags',
+    basePrice: 799,
+  });
+  const page = await (await newContext({ viewport })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.name));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) errors.push('Console error');
+  });
+  page.on('response', (r) => {
+    if (r.url().startsWith(api) && r.status() >= 400) errors.push(new URL(r.url()).pathname + ' ' + r.status());
+  });
+  page.on('request', (r) => {
+    if (new URL(r.url()).hostname.endsWith('razorpay.com')) errors.push('Provider request');
+  });
+  page.setDefaultTimeout(7000);
+  const open = (p) => page.goto(web + p, { waitUntil: 'domcontentloaded' });
+  const btn = (name) => page.getByRole('button', { name, exact: true });
+  const link = (name) => page.getByRole('link', { name, exact: true });
+  const fill = (label, value) => page.getByLabel(label, { exact: true }).fill(value);
+  async function capture(name) {
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= viewport.width, name + ' overflow ' + width + ' at ' + viewport.width);
+    if (process.env.STYLE_CAPTURE)
+      await page.screenshot({
+        path: process.env.STYLE_CAPTURE + '/' + name + viewport.width + '.jpg',
+        animations: 'disabled',
+        fullPage: true,
+      });
+  }
+  await open('/dashboard/reviews');
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await btn('Sign In').click();
+  await link('View plans').click();
+  await btn('Try Premium for free').click();
+  await page.getByText('1 of 500 products').waitFor();
+  await link('Marketing').click();
+  await btn('New campaign').click();
+  await fill('Campaign name', 'Summer');
+  await fill('Heading', 'Sunshine collection');
+  const photo = { name: 'test.png', mimeType: 'image/png', buffer: await page.locator('h3').first().screenshot() };
+  await page.getByLabel('Desktop image').setInputFiles(photo);
+  await btn('Remove image').waitFor();
+  await page.getByLabel('Publish on schedule').check();
+  await capture('campaign');
+  await btn('Save campaign').click();
+  await btn('Pause').waitFor();
+  await link('Coupons').click();
+  await btn('Create coupon').click();
+  await fill('Coupon code', 'HELLO');
+  await page.getByLabel('Active', { exact: true }).check();
+  await btn('Save coupon').click();
+  await btn('Disable').waitFor();
+  await link('Payments').click();
+  await btn('Enable online payments').click();
+  await btn('Disable online payments').waitFor();
+  await link('AI Studio').click();
+  await fill('name', 'Handmade tote');
+  await btn('Generate draft').click();
+  await btn('Regenerate').waitFor();
+  await capture('studio');
+  await open('/dashboard/settings/domain');
+  await fill('Domain', 'flora.test');
+  await btn('Connect domain').click();
+  await btn('Simulate verification').click();
+  await link('Open mapped store').click();
+  await page.getByText('Sunshine collection').waitFor();
+  await capture('premiumShop');
+  await btn('Save to wishlist').click();
+  await link('Wishlist (1)').click();
+  await btn('Move to cart').click();
+  await link('Cart (1)').click();
+  await page.getByLabel(/Save my cart/).click();
+  await page.getByText('Reminders enabled').first().waitFor();
+  await link('Checkout').click();
+  await fill('Full name', 'Buyer');
+  await fill('Phone number', '9876543210');
+  await fill('Delivery address', 'Main St');
+  await fill('State', 'Tamil Nadu');
+  await fill('City', 'Chennai');
+  await fill('Postal code (PIN)', '600001');
+  await fill('Coupon code', 'HELLO');
+  await btn('Apply coupon').click();
+  await page.getByText('₹719.10', { exact: true }).waitFor();
+  await page.getByLabel('Payment method').selectOption('online');
+  await page.getByLabel('Simulation result').selectOption('failed');
+  await capture('checkoutPremium');
+  await btn('Place order').click();
+  await page.getByText(/Simulated payment failed/).waitFor();
+  await page.getByLabel('Simulation result').selectOption('successful');
+  await btn('Place order').click();
+  await page.getByRole('heading', { name: 'Order confirmed' }).waitFor();
+  const orders = await call('/api/seller/orders', token);
+  assert.equal(orders.length, 1);
+  const order = orders[0];
+  assert.equal(order.totalAmount, 719.1);
+  await page.evaluate(
+    async ({ api, id }) => {
+      const res = await fetch(api + '/api/seller/orders/' + id + '/status', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ status: 'delivered' }),
+      });
+      if (!res.ok) throw Error('Delivery failed');
+    },
+    { api, id: order.id },
+  );
+  await open('/s/flora' + '/account/orders/' + order.id);
+  await page.getByRole('button', { name: /Review purchase/ }).click();
+  await btn('5 stars').click();
+  await fill('Review title', 'Excellent');
+  await fill('Your review', 'Beautiful color');
+  await page.getByLabel('Up to two photos').setInputFiles(photo);
+  await page.getByAltText('Review', { exact: true }).waitFor();
+  await capture('review');
+  await btn('Submit review').click();
+  await page.getByText('Submitted for review').first().waitFor();
+  await open('/dashboard/reviews');
+  await btn('Approve').click();
+  await page.getByText(/Indigo tote · published/).waitFor();
+  await open('/s/flora/products/' + item.id);
+  await page.getByText('Beautiful color').waitFor();
+  await call('/api/public/flora/orders', null, {
+    items: [{ productId: item.id, quantity: 1 }],
+    requestId: randomUUID(),
+    delivery: {
+      name: 'First purchase',
+      email: 'guest@example.test',
+      phone: '9876543210',
+      address: 'Park St',
+      city: 'Madurai',
+      state: 'Tamil Nadu',
+      pincode: '625001',
+    },
+  });
+  await capture('storeReview');
+  for (const [path, label] of [
+    ['analytics', 'Export CSV'],
+    ['customers', 'Buyer'],
+    ['website/branding', 'Save branding'],
+    ['marketing/abandoned-carts', 'Simulate recovery job'],
+  ]) {
+    await open('/dashboard/' + path);
+    await page.getByText(label, { exact: false }).first().waitFor();
+    await capture(path.replace('/', '-'));
+  }
+  assert.deepEqual(errors, []);
+  console.log('PASS Premium end-to-end seller and customer flows', viewport.width);
+};

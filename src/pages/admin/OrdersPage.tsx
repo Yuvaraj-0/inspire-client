@@ -19,6 +19,7 @@ const statusColors: Record<string, "default" | "secondary" | "destructive" | "ou
   paid: "default",
   processing: "default",
   shipped: "default",
+  out_for_delivery: "default",
   delivered: "outline",
   cancelled: "destructive",
 };
@@ -104,6 +105,7 @@ export default function OrdersPage() {
             <SelectItem value="paid">Paid</SelectItem>
             <SelectItem value="processing">Processing</SelectItem>
             <SelectItem value="shipped">Shipped</SelectItem>
+            <SelectItem value="out_for_delivery">Out for delivery</SelectItem>
             <SelectItem value="delivered">Delivered</SelectItem>
             <SelectItem value="cancelled">Cancelled</SelectItem>
           </SelectContent>
@@ -147,9 +149,10 @@ export default function OrdersPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="paid" disabled>Paid</SelectItem>
                           <SelectItem value="processing">Processing</SelectItem>
                           <SelectItem value="shipped">Shipped</SelectItem>
+            <SelectItem value="out_for_delivery">Out for delivery</SelectItem>
                           <SelectItem value="delivered">Delivered</SelectItem>
                           <SelectItem value="cancelled">Cancelled</SelectItem>
                         </SelectContent>
@@ -188,7 +191,7 @@ export default function OrdersPage() {
               <span>Order Details</span>
               {viewOrder && (
                 <Badge variant={statusColors[viewOrder.status] || "default"} className="capitalize">
-                  {viewOrder.status}
+                  {viewOrder.status.replace(/_/g," ")}
                 </Badge>
               )}
             </DialogTitle>
@@ -235,9 +238,10 @@ export default function OrdersPage() {
                             <SelectTrigger className="h-8 w-36 text-xs capitalize"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="pending">Pending</SelectItem>
-                              <SelectItem value="paid">Paid</SelectItem>
+                              <SelectItem value="paid" disabled>Paid</SelectItem>
                               <SelectItem value="processing">Processing</SelectItem>
                               <SelectItem value="shipped">Shipped</SelectItem>
+            <SelectItem value="out_for_delivery">Out for delivery</SelectItem>
                               <SelectItem value="delivered">Delivered</SelectItem>
                               <SelectItem value="cancelled">Cancelled</SelectItem>
                             </SelectContent>

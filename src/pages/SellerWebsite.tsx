@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useOutletContext } from "react-router-dom";
+import { Eye, Send, Save, Pencil, ChevronDown, RotateCcw } from "lucide-react";
+import { useSellerData } from "@/components/seller/sellerData";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ApiError, getSellerWebsite, saveWebsite, sellerProducts, uploadBanner,
+  type ApiProduct, type SellerWebsite, type StoreSettings, type WebsiteDraft,
+} from "@/services/api";
+import { readable } from "@/components/storefront/templates/presentation";
+import { useData } from "@/premium/api";
+import type { Brand } from "@/premium/Identity";
+import { Preview, TemplateGallery } from "@/components/storefront/templates/TemplateGallery";
+
+const colorFields = { primaryColor:"Buttons", secondaryColor:"Accent", backgroundColor:"Background", textColor:"Text" } as const;
+const fonts = { headingFont:"Headings", bodyFont:"Body text" } as const;
+const images = { desktopImage: "Desktop banner", mobileImage: "Mobile banner" } as const;
+type Banner = keyof typeof images;
+type Selected = { file: File; local: string };
+const bannerKeys = Object.keys(images) as Banner[];
+
+function Editor({ initial, store, products }: { initial: SellerWebsite; store: StoreSettings; products: ApiProduct[] }) {
+  const cache = useQueryClient();
+  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState(saved.draft);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
+  // A local choice can temporarily become locked while billing is open in another tab.
+  const pendingTemplate = useRef<string>();
+  const settings = useRef<HTMLFieldSetElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const files = useRef<Partial<Record<Banner, Selected>>>({});
+  const { branding, hero, announcement, about, contact } = draft;
+  const template = saved.templates.find(t => t.id === draft.template)!;
+  const dirty = draft !== saved.draft;
+  useEffect(() => {
+    if (!dirty) return;
+    function leave(event: MouseEvent) {
+      const link=event.target instanceof Element && event.target.closest("a");
+      if (!link || event.defaultPrevented || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.pathname === "/dashboard/billing") {
+        event.preventDefault();
+        window.open(link.href,"_blank","noopener,noreferrer");
+      } else if (link.pathname !== location.pathname && !confirm("Discard unsaved website changes?")) {
+        event.preventDefault();
+      }
+    }
+    document.addEventListener("click", leave, true);
+    return () => document.removeEventListener("click", leave, true);
+  }, [dirty]);
+  useEffect(() => {
+    if (initial.plan === saved.plan || busy) return;
+    // A plan change in another tab must not erase local copy or pending images.
+    if (dirty) {
+      const choice = pendingTemplate.current;
+      const next = choice && initial.templates.some(t => t.id === choice) ? choice : initial.draft.template;
+      setSaved({ ...initial, revision:saved.revision });
+      if (next !== draft.template) setDraft({ ...draft, template: next });
+    } else {
+      setSaved(initial);
+      setDraft(initial.draft);
+    }
+  }, [initial, saved, dirty, draft, busy]);
+  const bg = branding.backgroundColor || template.backgroundColor;
+  const ink = branding.textColor || template.textColor;
+  const premium=saved.plan==="premium";
+  const identity=useData<Brand>("/branding",undefined,premium);
+  const website = { template, branding, announcement, hero, about, contact, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:false} };
+
+  function clearFile(key: Banner) {
+    const current = files.current[key];
+    if (current) URL.revokeObjectURL(current.local);
+    delete files.current[key];
+  }
+  useEffect(() => () => bannerKeys.forEach(clearFile), []);
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
+    if (dirty) window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  function edit(changes: Partial<WebsiteDraft>) {
+    setDraft(prev => ({ ...prev, ...changes }));
+    setNotice(""); setError("");
+  }
+  function selectFile(key: Banner, file?: File) {
+    clearFile(key);
+    if (file) files.current[key] = { file, local: URL.createObjectURL(file) };
+    edit({ hero: { ...hero, [key]: files.current[key]?.local || "" } });
+  }
+  async function save(publish: boolean) {
+    if (busy) return;
+    setError(""); setNotice("");
+    setBusy(publish ? "Publishing…" : "Saving…");
+    try {
+      const next = { ...draft, hero: { ...hero } };
+      for (const key of bannerKeys) {
+        const selected = files.current[key];
+        if (selected) {
+          const { url } = await uploadBanner(selected.file);
+          next.hero[key] = url;
+          setDraft({ ...next, hero: { ...next.hero } });
+          clearFile(key);
+        }
+      }
+      const updated = await saveWebsite(saved.revision, next, publish);
+      pendingTemplate.current = undefined;
+      setSaved(updated); setDraft(updated.draft);
+      setNotice(publish ? "Published to your storefront" : "Draft saved privately");
+      if (publish) void cache.invalidateQueries({ queryKey: ["public-store", store.slug] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save the website");
+      if (err instanceof ApiError && [409, 402].includes(err.status)) setConflict(true);
+    } finally { setBusy(""); }
+  }
+  function reset() {
+    if (!confirm("Use " + template.name + "'s recommended colors and fonts? Your text and images will stay.")) return;
+    edit({ branding: { ...branding, primaryColor:"", secondaryColor:"",
+      backgroundColor:"", textColor:"", headingFont:"", bodyFont:"" } });
+  }
+  return <section className="sd-site space-y-5 text-slate-950">
+    <div className="flex flex-wrap gap-4 text-sm">
+      <Link to="/dashboard/settings" className="sd-link" target="_blank" rel="noreferrer">Store name & logo ↗</Link>
+      <Link to="/dashboard/website/branding" className="sd-link" target="_blank" rel="noreferrer">Favicon & footer · Premium ↗</Link>
+    </div>
+    <div ref={toolbar} data-editor-toolbar className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 bg-background/95 px-1 py-3 backdrop-blur">
+      <div><h2 className="font-body text-2xl font-semibold tracking-tight">Storefront style</h2>
+        <p role="status" className="text-sm text-slate-600">{busy || notice || (dirty ? "Unsaved changes" :
+          saved.lastPublishedAt ? "Last published " + new Date(saved.lastPublishedAt).toLocaleString() : "Editing a private draft")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="rounded-lg lg:hidden" onClick={() => {
+          setShowPreview(!showPreview);
+          toolbar.current?.parentElement?.scrollIntoView();
+        }}>{showPreview ? <Pencil/> : <Eye/>}{showPreview ? "Edit" : "Preview"}</Button>
+        <Button variant="outline" className="rounded-lg" disabled={!!busy || !dirty || conflict} onClick={() => save(false)}><Save/>Save draft</Button>
+        <Button className="rounded-lg" disabled={!!busy || conflict} onClick={() => save(true)}><Send/>Publish</Button>
+      </div>
+      {(error || conflict) && <div role="alert" className="w-full text-sm text-red-800">{error || "Reload the current settings before saving."} {conflict &&
+        <button className="underline" onClick={() => { if (confirm("Discard local edits and reload?")) {
+          bannerKeys.forEach(clearFile); setDraft(saved.draft); setTimeout(() => location.reload(), 0);
+        } }}>Reload settings</button>}</div>}
+    </div>
+    <div className={showPreview?"hidden lg:block":""}>
+      <TemplateGallery saved={saved} busy={!!busy} store={store} website={website} products={products}
+        apply={(id,customize)=>{
+          if (id !== draft.template) {
+            pendingTemplate.current = id;
+            edit({template:id});
+          }
+          if(customize) {
+            setShowPreview(false);
+            requestAnimationFrame(()=>settings.current?.scrollIntoView({block:"start"}));
+          }
+        }}/>
+    </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <fieldset ref={settings} style={{scrollMarginTop:168}} disabled={!!busy} className={(showPreview ? "hidden lg:block " : "") +
+        "min-w-0 space-y-4 text-sm [&_input]:rounded-lg [&_input]:bg-white [&_label]:grid [&_label]:gap-1.5 [&_select]:rounded-lg [&_select]:border [&_select]:p-2 [&_select]:bg-white [&_textarea]:rounded-lg [&_textarea]:bg-white"}>
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between"><strong className="text-base">{template.name}</strong>
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs capitalize text-indigo-800">{saved.plan} plan</span></div>
+          <p className="text-xs leading-5 text-slate-600">Switch designs to keep your custom colors and fonts, or reset them to {template.name} defaults.</p>
+          <div className="flex items-center justify-between border-t pt-4"><strong>Brand colors</strong>
+            <button type="button" className="flex items-center gap-1 text-xs text-indigo-700" onClick={reset}><RotateCcw size={13}/>Use recommended template styling</button></div>
+          <div className="grid grid-cols-2 gap-3">{(Object.keys(colorFields) as Array<keyof typeof colorFields>).map(key => {
+            const value = branding[key] || template[key];
+            return <label key={key} className="text-xs">{colorFields[key]}
+              <span className="flex items-center gap-2 rounded-lg border p-2 font-mono">
+                <input type="color" aria-label={colorFields[key]} className="h-7 w-8 cursor-pointer" value={value}
+                  onChange={e => edit({ branding: { ...branding, [key]: e.target.value } })}/>{value.toUpperCase()}
+              </span>
+            </label>;
+          })}</div>
+          {readable(bg,ink) !== ink && <p className="text-xs">Text contrast adjusted automatically for readability.</p>}
+          <div className="grid grid-cols-2 gap-3">{(Object.keys(fonts) as Array<keyof typeof fonts>).map(key =>
+            <label key={key} className="min-w-0 text-xs">{fonts[key]}
+              <select className="min-w-0 text-sm" value={branding[key]} onChange={e => edit({ branding:{ ...branding,[key]:e.target.value } })}>
+                <option value="">Default · {template[key]}</option>
+                {saved.fonts.map(f => <option key={f}>{f}</option>)}
+              </select>
+            </label>)}</div>
+        </div>
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <strong className="block text-base">Homepage banner</strong>
+          <label className="!flex items-center"><input type="checkbox" checked={hero.enabled}
+            onChange={e => edit({hero:{...hero,enabled:e.target.checked}})}/>Show banner</label>
+          <label>Headline<Input maxLength={150} placeholder="The latest collection" value={hero.heading}
+            onChange={e => edit({hero:{...hero,heading:e.target.value}})}/></label>
+          <label>Description<Textarea maxLength={500} value={hero.subheading} onChange={e => edit({hero:{...hero,subheading:e.target.value}})}/></label>
+          <label>Button text<Input maxLength={60} placeholder="Shop all products" value={hero.buttonText}
+            onChange={e => edit({hero:{...hero,buttonText:e.target.value}})}/></label>
+          <label>Button destination<select value={hero.buttonLink} onChange={e => edit({hero:{...hero,buttonLink:e.target.value}})}>
+            <option value="">All products</option>
+            {products.map(p => <option key={p.id} value={"/products/"+p.id}>{p.name}</option>)}
+            {[...new Set(products.map(p=>p.category))].map(c => <option key={c} value={"/products?category="+encodeURIComponent(c)}>Category · {c}</option>)}
+          </select></label>
+          <label>Text alignment<select value={hero.textAlignment} onChange={e => edit({hero:{...hero,textAlignment:e.target.value as typeof hero.textAlignment}})}>
+            {["left","center","right"].map(x=><option key={x}>{x}</option>)}</select></label>
+          {bannerKeys.map(key => <div key={key} className="space-y-2">
+            <label>{images[key]}<Input type="file" accept="image/png,image/jpeg,image/webp"
+              onChange={e => { const file=e.target.files?.[0]; if(file) selectFile(key,file); e.target.value=""; }}/></label>
+            {hero[key] && <div className="flex items-center gap-3"><img className="h-14 w-20 rounded object-cover" src={hero[key]} alt={images[key]}/>
+              <button type="button" className="underline" onClick={() => selectFile(key)}>Remove image</button></div>}
+          </div>)}
+          <p className="text-xs text-slate-600">PNG, JPEG or WebP up to 5 MB. Leave both empty to use a product photo.</p>
+          <label>Announcement<Input maxLength={200} value={announcement.text} placeholder="Optional message above the header"
+            onChange={e => edit({announcement:{...announcement,text:e.target.value,enabled:!!e.target.value.trim()}})}/></label>
+        </div>
+        <details className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+          <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">About & contact<ChevronDown size={16} className="group-open:rotate-180"/></summary>
+          <label>About heading<Input maxLength={150} value={about.heading} onChange={e => edit({about:{...about,heading:e.target.value}})}/></label>
+          <label>About your store<Textarea maxLength={2000} value={about.description} onChange={e => edit({about:{...about,description:e.target.value}})}/></label>
+          <label className="!flex items-center"><input type="checkbox" checked={about.enabled} onChange={e => edit({about:{...about,enabled:e.target.checked}})}/>Show About page</label>
+          <label>Public email<Input type="email" value={contact.email} onChange={e => edit({contact:{...contact,email:e.target.value}})}/></label>
+          <label>Public phone<Input type="tel" value={contact.phone} onChange={e => edit({contact:{...contact,phone:e.target.value}})}/></label>
+          <label>Business address<Textarea maxLength={600} value={contact.address} onChange={e => edit({contact:{...contact,address:e.target.value}})}/></label>
+          <label className="!flex items-center"><input type="checkbox" checked={contact.enabled} onChange={e => edit({contact:{...contact,enabled:e.target.checked}})}/>Show Contact page</label>
+        </details>
+      </fieldset>
+      <div className={(showPreview ? "" : "hidden lg:block ")+"min-w-0 self-start lg:sticky lg:top-24"}>
+        <Preview store={store} website={website} products={products}/>
+      </div>
+    </div>
+  </section>;
+}
+
+export default function SellerWebsitePage() {
+  const { store } = useOutletContext<{ store: StoreSettings }>();
+  const website = useSellerData("website", getSellerWebsite);
+  const products = useSellerData("products", sellerProducts);
+  if ((!website.data && website.isError) || (!products.data && products.isError)) return <p role="alert">Unable to load your website. <Button onClick={() => { void website.refetch(); void products.refetch(); }}>Retry</Button></p>;
+  if (!website.data || !products.data) return <p role="status">Loading storefront style…</p>;
+  return <Editor initial={website.data} store={store} products={products.data}/>;
+}

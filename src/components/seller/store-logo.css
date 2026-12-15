@@ -1,0 +1,99 @@
+.store-logo {
+  display: grid;
+  gap: 10px;
+}
+.store-logo-row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-radius: 14px;
+  background: #f8f9fd;
+  border: 1px solid var(--rule);
+  padding: 16px;
+}
+.store-logo-preview,
+.logo-frame {
+  background-color: #fff;
+  background-image: conic-gradient(#eff0f6 25%, transparent 0 50%, #eff0f6 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+.store-logo-preview {
+  width: 84px;
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--violet);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.store-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.logo-editor {
+  width: min(92vw, 430px);
+  padding: clamp(16px, 4vw, 24px);
+  max-height: 94dvh;
+  overflow: auto;
+  border-radius: 20px;
+  gap: 14px;
+  font-family: "DM Sans", Arial, sans-serif;
+  --primary: 249 78% 58%;
+  --primary-foreground: 0 0% 100%;
+  --radius: 12px;
+  background: white;
+  color: #19223a;
+}
+.logo-editor h2 {
+  font-family: inherit;
+}
+.logo-editor input {
+  accent-color: #5841df;
+  cursor: pointer;
+  height: 32px;
+}
+.logo-frame {
+  width: min(100%, 38dvh, 320px);
+  justify-self: center;
+  border-radius: 10px;
+  position: relative;
+  box-shadow: 0 0 0 1px #bac0da;
+  overflow: hidden;
+}
+.logo-frame canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+}
+.logo-frame canvas:active {
+  cursor: grabbing;
+}
+.logo-frame:focus-within {
+  outline: 3px solid #9789ff;
+  outline-offset: 3px;
+}
+.logo-frame:has(canvas:active)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #5841df70 1px, transparent 1px), linear-gradient(#5841df70 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+@media (max-width: 480px) {
+  .store-logo-row {
+    gap: 10px;
+    padding: 10px;
+  }
+  .store-logo-preview {
+    width: 62px;
+  }
+  .store-logo-row .inline-flex {
+    padding-inline: 8px;
+  }
+}

@@ -1,54 +1,27 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { authPage, takeGoogleDestination } from "@/lib/authDestination";
 import { toast } from "@/hooks/use-toast";
 
 export default function AuthCallback() {
   const { handleGoogleCallback } = useAuth();
   const navigate = useNavigate();
 
+  const handled = useRef(false);
   useEffect(() => {
-    // Wait a tick for URL params to be available
-    const timer = setTimeout(() => {
-      console.log("✅ AuthCallback running");
-      console.log("🔍 Full URL:", window.location.href);
-
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get("token");
-      const userStr = params.get("user");
-      const error = params.get("error");
-
-      console.log("token:", token);
-      console.log("userStr:", userStr);
-      console.log("error:", error);
-
-      if (error) {
-        toast({ title: "Google login failed", variant: "destructive" });
-        navigate("/signin");
-        return;
-      }
-
-      if (!token || !userStr) {
-        console.error("❌ No token or user in URL");
-        toast({ title: "Google login failed", variant: "destructive" });
-        navigate("/signin");
-        return;
-      }
-
-      const success = handleGoogleCallback();
-      console.log("success:", success);
-
+    if (handled.current) return;
+    handled.current = true;
+    const destination = takeGoogleDestination();
+    handleGoogleCallback().then((success) => {
       if (success) {
-        toast({ title: "Welcome!" });
-        navigate("/");
+        navigate(destination, { replace: true });
       } else {
-        toast({ title: "Google login failed", variant: "destructive" });
-        navigate("/signin");
+        toast({ title: "Google sign-in failed. Please try again.", variant: "destructive" });
+        navigate(authPage("/signin", destination), { replace: true });
       }
-    }, 100); // ← small delay
-
-    return () => clearTimeout(timer);
-  }, []);
+    });
+  }, [handleGoogleCallback, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">

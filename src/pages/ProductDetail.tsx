@@ -115,7 +115,7 @@ const ProductDetail = () => {
       },
       color: selectedColor.color,
       size: selectedSize.size,
-      price: selectedSize?.price || product?.basePrice || 0,
+      price: selectedSize?.price ?? product?.basePrice ?? 0,
     }, quantity);
     
     setAdded(true);
@@ -188,7 +188,7 @@ const ProductDetail = () => {
                 {product.name}
               </h1>
               <p className="font-heading text-2xl text-foreground mb-6">
-                ₹{(selectedSize?.price || product?.basePrice || 0).toFixed(2)}
+                ₹{(selectedSize?.price ?? product?.basePrice ?? 0).toFixed(2)}
               </p>
               <p className="font-body text-muted-foreground leading-relaxed mb-8">
                 {product.description}

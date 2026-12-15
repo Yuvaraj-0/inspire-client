@@ -1,0 +1,61 @@
+.sf :is(.co-page,.co-confirm) { max-width:1120px; margin:auto; }
+.sf .co-back, .co-login, .co-extra summary, .co-total, .co-payment, .co-wrap h2, .co-reference {
+  display:flex; align-items:center; gap:10px;
+}
+.sf .co-back { width:fit-content; font-size:14px; font-weight:500; }
+.sf .co-back:hover, .co-login :is(a,button):hover { text-decoration-thickness:2px; text-decoration-line:underline; }
+.sf :is(.co-page,.co-confirm) h1 { font-size:clamp(32px,3.8cqw,54px); line-height:1.14; font-weight:600; letter-spacing:-.05em; margin:20px 0 12px; }
+.co-login { flex-wrap:wrap; margin-bottom:30px; font-size:15px; }
+.co-login :is(a,button),.co-retry { font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+.co-wrap { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(325px,1fr); gap:26px; align-items:start; }
+.co-form { min-width:0; display:grid; gap:20px; }
+.co-panel { min-width:0; border:1px solid var(--line); border-radius:min(var(--curve),20px); padding:clamp(20px,2.2cqw,32px); }
+.co-wrap h2 { font-size:21px; line-height:1.25; letter-spacing:-.035em; font-weight:600; }
+.co-wrap h2 svg,.co-payment svg { flex:none; }
+.co-field { margin-top:18px; min-width:0; }
+.co-field label { display:block; margin-bottom:6px; font-weight:500; font-size:14px; }
+.sf .co-field :is(input,textarea) { font-family:var(--font-body); height:46px; font-size:16px; line-height:1.4; color:var(--ink); }
+.sf .co-field textarea { height:auto; min-height:76px; }
+.sf .co-field :is(input,textarea):focus-visible { outline:2px solid var(--ink); outline-offset:1px; box-shadow:none; }
+.sf .co-field [aria-invalid=true] { border-color:#dc5252; }
+.co-error { display:block; font-size:13px; font-weight:500; border-radius:7px; background:#fff0ee; color:#9c2420; padding:6px 10px; margin-top:7px; }
+.co-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.co-location { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.co-extra { margin-top:24px; border-top:1px solid var(--line); padding-top:18px; }
+.co-extra summary { font-size:14px; font-weight:500; justify-content:space-between; cursor:pointer; list-style:none; }
+.co-extra[open] svg { transform:rotate(180deg); }
+.co-summary { position:sticky; top:100px; background:color-mix(in srgb,var(--paper) 97%,var(--ink)); }
+.co-items { margin-top:18px; }
+.co-items li { display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:14px; align-items:center; padding-block:13px; font-size:15px; }
+.co-photo { display:grid; place-items:center; background:var(--soft); border-radius:10px; height:72px; overflow:hidden; }
+.co-photo img { width:100%; height:100%; object-fit:cover; }
+.co-wrap small { display:block; font-size:13px; margin-top:3px; opacity:.78; }
+.co-total { font-size:20px; letter-spacing:-.03em; justify-content:space-between; border-top:1px solid var(--line); margin-top:14px; padding:20px 0; }
+.co-payment { padding:16px; background:color-mix(in srgb,var(--brand) 8%,var(--paper)); gap:14px; font-size:15px; border-radius:12px; }
+.sf .co-summary .sf-button { width:100%; margin-top:20px; min-height:50px; }
+.co-summary button:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+.co-retry { margin-left:12px; }
+.co-success { width:56px; height:56px; border-radius:50%; background:var(--brand); color:var(--on-brand); display:grid; place-items:center; }
+.co-reference { flex-wrap:wrap; font-size:14px; padding-bottom:24px; margin:22px 0; border-bottom:1px solid var(--line); }
+.co-reference span { text-transform:capitalize; padding:5px 10px; border-radius:18px; background:var(--soft); }
+.co-confirm h2 + p { margin-top:10px; }
+@media (prefers-reduced-motion:no-preference) {
+  .co-success { animation:co-check .46s ease-out; }
+  @keyframes co-check { 0% { opacity:0; transform:scale(.6); } 65% { transform:scale(1.1); } }
+}
+@container shop (max-width:920px) {
+  .co-wrap { grid-template-columns:1fr; gap:18px; }
+  .co-summary { position:static; }
+  .co-login { margin-bottom:20px; }
+}
+@container shop (max-width:580px) {
+  .co-pair { grid-template-columns:1fr; gap:0; }
+  .co-panel { padding:17px; }
+  .co-wrap h2 { font-size:18px; }
+  .co-login { font-size:14px; flex-wrap:nowrap; }
+  .co-login svg { flex:none; }
+  .co-items li { gap:10px; font-size:14px; grid-template-columns:45px minmax(0,1fr) auto; }
+  .co-photo { height:56px; }
+  .co-payment { padding:12px; }
+  .co-confirm .sf-button { margin-top:20px; }
+}

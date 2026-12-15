@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { imageOf } from "./presentation";
+import { ProductGrid, ProductImage } from "@/pages/storefront/Theme";
+import { design, type HomeProps } from "./registry";
+
+export function Hero({
+  shop: { store, website, products },
+  children,
+  label,
+  spot = false,
+}: {
+  shop: HomeProps;
+  children?: ReactNode;
+  label?: string;
+  spot?: boolean;
+}) {
+  const { hero } = website;
+  if (!hero?.enabled) return null;
+  const root = "/s/" + store.slug;
+  const cover = products.find(imageOf);
+  const banner = hero.desktopImage || hero.mobileImage;
+  return (
+    <section className="sf-hero">
+      <div className="sf-copy" style={{ textAlign: hero.textAlignment }}>
+        <div className="sf-eyebrow">
+          <span />
+          {label || (products.length ? "New arrivals" : "Welcome")}
+        </div>
+        <h1>
+          {hero.heading || (products.length ? "The latest collection" : store.name)}
+          {!hero.heading && <em>.</em>}
+        </h1>
+        {hero.subheading && <p>{hero.subheading}</p>}
+        <Link className="sf-button" to={root + (hero.buttonLink || "/products")}>
+          {hero.buttonText || "Shop all products"}
+          <ArrowRight size={18} />
+        </Link>
+      </div>
+      <div className="sf-cover">
+        <ProductImage src={banner || (cover && imageOf(cover))} mobile={hero.mobileImage} hero />
+        {spot && !banner && cover && (
+          <Link className="sf-spot" to={root + "/products/" + cover.id}>
+            View product <ArrowUpRight size={17} />
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Categories({
+  shop: { store, website, products },
+  photos = false,
+}: {
+  shop: HomeProps;
+  photos?: boolean;
+}) {
+  const cats = Array.from(new Map(products.map((p) => [p.category, p])));
+  if (!cats.length) return null;
+  const label = design(website.template.id).collections;
+  return (
+    <nav aria-label={label} className="sf-categories">
+      <strong>{label}</strong>
+      {cats.map(([category, p]) => (
+        <Link to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
+          {photos && (
+            <span>
+              <ProductImage src={imageOf(p)} />
+            </span>
+          )}
+          {category}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Shelf({
+  shop: { store, website, products },
+  title,
+  slider = false,
+}: {
+  shop: HomeProps;
+  title?: string;
+  slider?: boolean;
+}) {
+  const root = "/s/" + store.slug;
+  const shelf = useRef<HTMLDivElement>(null);
+  const [bounds, setBounds] = useState({ before: false, after: false });
+  useEffect(() => {
+    if (!slider) return;
+    const grid = shelf.current?.querySelector(".sf-grid");
+    if (!grid) return;
+    const update = () =>
+      setBounds({ before: grid.scrollLeft > 1, after: grid.scrollWidth - grid.clientWidth > grid.scrollLeft + 1 });
+    const observer = new ResizeObserver(update);
+    observer.observe(grid);
+    grid.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      grid.removeEventListener("scroll", update);
+    };
+  }, [slider, products.length]);
+  function scroll(dir: number) {
+    const grid = shelf.current?.querySelector(".sf-grid");
+    if (grid)
+      grid.scrollBy({
+        left: dir * grid.clientWidth * 0.8,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+  }
+  const meta = design(website.template.id);
+  const Icon = meta.symbol;
+  return (
+    <section ref={shelf} className={"sf-section sf-shelf" + (slider ? " sf-slider" : "")}>
+      <div className="sf-row">
+        <h2>{title || meta.title}</h2>
+        {!!products.length && (
+          <div className="sf-shelf-actions">
+            {slider && (bounds.before || bounds.after) && (
+              <>
+                <button disabled={!bounds.before} onClick={() => scroll(-1)} aria-label="Previous products">
+                  <ChevronLeft />
+                </button>
+                <button disabled={!bounds.after} onClick={() => scroll(1)} aria-label="Next products">
+                  <ChevronRight />
+                </button>
+              </>
+            )}
+            <Link to={root + "/products"}>
+              View all <ArrowRight size={17} />
+            </Link>
+          </div>
+        )}
+      </div>
+      {products.length ? (
+        <ProductGrid products={products} root={root} />
+      ) : (
+        <div className="sf-empty">
+          <Icon size={42} strokeWidth={1.2} />
+          <p>No products are available yet.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Story({
+  shop: {
+    store,
+    products,
+    website: { about },
+  },
+}: {
+  shop: HomeProps;
+}) {
+  const copy = about?.description || about?.brandStory || about?.mission;
+  if (!about?.enabled || !copy) return null;
+  const item = products.slice(1).find(imageOf);
+  return (
+    <section className="sf-story">
+      <div>
+        <ProductImage src={about.image || (item && imageOf(item))} />
+      </div>
+      <div>
+        <h2>{about.heading || store.name}</h2>
+        <p>{copy}</p>
+        <Link to={"/s/" + store.slug + "/about"}>
+          Our story <ArrowUpRight size={18} />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export function Spotlight({ shop: { products, store } }: { shop: HomeProps }) {
+  const [index, set] = useState(0);
+  const swipe = useRef<[number, number]>();
+  const item = products[index % (products.length || 1)];
+  if (!item) return null;
+  return (
+    <aside
+      className="sf-spotlight"
+      onTouchStart={(e) => {
+        swipe.current = [e.touches[0].clientX, e.touches[0].clientY];
+      }}
+      onTouchEnd={(e) => {
+        if (!swipe.current) return;
+        const dx = e.changedTouches[0].clientX - swipe.current[0],
+          dy = e.changedTouches[0].clientY - swipe.current[1];
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.5)
+          set((i) => (i + (dx < 0 ? 1 : -1) + products.length) % products.length);
+      }}
+    >
+      <div>
+        <ProductImage src={imageOf(item)} />
+      </div>
+      <div className="sf-spot-controls">
+        <Link to={"/s/" + store.slug + "/products/" + item.id} aria-label="View spotlight product">
+          {item.name}
+          <ArrowUpRight size={18} />
+        </Link>
+        {products.length > 1 && (
+          <button aria-label="Next spotlight" onClick={() => set((i) => (i + 1) % products.length)}>
+            <ChevronRight />
+          </button>
+        )}
+      </div>
+    </aside>
+  );
+}

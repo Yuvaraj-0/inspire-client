@@ -1,3 +1,4 @@
+import { loadCheckout } from "@/lib/checkoutSdk";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/context/CartContext";
@@ -8,7 +9,7 @@ import Footer from "@/components/Footer";
 
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay: new (options: Record<string,unknown>)=>{open:()=>void;close:()=>void;on:(name:string,callback:(response:{error:{description:string}})=>void)=>void};
   }
 }
 
@@ -57,12 +58,14 @@ const CheckoutPage = () => {
       const cartItems: CartItemApi[] = items.map((i) => ({
         productId: i.product.id,
         name: i.product.name,
-        price: i.product.price,
+        price: i.price,
         quantity: i.quantity,
         image: i.product.image,
         size: i.size,
+        color: i.color,
       }));
 
+      await loadCheckout();
       // Step 1: Create Razorpay order
       const orderData = await createCheckoutOrder({
         items: cartItems,
@@ -78,7 +81,7 @@ const CheckoutPage = () => {
         name: "NextLevell",
         description: "Order Payment",
         order_id: orderData.id,
-        handler: async function (response: any) {
+        handler: async function (response: {razorpay_order_id:string;razorpay_payment_id:string;razorpay_signature:string}) {
           try {
             // Step 3: Verify payment
             await verifyPayment({
@@ -93,7 +96,7 @@ const CheckoutPage = () => {
             // Step 4: Clear cart and redirect
             clearCart();
             navigate("/order-success");
-          } catch (err: any) {
+          } catch {
             setError("Payment verification failed. Please contact support.");
             setLoading(false);
           }
@@ -122,13 +125,13 @@ const CheckoutPage = () => {
       }
 
       const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", function (response: any) {
+      rzp.on("payment.failed", function (response) {
         setError(`Payment failed: ${response.error.description}`);
         setLoading(false);
       });
       rzp.open();
-    } catch (err: any) {
-      setError(err.message || "Something went wrong");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
       setLoading(false);
     }
   };
@@ -266,7 +269,7 @@ const CheckoutPage = () => {
                   <div className="space-y-4 max-h-80 overflow-y-auto">
                     {items.map((item) => (
                       <div
-                        key={`${item.product.id}-${item.size}`}
+                        key={`${item.product.id}-${item.color}-${item.size}`}
                         className="flex items-center gap-3"
                       >
                         <img
@@ -283,7 +286,7 @@ const CheckoutPage = () => {
                           </p>
                         </div>
                         <p className="font-body text-sm font-medium text-foreground">
-                          ₹{(item.product.price * item.quantity).toFixed(2)}
+                          ₹{(item.price * item.quantity).toFixed(2)}
                         </p>
                       </div>
                     ))}

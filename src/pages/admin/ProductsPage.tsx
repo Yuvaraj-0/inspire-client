@@ -156,9 +156,9 @@ export default function ProductsPage() {
     setVariants([...variants, { color: "", colorHex: "#000000", images: [], sizes: [] }]);
   };
 
-  const updateVariant = (idx: number, field: keyof ColorVariant, value: any) => {
+  const updateVariant = <K extends keyof ColorVariant>(idx: number, field: K, value: ColorVariant[K]) => {
     const next = [...variants];
-    (next[idx] as any)[field] = value;
+    next[idx][field] = value;
     setVariants(next);
   };
 
@@ -181,9 +181,9 @@ export default function ProductsPage() {
     setVariants(next);
   };
 
-  const updateSize = (vIdx: number, sIdx: number, field: keyof SizeVariant, value: any) => {
+  const updateSize = <K extends keyof SizeVariant>(vIdx: number, sIdx: number, field: K, value: SizeVariant[K]) => {
     const next = [...variants];
-    (next[vIdx].sizes[sIdx] as any)[field] = value;
+    next[vIdx].sizes[sIdx][field] = value;
     setVariants(next);
   };
 
@@ -197,9 +197,9 @@ export default function ProductsPage() {
     setGeneralSizes([...generalSizes, { size: "", stock: 0, price: 0 }]);
   };
 
-  const updateGeneralSize = (sIdx: number, field: keyof SizeVariant, value: any) => {
+  const updateGeneralSize = <K extends keyof SizeVariant>(sIdx: number, field: K, value: SizeVariant[K]) => {
     const next = [...generalSizes];
-    (next[sIdx] as any)[field] = value;
+    next[sIdx][field] = value;
     setGeneralSizes(next);
   };
 
@@ -271,8 +271,8 @@ export default function ProductsPage() {
       }
       load();
       setDialogOpen(false);
-    } catch (err: any) {
-      toast({ title: err.message || "Failed to save product", variant: "destructive" });
+    } catch (err) {
+      toast({ title: err instanceof Error ? err.message : "Failed to save product", variant: "destructive" });
     } finally {
       setSaving(false);
     }
