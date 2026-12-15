@@ -55,12 +55,16 @@ const names: Record<string, string> = {
   users: "User accounts",
 };
 function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
-  const { data, error, retry } = usePlatform<{ enrolled: boolean; recent: boolean }>("/access");
+  const { data, error, retry } = usePlatform<{ enrolled?: boolean; recent?: boolean; access?: Access }>("/access");
   const { logout } = useAuth();
   const [setup, setSetup] = useState<{ secret: string; enrollment: string }>();
   const [code, setCode] = useState("");
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (data?.access) onGrant(data.access);
+  }, [data, onGrant]);
+  if ((!data && !error) || data?.access) return <p role="status">Opening dashboard…</p>;
   async function verify(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -88,9 +92,7 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
               Check again
             </button>
           </>
-        ) : !data ? (
-          <p role="status">Checking access…</p>
-        ) : !data.recent ? (
+        ) : !data?.recent ? (
           <p>Sign out and sign back in to open a new administrator session.</p>
         ) : (
           <>
@@ -213,7 +215,7 @@ function Console() {
                 <small>{title(grant.role)}</small>
               </div>
             </div>
-            <button onClick={() => setGrant(undefined)}>
+            <button onClick={() => grant.passwordOnly ? logout() : setGrant(undefined)}>
               <LockKeyhole size={15} />
               Lock
             </button>

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { request, ApiError } from "@/services/api";
 export const root = "/super-admin";
 export const api = "/api" + root;
-export type Access = { role: string; sections: string[]; proof: string; codes?: string[] };
+export type Access = { role: string; sections: string[]; proof: string; codes?: string[]; passwordOnly?: boolean };
 export const Session = createContext<Access>({ role: "", sections: [], proof: "" });
 export const money = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 }).format(
