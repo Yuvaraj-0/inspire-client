@@ -21,7 +21,22 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger(), mode === "storefront" && {
+    name: "public-storefront",
+    transformIndexHtml: {
+      order: "pre" as const,
+      handler: () => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Inspire Stores</title>
+  </head>
+  <body><div id="root"></div><script type="module" src="/src/storefront.tsx"></script></body>
+</html>`,
+    },
+  }].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

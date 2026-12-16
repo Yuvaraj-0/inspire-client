@@ -52,7 +52,7 @@ export function SellerSettings() {
         <div className="sd-panel sd-pad">
           <h3 className="sd-subtitle"><Globe2 size={19}/>Public store</h3>
           {store.customDomain && <a className="sd-link" href={"https://" + store.customDomain} target="_blank" rel="noreferrer">{store.customDomain} ↗</a>}
-          <a className="sd-link" href={"/s/"+store.slug} target="_blank" rel="noreferrer">/s/{store.slug} <ArrowUpRight size={15}/></a>
+          <a className="sd-link" href={store.publicUrl || "/s/"+store.slug} target="_blank" rel="noreferrer">/s/{store.slug} <ArrowUpRight size={15}/></a>
           <p className="sd-hint mt-3">Changing the slug changes the default store link. Your custom domain stays the same.</p>
         </div>
       </aside>
@@ -116,7 +116,7 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
   const [brokenLogo, setBrokenLogo] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const store = q.data;
-  const url = store?.customDomain ? "https://" + store.customDomain : store ? new URL("/s/" + store.slug, window.location.origin).href : "";
+  const url = store?.customDomain ? "https://" + store.customDomain : store ? store.publicUrl || new URL("/s/" + store.slug, window.location.origin).href : "";
   const page = pathname.split("/")[2] || "overview";
   useEffect(() => { window.scrollTo(0,0); }, [pathname]);
   useEffect(() => {

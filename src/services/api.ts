@@ -222,6 +222,7 @@ export const updateOrderStatus = (id: string, status: ApiOrder['status']) =>
 
 export interface StoreSettings {
   customDomain?: string;
+  publicUrl?: string;
   name: string;
   slug: string;
   whatsapp: string;

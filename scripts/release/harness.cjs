@@ -31,7 +31,9 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
       SELLER_SUPPORT_EMAIL: 'developer@example.test', SELLER_SUPPORT_WHATSAPP_USERNAME: 'developer.test', SELLER_SUPPORT_WHATSAPP: '+12025550119', SELLER_SUPPORT_PHONE: '+12025550118',
       PATH: process.env.PATH, DOTENV_CONFIG_PATH: '/dev/null', MONGODB_URI: db,
       ...(photoUploads && { CLOUDINARY_CLOUD_NAME: 'fixture', CLOUDINARY_API_KEY: 'fixture', CLOUDINARY_SECRET: 'fixture' }),
-      CLIENT_BASE_URL: web, JWT_SECRET: randomUUID(), PLATFORM_MFA_KEY: randomUUID(), GOOGLE_OAUTH_CLIENT_ID: 'test', GOOGLE_OAUTH_CLIENT_SECRET: 'test',
+      CLIENT_BASE_URL: process.env.STOREFRONT_ONLY === '1' ? 'http://localhost:31701' : web,
+      ...(process.env.STOREFRONT_ONLY === '1' && { PUBLIC_STOREFRONT_URL: web }),
+      JWT_SECRET: randomUUID(), PLATFORM_MFA_KEY: randomUUID(), GOOGLE_OAUTH_CLIENT_ID: 'test', GOOGLE_OAUTH_CLIENT_SECRET: 'test',
       RAZOR_WEBHOOK_SECRET: secret, RAZOR_BASIC_PLAN_ID: 'plan_fixture', RAZOR_TEST_API_KEY: 'rzp_test_fixture',
       RAZOR_KEY_SECRET: randomUUID(), FIXTURE_STATE: stateFile,
     };
@@ -79,6 +81,10 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
 }
 
 (async () => {
+  if (process.env.STOREFRONT_ONLY === '1') {
+    for (const width of [360, 1280]) await run(require('./storefront.cjs'), width, { developmentPlans:true });
+    return;
+  }
   if (process.env.BANNER_ONLY === '1') {
     await run(require('./home-banner.cjs'), 1440, { developmentPlans: true });
     return;

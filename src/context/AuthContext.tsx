@@ -136,7 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const loginWithGoogle = (destination: string) => {
     rememberGoogleDestination(destination);
-    window.location.href = `${API_BASE}/auth/google`;
+    window.location.href = API_BASE + "/auth/google" + (import.meta.env.MODE === "storefront" ? "?site=storefront" : "");
   };
 
   const handleGoogleCallback = async () => {

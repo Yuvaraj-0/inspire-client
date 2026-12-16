@@ -60,7 +60,7 @@ export function Domain() {
       <div className="px-row"><h3>{m?.host || "Bring your own domain"}</h3>
         {m && <span className="px-badge">{m.status}</span>}</div>
       <p>Customers can browse products and check out as guests at your own address. Sign-in and account pages use the secure platform site.</p>
-      <Link to={"/s/" + store.slug}>Default store · /s/{store.slug}</Link>
+      <a href={store.publicUrl || "/s/" + store.slug} target="_blank" rel="noreferrer">Default store · /s/{store.slug}</a>
       {m ? <>
         {m.simulation ? <p>Simulated DNS and SSL for local testing only.</p> : <>
           <b>1. Prove ownership</b>

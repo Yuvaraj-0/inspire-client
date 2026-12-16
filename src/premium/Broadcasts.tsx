@@ -107,7 +107,7 @@ export function Broadcasts({ channel }: { channel: Channel }) {
           <div className="px-message-preview">
             <strong>{store.name}{email && " · " + (current.subject || "Your subject")}</strong>
             <div>{current.message || "Your offer will appear here."}</div>
-            <span>{(store.customDomain ? "https://" + store.customDomain : location.origin + root) + "/products"}</span>
+            <span>{(store.customDomain ? "https://" + store.customDomain : store.publicUrl || location.origin + root) + "/products"}</span>
             <small>{email ? "Unsubscribe from promotional email" : "Reply STOP to stop all offers from this sender."}</small>
           </div>
           {review && <>

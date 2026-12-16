@@ -241,7 +241,7 @@ export function Preview(props: Props) {
         </button>
       </header>
       <Screen {...props} width={width} />
-      <a href={props.store.customDomain ? "https://" + props.store.customDomain : "/s/" + props.store.slug} target="_blank" rel="noreferrer">
+      <a href={props.store.customDomain ? "https://" + props.store.customDomain : props.store.publicUrl || "/s/" + props.store.slug} target="_blank" rel="noreferrer">
         Live store <ArrowUpRight size={16} />
       </a>
       {large && <Demo {...props} start={width} close={() => show(false)} apply={null} />}

@@ -1,8 +1,7 @@
 import {MappedDomain} from "@/premium/Identity";
-import {Wishlist} from "./premium/Wishlist";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import SiteRouter, { ContinueCheckout, PlatformSignIn } from "./pages/storefront/DomainRouter";
-import { customHost } from "@/lib/domain";
+import { storeRoutes } from "./pages/storefront/routes";
+import SiteRouter from "./pages/storefront/DomainRouter";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -10,11 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "@/context/CartContext";
 import { usePlanRefresh } from "@/lib/planRefresh";
 import { AuthProvider } from "@/context/AuthContext";
-import Storefront, { Catalog, AllProducts, StoreDetails } from "./pages/storefront/Storefront";
-import StorefrontProduct from "./pages/storefront/ProductPage";
-import { StoreCart } from "./pages/storefront/CartCheckout";
 import { lazy, Suspense } from "react";
-import GuestCheckout from "./pages/storefront/GuestCheckout";
 import Index from "./pages/Index.tsx";
 import ProductDetail from "./pages/ProductDetail.tsx";
 import CartPage from "./pages/CartPage.tsx";
@@ -44,7 +39,6 @@ import "./premium/premium.css";
 const AccountAccess=lazy(()=>import("./pages/AccountAccess"));
 const Platform=lazy(()=>import("./platform/Platform"));
 const Tools=lazy(()=>import("./premium/Tools"));
-const CustomerAccount = lazy(() => import("./pages/storefront/account/Account"));
 
 function PlanRefresh() {
   usePlanRefresh();
@@ -61,20 +55,7 @@ const App = () => (
       <SiteRouter>
         <Routes>
           <Route path="/domain/:host" element={<MappedDomain/>}/>
-          <Route path="/s/:slug" element={<AuthProvider><Sonner/><Storefront /></AuthProvider>}>
-            <Route path="account/wishlist" element={<Wishlist/>}/>
-            {customHost ? <Route path="signin" element={<PlatformSignIn/>}/> : <Route path="continue-checkout" element={<ContinueCheckout/>}/>}
-            <Route path="account/*" element={customHost ? <PlatformSignIn/> : <Suspense fallback={<p role="status">Loading account…</p>}><CustomerAccount/></Suspense>}/>
-            <Route index element={<Catalog />} />
-            <Route path="products" element={<AllProducts />} />
-            <Route path="about" element={<StoreDetails />} />
-            <Route path="contact" element={<StoreDetails />} />
-            <Route element={<div className="sf-detail space-y-6"><Outlet /></div>}>
-              <Route path="products/:id" element={<StorefrontProduct />} />
-              <Route path="cart" element={<StoreCart />} />
-              <Route path="checkout" element={<GuestCheckout />} />
-            </Route>
-          </Route>
+          {storeRoutes()}
           <Route element={<AuthProvider><Toaster /><Sonner /><Outlet /></AuthProvider>}>
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/account-access" element={<Suspense fallback={<p>Loading…</p>}><AccountAccess/></Suspense>} />
