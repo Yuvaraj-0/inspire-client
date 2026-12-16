@@ -1,3 +1,4 @@
+import { customHost } from "@/lib/domain";
 const API_BASE = import.meta.env.VITE_BASE_URL || "http://localhost:3001";
 
 
@@ -101,7 +102,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const session = localStorage.getItem("token");
+  const session = customHost ? null : localStorage.getItem("token");
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -220,6 +221,7 @@ export const updateOrderStatus = (id: string, status: ApiOrder['status']) =>
 
 
 export interface StoreSettings {
+  customDomain?: string;
   name: string;
   slug: string;
   whatsapp: string;
@@ -310,7 +312,7 @@ export interface SellerOrder extends Omit<ApiOrder, "userId" | "address"> {
   paymentMethod?: "cod" | "razorpay"|"simulation"|"razorpay_test";
 }
 export interface SellerOverview {
-  productCount: number; orderCount: number; plan: Plan; limit: number;
+  productCount: number; orderCount: number; planName?: string; plan: string; limit: number;
   recentOrders: Pick<SellerOrder, "id" | "totalAmount" | "status" | "createdAt">[];
 }
 const sellerBase = "/api/seller";
@@ -358,18 +360,18 @@ export const setSellerOrderStatus = (id: string, status: ApiOrder["status"]) => 
 export type Plan = "free" | "basic" | "premium";
 interface PlanFeatures { premiumTools?: boolean; whatsappOrdering: boolean; templateAccess: string[] | "all" }
 export interface PlanOption {
-  id: Plan; name: string; price: number; productLimit: number; features: PlanFeatures;
+  id: string; tier?: Plan; checkout?: boolean; name: string; price: number; productLimit: number; features: PlanFeatures;
 }
 export interface BillingState {
-  automaticPlan?: Plan; automaticStatus?: string;
-  requestedTier?:Plan;basicCheckout?:boolean;premiumCheckout?:boolean;developmentSwitching: boolean; features: PlanFeatures; plans: PlanOption[];
-  plan: Plan; status: string; currentPeriodEnd: string | null;
+  revision?: number; subscriptionPrice?: number; automaticPlan?: string; automaticStatus?: string;
+  requestedTier?:string;basicCheckout?:boolean;premiumCheckout?:boolean;developmentSwitching: boolean; features: PlanFeatures; plans: PlanOption[];
+  plan: string; status: string; currentPeriodEnd: string | null;
   limit: number; productCount: number; pending: boolean; whatsappConfigured: boolean;
 }
 export const getBilling = (signal: AbortSignal) => request<BillingState>("/api/billing/me", { signal });
 export const setDevelopmentPlan = (plan: BillingState["plan"]) =>
   request<{ plan: BillingState["plan"] }>("/api/billing/development-plan", { method: "POST", body: JSON.stringify({ plan }) });
-export const subscribeBasic = (premium=false) => request<{ key: string; subscriptionId: string }>("/api/billing/subscribe"+(premium?"/premium":""), { method: "POST" });
+export const subscribePlan = (id: string, revision = 0) => request<{ key: string; subscriptionId: string }>("/api/billing/subscribe/" + encodeURIComponent(id) + "/" + revision, { method: "POST" });
 export const whatsappEligibility = (slug: string, signal: AbortSignal) =>
   request<{ eligible: boolean }>(publicPath(slug) + "/whatsapp", { signal });
 export const whatsappCart = (slug: string, items: StoreLine[]) =>

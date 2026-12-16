@@ -88,7 +88,8 @@ export function BillingPlanCard({
   const groups = planGroups(context);
   const featureCount = groups.reduce((sum, group) => sum + group.features.length, 0);
   const all = groups.every((group) => sections.includes(group.id));
-  const { id, name, price } = context.option;
+  const { name, price } = context.option;
+  const id = context.option.tier || context.option.id;
   const Icon = id === "free" ? Package : id === "basic" ? Sparkles : Crown;
   const ToggleIcon = all ? ChevronsDownUp : ChevronsUpDown;
   return (

@@ -26,6 +26,7 @@ import { useAuth } from "@/context/AuthContext";
 import { authPage } from "@/lib/authDestination";
 import { Access, Session, root, platform, title, usePlatform } from "./data";
 import Records from "./Records";
+import Plans from "./Plans";
 import Reports from "./Reports";
 import "./platform.css";
 const icons = {
@@ -36,6 +37,7 @@ const icons = {
   products: Package,
   orders: ShoppingBag,
   subscriptions: ReceiptText,
+  plans: Layers3,
   payments: Wallet,
   revenue: ChartNoAxesCombined,
   tickets: Headphones,
@@ -47,6 +49,7 @@ const icons = {
 };
 const names: Record<string, string> = {
   stores: "Sellers & stores",
+  plans: "Billing plans",
   tickets: "Support inbox",
   staff: "Staff access",
   audit: "Audit log",
@@ -222,7 +225,7 @@ function Console() {
           </header>
           <main>
             <h1>{names[section] || title(section)}</h1>
-            {["overview", "revenue"].includes(section) ? (
+            {section === "plans" ? <Plans/> : ["overview", "revenue"].includes(section) ? (
               <Reports key={section} overview={section === "overview"} />
             ) : (
               <Records key={section} section={section} />

@@ -2,6 +2,7 @@ import { useContext, useState, useEffect, type ReactNode } from "react";
 import { Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { customHost } from "@/lib/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useShop, money } from "@/pages/storefront/Storefront";
 import { getStorefrontProduct, request } from "@/services/api";
@@ -121,8 +122,9 @@ export function Wishlist() {
         <p>Wishlist unavailable for this store.</p>
       ) : (
         <>
-          {!user && (
-            <Link to={"/signin?returnTo=" + root + "/account/wishlist"}>Sign in to sync your wishlist</Link>
+          {!user && (customHost
+            ? <p>Your wishlist is saved in this browser for this store.</p>
+            : <Link to={"/signin?returnTo=" + root + "/account/wishlist"}>Sign in to sync your wishlist</Link>
           )}
           {!ctx.list.length && <p>Tap a heart to save a product here.</p>}
           {ctx.list.map((id) => {

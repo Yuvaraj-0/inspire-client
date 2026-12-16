@@ -1,3 +1,4 @@
+import { customHost } from "@/lib/domain";
 import { rememberGoogleDestination, takeGoogleDestination } from "@/lib/authDestination";
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 
@@ -62,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [clearSession]);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem("token");
+    const savedToken = customHost ? null : localStorage.getItem("token");
     if (!savedToken) {
       setLoading(false);
       return;

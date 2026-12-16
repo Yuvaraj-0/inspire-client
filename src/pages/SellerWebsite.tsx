@@ -126,6 +126,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   return <section className="sd-site space-y-5 text-slate-950">
     <div className="flex flex-wrap gap-4 text-sm">
       <Link to="/dashboard/settings" className="sd-link" target="_blank" rel="noreferrer">Store name & logo ↗</Link>
+      <Link to="/dashboard/settings/domain" className="sd-link" target="_blank" rel="noreferrer">Custom domain · Premium ↗</Link>
       <Link to="/dashboard/website/branding" className="sd-link" target="_blank" rel="noreferrer">Favicon & footer · Premium ↗</Link>
     </div>
     <div ref={toolbar} data-editor-toolbar className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 bg-background/95 px-1 py-3 backdrop-blur">

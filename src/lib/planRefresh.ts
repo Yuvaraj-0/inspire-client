@@ -5,7 +5,7 @@ let channel: BroadcastChannel | undefined;
 function invalidate(cache: QueryClient) {
   return cache.invalidateQueries({predicate: ({queryKey:[scope,,section]}) =>
     scope === "public-store" || scope === "whatsapp" ||
-    (scope === "seller" && ["billing","overview","website","support"].includes(String(section)))
+    (scope === "seller" && ["billing","overview","website","support","store"].includes(String(section)))
   });
 }
 

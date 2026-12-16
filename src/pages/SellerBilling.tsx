@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { useSellerData } from "@/components/seller/sellerData";
 import { Button } from "@/components/ui/button";
-import { getBilling, getSellerSupport, setDevelopmentPlan, subscribeBasic, type PlanOption } from "@/services/api";
+import { getBilling, getSellerSupport, setDevelopmentPlan, subscribePlan, type PlanOption } from "@/services/api";
 import { BillingPlanCard } from "@/components/seller/billing/BillingPlanCard";
 import { BillingFAQ, PlanUsageSummary } from "@/components/seller/billing/BillingOverview";
 import "@/components/seller/billing/billing.css";
@@ -71,7 +71,7 @@ export default function SellerBilling() {
     try {
       await loadCheckout();
       if (!mounted.current) return;
-      const { key, subscriptionId } = await subscribeBasic(option.id==='premium');
+      const { key, subscriptionId } = await subscribePlan(option.id, state?.revision);
       if (!mounted.current) return;
       const checkout = new window.Razorpay({
         key, subscription_id: subscriptionId, name: option.name+" subscription", description: "₹"+option.price+" per month",
@@ -119,21 +119,21 @@ export default function SellerBilling() {
         {state.plans.map(option => {
           const {id,name,price} = option;
           const active = state.plan === id;
-          const premium = id === "premium";
-          const checkout = ((id === "basic" && state.basicCheckout!==false) || (premium && state.premiumCheckout)) && state.plan === "free" && !development && (!state.pending||id===state.requestedTier);
+          const premium = option.features.premiumTools;
+          const checkout = option.checkout && state.plan === "free" && !development && (!state.pending||id===state.requestedTier);
           return <BillingPlanCard key={id} option={option} active={active} development={development} support={support.data} whatsappConfigured={state.whatsappConfigured}>
             {active ? <Link className="bp-active-link" to={id==="free" ? "/dashboard/products" : premium?"/dashboard/marketing/campaigns":"/dashboard/website"}>
               {id==="free" ? "Manage products" : premium?"Open marketing":"Explore templates"} <ArrowRight size={16}/>
             </Link> : development ?
               <Button variant={id==="free" ? "outline" : "default"} disabled={busy} className="w-full" onClick={() => switchPlan(option)}>
                 {switching===id ? <><LoaderCircle className="animate-spin"/>Switching…</> :
-                  id==="free" ? "Switch to Free" : <>{premium ? <Crown/> : <Sparkles/>}Try {name} for free<ArrowRight/></>}
+                  id==="free" ? "Switch to " + name : <>{premium ? <Crown/> : <Sparkles/>}Try {name} for free<ArrowRight/></>}
               </Button>
               : checkout && startable && <Button className="w-full" disabled={busy} onClick={()=>upgrade(option)}>
                 {busy ? <><LoaderCircle className="animate-spin"/>Opening checkout…</> : resume ? "Resume checkout" : "Upgrade to "+name}
                 {!busy && <ArrowRight/>}
               </Button>}
-            {state.status !== "manual" && !development && !active && ((premium && !state.premiumCheckout)||(id==="basic" && state.basicCheckout===false)) && <div className="bp-setup">Subscription checkout is unavailable.</div>}
+            {state.status !== "manual" && !development && !active && id!=="free" && !option.checkout && <div className="bp-setup">Subscription checkout is unavailable.</div>}
             {checkout && <div className="bp-checkout">
               <span>{name} · ₹{price}/month</span>
               {!startable && !state.pending && <span>Check your existing subscription before starting another checkout.</span>}

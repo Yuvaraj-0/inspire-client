@@ -9,7 +9,7 @@ import CampaignEditor from "./CampaignEditor";
 import Coupons from "./Coupons";
 import Payments from "./Payments";
 import Customers from "./Customers";
-import { Domain, Branding } from "./Identity";
+import { Domain, Branding, PausedDomain } from "./Identity";
 import { Recovery } from "./Recovery";
 import { Broadcasts } from "./Broadcasts";
 import Studio from "./Studio";
@@ -68,6 +68,7 @@ export default function Tools() {
           <section className="px-box px-locked">
             <Crown size={36} />
             <h3>Unlock {title} with Premium</h3>
+            {path === "settings/domain" && <PausedDomain/>}
             <p>{subtitle}</p>
             <div>
               <Link className="primary" to="/dashboard/billing">

@@ -68,7 +68,7 @@ export function templateCount(option: PlanOption) {
 }
 
 export function supportLevel(option: PlanOption) {
-  return option.id === "premium" ? "Phone" : option.id === "basic" ? "WhatsApp" : "Email";
+  return option.features.premiumTools ? "Phone" : option.features.whatsappOrdering ? "WhatsApp" : "Email";
 }
 
 type Rule =
@@ -392,7 +392,8 @@ export function resolveFeature(
   brief: string;
 } {
   const { rule, brief } = item;
-  const { id, features, productLimit } = option;
+  const { features, productLimit } = option;
+  const id = option.tier || option.id;
   const locked = (tier: string) => ({
     indicator: "locked" as const,
     text: tier,

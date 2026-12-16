@@ -508,3 +508,22 @@
     color: #17182c;
   }
 }
+
+.pa .pc, .pa .pc-editor, .pa .pc-list article {display:grid;gap:18px;min-width:0}
+.pa .pc-bar, .pa .pc-actions, .pa .pc-bar span, .pa .pc-saved, .pa .pc label.pc-toggle {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pa .pc-bar {justify-content:space-between}
+.pa .pc-list, .pa .pc-grid {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.pa .pc-editor, .pa .pc-list article {background:white;border:1px solid var(--stroke);border-radius:18px;padding:clamp(16px,2vw,26px)}
+.pa .pc-list article {gap:10px}
+.pa .pc h2 {margin:0;font-size:21px}
+.pa .pc strong {font-size:30px}
+.pa .pc p {color:var(--muted);margin:0}
+.pa .pc .pc-saved {color:#146646}
+.pa .pc p[role=alert] {color:#ad2136}
+.pa .pc-bar span {color:var(--purple);font-weight:650}
+.pa .pc-bar small {padding:4px 9px;background:var(--fog);border-radius:8px}
+.pa .pc-list button {margin-top:8px}
+.pa .pc label {display:grid;gap:6px;font-weight:600;min-width:0}
+.pa .pc input:not([type=checkbox]),.pa .pc select {width:100%;font-weight:400}
+.pa .pc input[readonly], .pa .pc select:disabled {background:var(--fog);color:var(--muted)}
+.pa .pc input[type=checkbox] {width:18px;min-height:18px;accent-color:var(--purple)}

@@ -68,6 +68,8 @@ export function PlanUsageSummary({ state, development, current }: Props & { curr
           <span>
             Subscription status <strong className="capitalize">{status}</strong>
           </span>
+          {status === "active" && state.subscriptionPrice !== undefined &&
+            <span>Renewal ₹{state.subscriptionPrice.toLocaleString("en-IN")}/month</span>}
           {currentPeriodEnd && <span>Period ends {new Date(currentPeriodEnd).toLocaleDateString("en-IN")}</span>}
         </div>
       )}
@@ -87,7 +89,7 @@ export function BillingFAQ({ state, development }: Props) {
     [
       "Can I change plans anytime?",
       state.status === "manual" ? "Contact support to change your platform-managed plan." : development
-        ? "Switch between all three plans here at no cost."
+        ? "Switch between listed plans here at no cost."
         : "Wait for your current subscription to finish before starting another.",
     ],
     [
@@ -96,11 +98,11 @@ export function BillingFAQ({ state, development }: Props) {
     ],
     [
       "What happens to existing products?",
-      `Products stay saved. On Free, add more when you have fewer than ${plan("free").productLimit}.`,
+      `Products stay saved. On ${plan("free").name}, add more when you have fewer than ${plan("free").productLimit}.`,
     ],
     [
       "Which templates can I use?",
-      `Free includes Orbit. Basic offers ${templateCount(plan("basic"))} designs. Premium includes all ${templateCount(plan("premium"))}. Switch designs in Website.`,
+      `${plan("free").name} includes Orbit. ${plan("basic").name} offers ${templateCount(plan("basic"))} designs. ${plan("premium").name} includes all ${templateCount(plan("premium"))}. Switch designs in Website.`,
     ],
     [
       "How do WhatsApp orders work?",

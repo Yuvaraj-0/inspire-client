@@ -96,6 +96,33 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await btn('Simulate verification').click();
   await link('Open mapped store').click();
   await page.getByText('Sunshine collection').waitFor();
+  // Serve the fixture build at a synthetic HTTPS hostname without changing public DNS.
+  const storefront = await (await newContext({ viewport, permissions: ['local-network-access'] })).newPage();
+  storefront.setDefaultTimeout(8000);
+  storefront.on('pageerror', e => errors.push(e.name));
+  const mapped = 'https://flora.test';
+  await storefront.route(mapped + '/**', async route => {
+    const path = new URL(route.request().url());
+    const response = await route.fetch({ url: web + path.pathname + path.search });
+    await route.fulfill({ response });
+  });
+  await storefront.goto(mapped);
+  await storefront.getByText('Sunshine collection').first().waitFor();
+  assert.equal(storefront.url(), mapped + '/');
+  await storefront.goto(mapped + '/products');
+  const detail = '/products/' + item.id;
+  await storefront.locator('a[href="' + detail + '"]').first().click();
+  await storefront.waitForURL(mapped + detail);
+  await storefront.reload();
+  await storefront.getByRole('button', {name: 'Add to cart', exact: true}).first().click();
+  await storefront.goto(mapped + '/cart');
+  await storefront.getByRole('link', { name: 'Checkout', exact: true }).click();
+  await storefront.waitForURL(mapped + '/checkout');
+  await storefront.getByLabel('Full name', {exact:true}).waitFor();
+  await storefront.getByRole('link', { name: 'Sign in', exact:true }).click();
+  await storefront.getByRole('button', {name:'Add items and continue'}).click();
+  await storefront.waitForURL(web + '/signin?returnTo=/s/flora/checkout');
+
   await capture('premiumShop');
   await btn('Save to wishlist').click();
   await link('Wishlist (1)').click();
@@ -171,19 +198,18 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await page.getByText(/Indigo tote · published/).waitFor();
   await open('/s/flora/products/' + item.id);
   await page.getByText('Beautiful color').waitFor();
-  await call('/api/public/flora/orders', null, {
-    items: [{ productId: item.id, quantity: 1 }],
-    requestId: randomUUID(),
-    delivery: {
-      name: 'First purchase',
-      email: 'guest@example.test',
-      phone: '9876543210',
-      address: 'Park St',
-      city: 'Madurai',
-      state: 'Tamil Nadu',
-      pincode: '625001',
-    },
-  });
+  await storefront.goto(mapped + '/checkout');
+  for (const [label, value] of [
+    ['Full name', 'First purchase'], ['Email address', 'guest@example.test'],
+    ['Phone number', '9876543210'], ['Delivery address', 'Park St'],
+    ['City', 'Madurai'], ['State', 'Tamil Nadu'], ['Postal code (PIN)', '625001'],
+  ]) await storefront.getByLabel(label, {exact:true}).fill(value);
+  await storefront.getByRole('button', {name:'Place order'}).click();
+  await storefront.getByRole('heading', {name:'Order confirmed'}).waitFor();
+  assert.equal(storefront.url(), mapped + '/checkout');
+  assert.equal((await call('/api/seller/orders', token)).length, 2);
+  await storefront.context().close();
+  console.log('PASS mapped domain home, product links, refresh, cart, guest order and sign-in handoff');
   await capture('storeReview');
   for (const [path, label] of [
     ['analytics', 'Export CSV'],

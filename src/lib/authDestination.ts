@@ -1,4 +1,4 @@
-const dashboardPaths = new Set(["/super-admin", "/dashboard", "/dashboard/products", "/dashboard/orders", "/dashboard/settings", "/dashboard/website", "/dashboard/billing",...["reviews","customers","payments","marketing","marketing/campaigns","marketing/coupons","marketing/abandoned-carts","marketing/email","marketing/whatsapp","analytics","ai","settings/domain","website/branding"].map(path=>"/dashboard/"+path)]);
+const dashboardPaths = new Set(["/super-admin", "/super-admin/plans", "/dashboard", "/dashboard/products", "/dashboard/orders", "/dashboard/settings", "/dashboard/website", "/dashboard/billing",...["reviews","customers","payments","marketing","marketing/campaigns","marketing/coupons","marketing/abandoned-carts","marketing/email","marketing/whatsapp","analytics","ai","settings/domain","website/branding"].map(path=>"/dashboard/"+path)]);
 
 export function authDestination(value: string | null) {
   if (value && /^\/s\/[a-z0-9-]{3,30}\/cart\?resume=[a-f0-9]{48}$/.test(value)) return value;

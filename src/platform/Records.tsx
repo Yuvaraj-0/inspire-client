@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { planChanged } from "@/lib/planRefresh";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { root, Session, usePlatform, time, platform, title, money } from "./data";
+import type { Catalog } from "./Plans";
 type Row = { id: string } & Record<string, string | number | boolean | null>;
 type Result = { rows: Row[]; count: number; meta?: Row };
 const columns: Record<string, string[]> = {
@@ -83,6 +84,7 @@ function format(key: string, x: Row[string]) {
   return String(x);
 }
 function PlanFields({ store }: { store: Row }) {
+  const choices = usePlatform<Catalog>("/plans");
   const assigned = store.planSource === "manual";
   const automatic = String(store.automaticPlan ?? store.plan);
   const subscription = store.automaticStatus ?? store.planSource;
@@ -92,14 +94,15 @@ function PlanFields({ store }: { store: Row }) {
       <div className="plan-target">
         <strong>{store.name}</strong>
         <span>/s/{store.slug}</span>
-        <p>Current access · {title(String(store.plan))} {assigned && "(manual)"}</p>
+        <p>Current access · {store.planName || title(String(store.plan))} {assigned && "(manual)"}</p>
       </div>
+      {choices.error && <button type="button" onClick={choices.retry}>Reload plans</button>}
       <label>
         New plan
         <select name="value" required defaultValue="">
           <option value="" disabled>Choose a plan</option>
-          {["free", "basic", "premium"].map((plan) => (
-            <option key={plan} value={plan} disabled={assigned && store.plan === plan}>{title(plan)}</option>
+          {choices.data?.items.filter(p => p.listed).map(({ id: plan, name }) => (
+            <option key={plan} value={plan} disabled={assigned && store.plan === plan}>{name}</option>
           ))}
           {assigned && <option value="automatic">Automatic · {title(automatic)}</option>}
         </select>
@@ -265,7 +268,7 @@ export default function Records({ section }: { section: string }) {
                       <tr key={r.id}>
                         {columns[section].map((k) => (
                           <td key={k}>
-                            {format(k, r[k])}
+                            {format(k, k === "plan" && r.planName ? r.planName : r[k])}
                             {section === "stores" && k === "plan" && (
                               <>
                                 {r.planSource === "manual" && <small> · Manual</small>}

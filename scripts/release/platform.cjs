@@ -61,6 +61,40 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
     assert.equal(await billing.getByText(/Plan managed by the platform/).count(), plan === 'Automatic' ? 0 : 1);
   }
   console.log('PASS owner plan changes, seller billing and restoring automatic access');
+  await visit('Billing plans');
+  await button('Add plan').click();
+  await page.getByLabel('Plan name').fill('Studio');
+  await page.getByLabel('Monthly price (₹)').fill('849');
+  await page.getByLabel('Product limit').fill('725');
+  await page.getByLabel('Included benefits').selectOption('premium');
+  await page.getByLabel('Reason for change').fill('Studio plan release');
+  await button('Create plan').click();
+  await page.getByText(/Studio added/).waitFor();
+  await button('Edit Studio').click();
+  await page.getByLabel('Product limit').fill('750');
+  await page.getByLabel('Reason for change').fill('New product allowance');
+  await button('Save changes').click();
+  await page.getByText(/Studio updated/).waitFor();
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 920 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    if (process.env.STYLE_CAPTURE) await page.screenshot({ path: process.env.STYLE_CAPTURE + '/prices-' + width + '.jpg', fullPage: true });
+  }
+  await billing.reload();
+  await billing.getByRole('article', { name: 'Studio' }).getByText('₹849').waitFor();
+  await visit('Sellers & stores');
+  await button('Change plan').click();
+  const choose = page.getByRole('dialog');
+  const storeId = (await choose.getByText(/Target ·/).textContent()).split(' · ')[1];
+  await choose.getByLabel('New plan').selectOption('studio');
+  await choose.getByLabel('Reason for this action').fill('Apply studio benefits');
+  await choose.getByLabel(/Type the exact/).fill(storeId);
+  await button('Confirm Change plan').click();
+  await page.getByRole('cell', { name: '0 / 750', exact: true }).waitFor();
+  await billing.reload();
+  await billing.getByRole('heading', { name: 'Studio plan' }).waitFor();
+  await billing.getByText('0 of 750 products', { exact: true }).waitFor();
+  console.log('PASS adding, editing and assigning a custom plan');
   await visit('Overview');
   for (const width of [1440, 768, 320, 1280]) {
     await page.setViewportSize({ width, height: 920 });

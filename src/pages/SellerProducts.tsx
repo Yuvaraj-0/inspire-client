@@ -42,7 +42,7 @@ export default function SellerProducts() {
     finally { setBusy(false); }
   }
   return <section>
-    <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} of {usage.data.limit} products · <span className="capitalize">{usage.data.plan}</span> plan</>}>
+    <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} of {usage.data.limit} products · <span className="capitalize">{usage.data.planName || usage.data.plan}</span> plan</>}>
       {!open && <div className="flex flex-wrap gap-2">
         <CategoryManager onChange={reset}/>
         {full && <Button asChild><Link to="/dashboard/billing">View plans</Link></Button>}

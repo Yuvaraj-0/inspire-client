@@ -69,6 +69,7 @@ export function StoreFrame({
   count = 0,
   children,
 }: ThemeProps) {
+  const { pathname } = useLocation();
   const root = "/s/" + store.slug;
   const { announcement, about, contact } = website;
   const bg = announcement?.backgroundColor || website.branding.primaryColor || website.template.primaryColor;
@@ -140,10 +141,10 @@ export function StoreFrame({
         className="sf-cart"
         aria-label={"Cart (" + count + ")"}
         data-count={count}
-        aria-haspopup={drawer && location.pathname !== root + "/cart" ? "dialog" : undefined}
+        aria-haspopup={drawer && pathname !== root + "/cart" ? "dialog" : undefined}
         to={root + "/cart"}
         onClick={(e) => {
-          if (drawer && !e.metaKey && !e.ctrlKey && location.pathname !== root + "/cart") {
+          if (drawer && !e.metaKey && !e.ctrlKey && pathname !== root + "/cart") {
             e.preventDefault();
             open("cart");
           }

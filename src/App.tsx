@@ -1,7 +1,9 @@
 import {MappedDomain} from "@/premium/Identity";
 import {Wishlist} from "./premium/Wishlist";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import SiteRouter, { ContinueCheckout, PlatformSignIn } from "./pages/storefront/DomainRouter";
+import { customHost } from "@/lib/domain";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -56,12 +58,13 @@ const App = () => (
     <PlanRefresh />
     <TooltipProvider>
       {/* Keep URL-controlled inputs synchronous on v7 and preserve the v6 preview's default. */}
-      <BrowserRouter {...{ useTransitions: false }}>
+      <SiteRouter>
         <Routes>
           <Route path="/domain/:host" element={<MappedDomain/>}/>
           <Route path="/s/:slug" element={<AuthProvider><Sonner/><Storefront /></AuthProvider>}>
             <Route path="account/wishlist" element={<Wishlist/>}/>
-            <Route path="account/*" element={<Suspense fallback={<p role="status">Loading account…</p>}><CustomerAccount/></Suspense>}/>
+            {customHost ? <Route path="signin" element={<PlatformSignIn/>}/> : <Route path="continue-checkout" element={<ContinueCheckout/>}/>}
+            <Route path="account/*" element={customHost ? <PlatformSignIn/> : <Suspense fallback={<p role="status">Loading account…</p>}><CustomerAccount/></Suspense>}/>
             <Route index element={<Catalog />} />
             <Route path="products" element={<AllProducts />} />
             <Route path="about" element={<StoreDetails />} />
@@ -117,7 +120,7 @@ const App = () => (
             </Route>
           </Route>
         </Routes>
-      </BrowserRouter>
+      </SiteRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );
