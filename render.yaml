@@ -1,0 +1,28 @@
+# Public customer bundle only. The dashboard remains on the protected platform.
+services:
+  - type: web
+    runtime: static
+    name: inspire-stores
+    repo: https://github.com/Yuvaraj-0/inspire-client
+    branch: codex/platform-release
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --ignore-scripts --no-audit --no-fund && npm run build:storefront
+    staticPublishPath: ./dist-storefront
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: VITE_BASE_URL
+        value: https://inspire-server-staging-hjn5.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
