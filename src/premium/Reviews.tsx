@@ -100,11 +100,14 @@ export function WriteReview({ order, product }: { order: string; product: string
               <input
                 type="file"
                 multiple
+                disabled={processing || busy}
                 accept="image/png,image/jpeg,image/webp"
                 onChange={async (e) => {
                   wait(true);
                   try {
                     const files = Array.from(e.target.files || []);
+                    e.target.value = "";
+                    if (!files.length) return;
                     if (files.length > 2) throw Error();
                     change(await Promise.all(files.map((file) => photo(file))));
                   } catch {

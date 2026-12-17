@@ -4,7 +4,9 @@ import { HeartButton } from "@/premium/Wishlist";
 import { Reviews } from "@/premium/Reviews";
 import { ProductGallery } from "@/components/storefront/templates/ProductGallery";
 import { ProductGrid, LoadingDesign } from "./Theme";
-import { useState } from "react";
+import { toast } from "sonner";
+import { Share2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -39,10 +41,13 @@ export function ProductOptions({
     name: product.name,
     price: selected?.price ?? product.basePrice,
   };
-  const quantity = (basket.lines.find((l) => lineKey(l) === lineKey(line))?.quantity || 0) + 1;
+  const [units, setUnits] = useState(1);
+  const existing = basket.lines.find((l) => lineKey(l) === lineKey(line))?.quantity || 0;
+  const quantity = existing + units;
   const canAdd = !variant || (selected && selected.stock >= quantity);
   function chooseColor(value: string) {
     const next = product.variants.find((v) => v.color === value);
+    setUnits(1);
     setColor(value);
     setSize(next?.sizes.find((s) => s.stock >= 1)?.size || "");
   }
@@ -52,6 +57,8 @@ export function ProductOptions({
   const gallery = (
     <ProductGallery
       key={color}
+      autoplay={website.homepage?.autoplay}
+      seconds={website.homepage?.slideSeconds}
       name={product.name}
       compact={compact}
       images={Array.from(new Set([...(variant?.images || []), ...product.images]))}
@@ -104,7 +111,10 @@ export function ProductOptions({
                 key={s.size}
                 disabled={s.stock < 1}
                 aria-pressed={size === s.size}
-                onClick={() => setSize(s.size)}
+                onClick={() => {
+                  setUnits(1);
+                  setSize(s.size);
+                }}
               >
                 {s.size}
               </button>
@@ -114,7 +124,14 @@ export function ProductOptions({
       ) : (
         <label>
           Size
-          <select className="w-full mt-1" value={size} onChange={(e) => setSize(e.target.value)}>
+          <select
+            className="w-full mt-1"
+            value={size}
+            onChange={(e) => {
+              setUnits(1);
+              setSize(e.target.value);
+            }}
+          >
             {variant.sizes.map((s) => (
               <option key={s.size} disabled={s.stock < 1}>
                 {s.size}
@@ -125,18 +142,57 @@ export function ProductOptions({
       )}
     </>
   );
+  function purchase(path: "/cart" | "/checkout") {
+    if (!canAdd) return;
+    setQuantity(line, quantity);
+    moved();
+    navigate(root + path);
+  }
+  async function share() {
+    const url = location.origin + location.pathname;
+    try {
+      if (navigator.share) await navigator.share({ title: product.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Product link copied");
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        toast.error("Copy this page’s link from the address bar.");
+    }
+  }
   const buy = (
-    <Button
-      className="sf-add"
-      disabled={!canAdd}
-      onClick={() => {
-        setQuantity(line, quantity);
-        moved();
-        navigate(root + "/cart");
-      }}
-    >
-      {canAdd ? "Add to cart" : "Unavailable"}
-    </Button>
+    <div className="sf-purchase">
+      <div className="sf-count">
+        <div role="group" aria-label="Quantity">
+          <button aria-label="Decrease amount" disabled={units === 1} onClick={() => setUnits(units - 1)}>
+            −
+          </button>
+          <output>{units}</output>
+          <button
+            aria-label="Increase amount"
+            disabled={!canAdd || (selected && quantity >= selected.stock)}
+            onClick={() => setUnits(units + 1)}
+          >
+            +
+          </button>
+        </div>
+        {selected && <small>{Math.max(0, selected.stock - existing)} available</small>}
+        {!compact && (
+          <button aria-label="Share product" onClick={share}>
+            <Share2 size={18} />
+          </button>
+        )}
+      </div>
+      <Button className="sf-add" disabled={!canAdd} onClick={() => purchase("/cart")}>
+        {canAdd ? "Add to cart" : "Unavailable"}
+      </Button>
+      {!compact && (
+        <button className="sf-direct" disabled={!canAdd} onClick={() => purchase("/checkout")}>
+          {basket.lines.length ? "Buy now with cart" : "Buy now"}
+        </button>
+      )}
+    </div>
   );
   const specs = (
     <details>
@@ -187,8 +243,27 @@ export function ProductOptions({
 export default function ProductPage() {
   const { id = "" } = useParams();
   const { root, store, website, products } = useShop();
-  const related =
-    ["bloom", "prism", "lumiere"].includes(website.template.id) && products.filter((p) => p.id !== id).slice(0, 3);
+  const key = "viewed:" + store.id;
+  const [history, update] = useState<string[]>([]);
+  const current = products.find((p) => p.id === id);
+  useEffect(() => {
+    if (!current) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || "[]");
+      const ids = Array.isArray(saved)
+        ? saved.filter((v) => typeof v === "string" && v !== id).slice(0, 6)
+        : [];
+      update(ids);
+      sessionStorage.setItem(key, JSON.stringify([id, ...ids]));
+    } catch {
+      update([]);
+    }
+  }, [key, id, current]);
+  const recent = history.flatMap((pid) => products.find((p) => p.id === pid && pid !== id) || []).slice(0, 4);
+  const related = products
+    .filter((p) => p.id !== id && !recent.includes(p))
+    .sort((a, b) => Number(b.category === current?.category) - Number(a.category === current?.category))
+    .slice(0, 4);
   const query = useQuery({
     queryKey: ["public-product", store.id, id],
     queryFn: ({ signal }) => getStorefrontProduct(store.slug, id, signal),
@@ -209,6 +284,14 @@ export default function ProductPage() {
       ) : query.data ? (
         <>
           <ProductOptions key={id} product={query.data} />
+          {!!recent.length && (
+            <section className="sf-section">
+              <div className="sf-row">
+                <h2>Recently viewed</h2>
+              </div>
+              <ProductGrid products={recent} root={root} />
+            </section>
+          )}
           <Reviews key={"r" + id} product={id} />
           {related && related.length > 0 && (
             <section className="sf-section">

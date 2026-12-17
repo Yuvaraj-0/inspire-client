@@ -1,8 +1,21 @@
+import { useRotation } from "./useRotation";
 import { useState, useRef } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { ProductImage } from "@/pages/storefront/Theme";
 import { useDesign } from "./types";
-export function ProductGallery({ images, name, compact }: { images: string[]; name: string; compact?: boolean }) {
+export function ProductGallery({
+  images,
+  name,
+  compact,
+  autoplay,
+  seconds,
+}: {
+  autoplay?: boolean;
+  seconds?: number;
+  images: string[];
+  name: string;
+  compact?: boolean;
+}) {
   const { layout } = useDesign();
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<[number, number]>();
@@ -10,8 +23,14 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
   const [zoom, magnify] = useState(false);
   const index = current % (images.length || 1);
   const src = images[index];
+  const rotation = useRotation<HTMLDivElement>(
+    !compact && autoplay !== false && images.length > 1,
+    () => set((i) => (i + 1) % images.length),
+    seconds,
+  );
   const step = (n: number) => {
     if (images.length < 2) return;
+    rotation.pause(true);
     magnify(false);
     set((index + n + images.length) % images.length);
   };
@@ -29,6 +48,7 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
     },
   };
   function enlarge(i: number) {
+    rotation.pause(true);
     set(i);
     magnify(false);
     dialog.current?.showModal();
@@ -38,9 +58,10 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
       <button aria-label="Previous photo" onClick={() => step(-1)}>
         <ChevronLeft />
       </button>
-      <span aria-live="polite">
+      <span aria-live={rotation.running ? "off" : "polite"}>
         {index + 1} / {images.length}
       </span>
+      {rotation.toggle("photos")}
       <button aria-label="Next photo" onClick={() => step(1)}>
         <ChevronRight />
       </button>
@@ -48,14 +69,22 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
   );
   const photo = (
     <button className="sf-photo" aria-label={"Enlarge " + name} {...swipe} onClick={() => enlarge(index)}>
-      <ProductImage hero src={src} />
+      <ProductImage hero src={src} alt={name} />
       <ZoomIn size={40} />
     </button>
   );
   const thumbs = images.length > 1 && (
     <div className="sf-thumbs">
       {images.map((src, i) => (
-        <button key={src} aria-label={"Show photo " + (i + 1)} aria-pressed={i === index} onClick={() => set(i)}>
+        <button
+          key={src}
+          aria-label={"Show photo " + (i + 1)}
+          aria-pressed={i === index}
+          onClick={() => {
+            rotation.pause(true);
+            set(i);
+          }}
+        >
           <ProductImage src={src} />
         </button>
       ))}
@@ -81,7 +110,7 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
   if (!layout) return null;
   const { Gallery } = layout;
   return (
-    <div className="sf-gallery">
+    <div className="sf-gallery" ref={rotation.ref}>
       {src ? (
         <>
           {compact ? (
@@ -119,8 +148,14 @@ export function ProductGallery({ images, name, compact }: { images: string[]; na
               onClick={() => magnify(!zoom)}
               onPointerMove={(e) => {
                 const box = e.currentTarget.getBoundingClientRect();
-                e.currentTarget.style.setProperty("--focus-x", (100 * (e.clientX - box.left)) / box.width + "%");
-                e.currentTarget.style.setProperty("--focus-y", (100 * (e.clientY - box.top)) / box.height + "%");
+                e.currentTarget.style.setProperty(
+                  "--focus-x",
+                  (100 * (e.clientX - box.left)) / box.width + "%",
+                );
+                e.currentTarget.style.setProperty(
+                  "--focus-y",
+                  (100 * (e.clientY - box.top)) / box.height + "%",
+                );
               }}
             >
               <ProductImage src={src} hero />

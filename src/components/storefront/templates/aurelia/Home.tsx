@@ -1,3 +1,6 @@
+import { featuredShop } from "../presentation";
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { Link } from "react-router-dom";
@@ -7,17 +10,22 @@ import { Copy, Cover, Feature, Disclosure, ItemLink, Accordion } from "../Primit
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "featuredProducts", "featuredProducts", "about", "contact"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero">
-          <Cover shop={shop} />
-          <Copy shop={shop} label="The collection" />
-        </section>
+        <HeroStage className="sf-hero" shop={shop}>
+          {(active) => (
+            <>
+              <Cover shop={active} />
+              <Copy shop={active} label="The collection" />
+            </>
+          )}
+        </HeroStage>
       )}
-      <Shelf shop={shop} />
-      {shop.products.length > 1 && (
-        <Feature shop={shop} product={shop.products[2] || shop.products[0]} caption="In detail" />
+      <Shelf shop={featured} />
+      {featured.products.length > 1 && (
+        <Feature shop={featured} product={featured.products[2] || featured.products[0]} caption="In detail" />
       )}
       <Story shop={shop} />
       {shop.website.contact?.enabled &&
@@ -31,7 +39,7 @@ export default function Home(shop: HomeProps) {
             <Link to={"/s/" + shop.store.slug + "/contact"}>Contact the boutique ↗</Link>
           </section>
         )}
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

@@ -3,6 +3,9 @@ import { storeUrl } from "@/lib/domain";
 import {
   ArrowUpRight,
   Check,
+  Columns2,
+  PanelsTopLeft,
+  Eye,
   ChevronLeft,
   ChevronRight,
   Crown,
@@ -304,7 +307,7 @@ export function TemplateGallery({
     <section className="tg-market" aria-label="Template gallery">
       <header>
         <div>
-          <h3>Template gallery</h3>
+          <h3><PanelsTopLeft size={20} aria-hidden/>Template gallery</h3>
           <p>
             Selected · <b>{props.website.template.name}</b> &nbsp; Live ·{" "}
             {catalog.find((t) => t.id === saved.publishedTemplate)?.name || "Orbit"}
@@ -347,7 +350,7 @@ export function TemplateGallery({
         </div>
         {catalog.length > 1 && (
           <button className="tg-primary" type="button" disabled={busy} onClick={() => setCompare(true)}>
-            Compare templates
+            <Columns2 size={16} aria-hidden/> Compare templates
           </button>
         )}
         {compare && <Comparison {...props} catalog={catalog} close={() => setCompare(false)} />}
@@ -384,7 +387,7 @@ export function TemplateGallery({
                   {t.name}
                   {chosen && <Check size={17} />}
                 </b>
-                <span>
+                <span data-tier={meta.tier}>
                   {locked && <LockKeyhole size={12} />}
                   {meta.tier === "Premium" && <Crown size={14} />}
                   {meta.tier}
@@ -392,13 +395,17 @@ export function TemplateGallery({
               </div>
               <p>
                 <strong>{meta.industry}</strong>
-                {saved.publishedTemplate === t.id && " · Live"}
+                {saved.publishedTemplate === t.id && <span className="tg-live">Live</span>}
                 <br />
                 {meta.description}
               </p>
+              <div className="tg-palette" aria-label={t.name + " recommended colors"} role="img">
+                {[t.primaryColor, t.secondaryColor, t.backgroundColor, t.textColor].map((color,i) =>
+                  <i key={i} style={{backgroundColor:color}} />)}
+              </div>
               <div className="tg-buttons">
                 <button onClick={() => show(t)} disabled={busy}>
-                  View demo
+                  <Eye size={15} aria-hidden/> View demo
                 </button>
                 {locked ? (
                   <Plans />

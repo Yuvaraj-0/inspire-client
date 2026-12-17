@@ -1,13 +1,15 @@
+import { WebsiteBrand } from "@/components/seller/WebsiteBrand";
+import { StoreSections } from "@/components/seller/StoreSections";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { Eye, Send, Save, Pencil, ChevronDown, RotateCcw } from "lucide-react";
 import { useSellerData } from "@/components/seller/sellerData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  ApiError, getSellerWebsite, saveWebsite, sellerProducts, uploadBanner,
+  ApiError, getSellerWebsite, saveWebsite, sellerProducts, uploadBanner, uploadWebsiteImage,
   type ApiProduct, type SellerWebsite, type StoreSettings, type WebsiteDraft,
 } from "@/services/api";
 import { readable } from "@/components/storefront/templates/presentation";
@@ -30,17 +32,21 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState("");
+  const [pendingLogo, setPendingLogo] = useState<string>();
+  const previewStore = pendingLogo === undefined ? store : { ...store, logo: pendingLogo };
   const [showPreview, setShowPreview] = useState(false);
   // A local choice can temporarily become locked while billing is open in another tab.
   const pendingTemplate = useRef<string>();
   const settings = useRef<HTMLFieldSetElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
+  // Keep extra image selections through failed uploads, edits, and section reordering.
+  const selections = useRef(new Map<string,{file:File; folder:Parameters<typeof uploadWebsiteImage>[1]}>());
   const files = useRef<Partial<Record<Banner, Selected>>>({});
   const { branding, hero, announcement, about, contact } = draft;
   const template = saved.templates.find(t => t.id === draft.template)!;
   const dirty = draft !== saved.draft;
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && pendingLogo === undefined) return;
     function leave(event: MouseEvent) {
       const link=event.target instanceof Element && event.target.closest("a");
       if (!link || event.defaultPrevented || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -53,7 +59,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     }
     document.addEventListener("click", leave, true);
     return () => document.removeEventListener("click", leave, true);
-  }, [dirty]);
+  }, [dirty, pendingLogo]);
   useEffect(() => {
     if (initial.plan === saved.plan || busy) return;
     // A plan change in another tab must not erase local copy or pending images.
@@ -71,19 +77,34 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const ink = branding.textColor || template.textColor;
   const premium=saved.plan==="premium";
   const identity=useData<Brand>("/branding",undefined,premium);
-  const website = { template, branding, announcement, hero, about, contact, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:false} };
+  const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:false} };
 
   function clearFile(key: Banner) {
     const current = files.current[key];
     if (current) URL.revokeObjectURL(current.local);
     delete files.current[key];
   }
-  useEffect(() => () => bannerKeys.forEach(clearFile), []);
+  useEffect(() => {
+    const active = new Set([draft.about.image,draft.seo.socialSharingImage,
+      ...draft.homepage.promotionalBanners.map(b=>b.image), ...draft.homepage.featuredCategorySections.map(c=>c.image)]);
+    for (const local of selections.current.keys()) {
+      if (active.has(local)) continue;
+      URL.revokeObjectURL(local);
+      selections.current.delete(local);
+    }
+  },[draft]);
+  useEffect(() => {
+    const pending = selections.current;
+    return () => {
+      bannerKeys.forEach(clearFile);
+      for (const local of pending.keys()) URL.revokeObjectURL(local);
+    };
+  }, []);
   useEffect(() => {
     function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
-    if (dirty) window.addEventListener("beforeunload", warn);
+    if (dirty || pendingLogo !== undefined) window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, pendingLogo]);
   function edit(changes: Partial<WebsiteDraft>) {
     setDraft(prev => ({ ...prev, ...changes }));
     setNotice(""); setError("");
@@ -98,7 +119,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     setError(""); setNotice("");
     setBusy(publish ? "Publishing…" : "Saving…");
     try {
-      const next = { ...draft, hero: { ...hero } };
+      const next = structuredClone(draft);
       for (const key of bannerKeys) {
         const selected = files.current[key];
         if (selected) {
@@ -108,6 +129,17 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           clearFile(key);
         }
       }
+      const pending = Array.from(selections.current);
+      for (const [index,[local, selected]] of pending.entries()) {
+        setBusy("Uploading image "+(index+1)+" of "+pending.length+"…");
+        const {url}=await uploadWebsiteImage(selected.file,selected.folder);
+        for (const section of [...next.homepage.promotionalBanners,...next.homepage.featuredCategorySections,next.about]) {
+          if(section.image===local) section.image=url;
+        }
+        if(next.seo.socialSharingImage===local) next.seo.socialSharingImage=url;
+        setDraft(structuredClone(next));
+      }
+      setBusy(publish ? "Publishing…" : "Saving…");
       const updated = await saveWebsite(saved.revision, next, publish);
       pendingTemplate.current = undefined;
       setSaved(updated); setDraft(updated.draft);
@@ -124,14 +156,11 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
       backgroundColor:"", textColor:"", headingFont:"", bodyFont:"" } });
   }
   return <section className="sd-site space-y-5 text-slate-950">
-    <div className="flex flex-wrap gap-4 text-sm">
-      <Link to="/dashboard/settings" className="sd-link" target="_blank" rel="noreferrer">Store name & logo ↗</Link>
-      {store.canConnectDomain && <Link to="/dashboard/settings/domain" className="sd-link" target="_blank" rel="noreferrer">Custom domain ↗</Link>}
-      <Link to="/dashboard/website/branding" className="sd-link" target="_blank" rel="noreferrer">Favicon & footer · Premium ↗</Link>
-    </div>
+    <WebsiteBrand store={store} preview={setPendingLogo} disabled={!!busy}
+      primary={branding.primaryColor || template.primaryColor}/>
     <div ref={toolbar} data-editor-toolbar className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 bg-background/95 px-1 py-3 backdrop-blur">
       <div><h2 className="font-body text-2xl font-semibold tracking-tight">Storefront style</h2>
-        <p role="status" className="text-sm text-slate-600">{busy || notice || (dirty ? "Unsaved changes" :
+        <p role="status" className="text-sm text-slate-600">{busy || (pendingLogo !== undefined && "Save or cancel your logo change before publishing") || notice || (dirty ? "Unsaved changes" :
           saved.lastPublishedAt ? "Last published " + new Date(saved.lastPublishedAt).toLocaleString() : "Editing a private draft")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -140,7 +169,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           toolbar.current?.parentElement?.scrollIntoView();
         }}>{showPreview ? <Pencil/> : <Eye/>}{showPreview ? "Edit" : "Preview"}</Button>
         <Button variant="outline" className="rounded-lg" disabled={!!busy || !dirty || conflict} onClick={() => save(false)}><Save/>Save draft</Button>
-        <Button className="rounded-lg" disabled={!!busy || conflict} onClick={() => save(true)}><Send/>Publish</Button>
+        <Button className="rounded-lg" disabled={!!busy || conflict || pendingLogo !== undefined} title={pendingLogo !== undefined ? "Save or cancel your logo change first" : undefined} onClick={() => save(true)}><Send/>Publish</Button>
       </div>
       {(error || conflict) && <div role="alert" className="w-full text-sm text-red-800">{error || "Reload the current settings before saving."} {conflict &&
         <button className="underline" onClick={() => { if (confirm("Discard local edits and reload?")) {
@@ -148,7 +177,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
         } }}>Reload settings</button>}</div>}
     </div>
     <div className={showPreview?"hidden lg:block":""}>
-      <TemplateGallery saved={saved} busy={!!busy} store={store} website={website} products={products}
+      <TemplateGallery saved={saved} busy={!!busy} store={previewStore} website={website} products={products}
         apply={(id,customize)=>{
           if (id !== draft.template) {
             pendingTemplate.current = id;
@@ -223,9 +252,15 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           <label>Business address<Textarea maxLength={600} value={contact.address} onChange={e => edit({contact:{...contact,address:e.target.value}})}/></label>
           <label className="!flex items-center"><input type="checkbox" checked={contact.enabled} onChange={e => edit({contact:{...contact,enabled:e.target.checked}})}/>Show Contact page</label>
         </details>
+        <StoreSections draft={draft} edit={edit} products={products} upload={(file,folder,done)=>{
+          if (busy) return;
+          const local=URL.createObjectURL(file);
+          selections.current.set(local,{file,folder});
+          done(local);
+        }}/>
       </fieldset>
       <div className={(showPreview ? "" : "hidden lg:block ")+"min-w-0 self-start lg:sticky lg:top-24"}>
-        <Preview store={store} website={website} products={products}/>
+        <Preview store={previewStore} website={website} products={products}/>
       </div>
     </div>
   </section>;

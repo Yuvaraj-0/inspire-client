@@ -459,3 +459,12 @@
   border-radius: 0 38px 0 0;
   padding: clamp(16px, 2cqw, 32px);
 }
+
+.sf[data-template="terra"] {--frame:32%;--ratio:5/6}
+.sf[data-template="terra"] .sf-hero .sf-reel {right:5cqw;top:28px}
+.sf[data-template="terra"] .sf-film a>div {border-radius:48% 48% 12px 12px/38% 38% 12px 12px}
+.sf[data-template="terra"] .sf-film a:nth-child(even)>div {border-radius:12px 12px 48% 48%/12px 12px 38% 38%}
+.sf[data-template="terra"] .sf-film div>span {display:none}
+.sf[data-template="terra"] .sf-arrivals h2 {font-weight:400;font-size:clamp(36px,5cqw,80px)}
+.sf[data-template="terra"] .sf-info img {border-radius:50% 50% 0 0/37% 37% 0 0}
+.sf[data-template="terra"] .sf-assist {background:var(--shade);padding-inline:5cqw;border-radius:28px;border:0}

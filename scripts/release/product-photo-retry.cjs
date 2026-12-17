@@ -23,7 +23,7 @@ module.exports = async function verifyPhotoRetry({ api, web, call, newContext })
   await page.getByLabel('Stock', { exact: true }).fill('4');
   await page.getByLabel('Price (₹)', { exact: true }).fill('135');
   await page.getByLabel('Variant photos').setInputFiles({
-    name: 'blue.png', mimeType: 'image/png', buffer: Buffer.from('fixture'),
+    name: 'blue.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPQDmnUDmlkgFAAGrYEASSJDc8AAAAASUVORK5CYII=', 'base64'),
   });
 
   let subscriptions = 0, creates = 0;

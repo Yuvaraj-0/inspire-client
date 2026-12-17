@@ -1,3 +1,6 @@
+import { featuredShop } from "../presentation";
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { Story, Shelf, Categories } from "../Parts";
@@ -6,14 +9,19 @@ import { Sprout, Leaf } from "lucide-react";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   const about = shop.website.about;
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "about", "categories", "featuredProducts", "about"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero sf-bleed">
-          <Cover shop={shop} />
-          <Copy shop={shop} label="From our store" />
-        </section>
+        <HeroStage className="sf-hero sf-bleed" shop={shop}>
+          {(active) => (
+            <>
+              <Cover shop={active} />
+              <Copy shop={active} label="From our store" />
+            </>
+          )}
+        </HeroStage>
       )}
       <Story shop={shop} />
       {!!shop.products.length && (
@@ -23,14 +31,14 @@ export default function Home(shop: HomeProps) {
           <Categories shop={shop} photos />
         </section>
       )}
-      <Shelf shop={shop} />
+      <Shelf shop={featured} />
       {about?.enabled && about.mission && (
         <section className="te-mission">
           <small className="sf-overline">Our mission</small>
           <p>{about.mission}</p>
         </section>
       )}
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

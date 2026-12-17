@@ -1,11 +1,22 @@
-import { numberOf, imageOf } from "../presentation";
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
+import { featuredShop, numberOf } from "../presentation";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Shelf } from "../Parts";
-import { Disclosure, BackTop, Cover, Copy, Feature, Accordion, Facts, ItemLink, FilterSheet } from "../Primitives";
+import {
+  Disclosure,
+  BackTop,
+  Cover,
+  Copy,
+  Feature,
+  Accordion,
+  Facts,
+  ItemLink,
+  FilterSheet,
+} from "../Primitives";
 import { Link } from "react-router-dom";
-import { ProductImage } from "@/pages/storefront/Theme";
 import { ChevronLeft, ChevronRight, Boxes, Hexagon, Aperture, Layers, Component, Orbit } from "lucide-react";
 import "./style.css";
 function Deck({ shop, slot, set }: { shop: HomeProps; slot: number; set: (n: number) => void }) {
@@ -34,38 +45,24 @@ function Deck({ shop, slot, set }: { shop: HomeProps; slot: number; set: (n: num
   );
 }
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   const [slot, set] = useState(0);
-  const touch = useRef<[number, number]>();
-  const focus = slot > 0 && shop.products[slot] ? imageOf(shop.products[slot]) : undefined;
-  const collections = [...new Set(shop.products.map((p) => p.category))];
+  const choices = shop.website.homepage?.featuredCategorySections;
+  const collections = choices?.length
+    ? choices.map((c) => c.category).filter((category) => shop.products.some((p) => p.category === category))
+    : [...new Set(shop.products.map((p) => p.category))];
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "categories", "featuredProducts", "featuredProducts"]}>
       {shop.website.hero?.enabled && (
-        <section
-          className="sf-hero"
-          onTouchStart={(e) => {
-            const t = e.touches[0];
-            touch.current = [t.clientX, t.clientY];
-          }}
-          onTouchEnd={(e) => {
-            if (!touch.current || shop.products.length < 2) return;
-            const t = e.changedTouches[0],
-              dx = t.clientX - touch.current[0],
-              dy = t.clientY - touch.current[1];
-            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
-              set((slot + shop.products.length + (dx < 0 ? 1 : -1)) % shop.products.length);
-          }}
-        >
-          {focus ? (
-            <div className="sf-cover" key={focus}>
-              <ProductImage src={focus} hero />
-            </div>
-          ) : (
-            <Cover shop={shop} />
+        <HeroStage className="sf-hero" shop={shop}>
+          {(active, spotlight) => (
+            <>
+              <Cover shop={active} />
+              <Copy shop={active} label="Collection spotlight" />
+              <Deck shop={shop} slot={spotlight?.slot ?? slot} set={spotlight?.set ?? set} />
+            </>
           )}
-          <Copy shop={shop} label="Collection spotlight" />
-          <Deck shop={shop} slot={slot} set={set} />
-        </section>
+        </HeroStage>
       )}
       {!!collections.length && (
         <nav aria-label="Browse collections" className="sf-categories ec-channels">
@@ -77,21 +74,21 @@ export default function Home(shop: HomeProps) {
                 to={"/s/" + shop.store.slug + "/products?category=" + encodeURIComponent(category)}
               >
                 <Icon aria-hidden size={25} strokeWidth={1.4} />
-                {category}
+                {choices?.find((c) => c.category === category)?.displayName || category}
               </Link>
             );
           })}
         </nav>
       )}
-      {shop.products.length > 2 && (
+      {featured.products.length > 2 && (
         <div className="ec-duo">
-          {shop.products.slice(1, 3).map((p) => (
-            <Feature key={p.id} shop={shop} product={p} caption={p.category} />
+          {featured.products.slice(1, 3).map((p) => (
+            <Feature key={p.id} shop={featured} product={p} caption={p.category} />
           ))}
         </div>
       )}
-      <Shelf shop={shop} slider title="Featured products" />
-    </>
+      <Shelf shop={featured} slider title="Featured products" />
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

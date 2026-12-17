@@ -1,3 +1,5 @@
+import { featuredShop } from "../presentation";
+import { HomeSections } from "../HomeSections";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { Hero, Categories, Shelf, Story } from "../Parts";
@@ -6,13 +8,14 @@ import { ArrowUpRight } from "lucide-react";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "categories", "featuredProducts", "about"]}>
       <Hero shop={shop} spot />
-      <Categories shop={shop} />
-      <Shelf shop={shop} title="Shop products" />
+      <Categories shop={shop} photos />
+      <Shelf shop={featured} title="Shop products" />
       <Story shop={shop} />
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

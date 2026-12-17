@@ -1,3 +1,6 @@
+import { featuredShop } from "../presentation";
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { useState } from "react";
@@ -8,24 +11,33 @@ import { ProductImage } from "@/pages/storefront/Theme";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "categories", "featuredProducts", "featuredProducts"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero sf-bleed">
-          <Cover shop={shop} />
-          <Copy shop={shop} label="Collection highlights" />
-        </section>
+        <HeroStage className="sf-hero sf-bleed" shop={shop}>
+          {(active) => (
+            <>
+              <Cover shop={active} />
+              <Copy shop={active} label="Collection highlights" />
+            </>
+          )}
+        </HeroStage>
       )}
       <div className="sf-bleed">
         <Categories shop={shop} />
       </div>
-      <Shelf shop={shop} slider />
-      {shop.products.length > 1 && (
+      <Shelf shop={featured} slider />
+      {featured.products.length > 1 && (
         <div className="ve-campaign">
-          <Feature shop={shop} product={shop.products[shop.products.length - 1]} caption="In focus" />
+          <Feature
+            shop={featured}
+            product={featured.products[featured.products.length - 1]}
+            caption="In focus"
+          />
         </div>
       )}
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {
@@ -55,6 +67,7 @@ export function Mobile(c: Chrome) {
 export function Footer(c: Chrome) {
   return (
     <>
+      {c.mark}
       <Link to={c.root + "/products"}>Shop the line ↗</Link>
       {c.nav}
       {c.legal}
@@ -90,7 +103,9 @@ export function Card(c: CardProps) {
               aria-pressed={color === v.color}
               onClick={() => set(color === v.color ? "" : v.color)}
             >
-              <i style={{ backgroundColor: /^#[0-9a-f]{6}$/i.test(v.colorHex) ? v.colorHex : "var(--soft)" }} />
+              <i
+                style={{ backgroundColor: /^#[0-9a-f]{6}$/i.test(v.colorHex) ? v.colorHex : "var(--soft)" }}
+              />
               {v.color}
             </button>
           ))}

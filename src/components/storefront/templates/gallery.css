@@ -367,3 +367,71 @@ body:has(.tg-modal[open]) {
     display: none;
   }
 }
+
+.sd-site .tg-market, .sd-site .tg-preview {
+  border-color: #e2e5ef;
+  box-shadow: 0 14px 42px -36px #251d6b58;
+  background: linear-gradient(165deg, white, #fafaff);
+}
+.tg-market > header h3 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.tg-market > header h3 svg { color: #5942da; }
+.tg-market .tg-bar { margin-block: 19px 13px; }
+.tg-market .tg-bar > .tg-primary { margin-left: auto; }
+.tg-market .tg-row > article { padding: 9px; border-radius: 19px; }
+.tg-market .tg-row > article[data-selected=true] {
+  background: linear-gradient(165deg,#f2f0ff,#fff 68%);
+  box-shadow: inset 0 0 0 1px #6552dc,0 9px 15px -12px #5b48c366;
+}
+.tg-market .tg-caption { margin: 14px 6px 3px; }
+.tg-market .tg-caption b { letter-spacing: -.03em; font-size: 18px; }
+.tg-caption [data-tier=Free] { color: #1e6959; background: #e4f8f0; }
+.tg-caption [data-tier=Premium] { color: #88501a; background: #fff3df; }
+.tg-market .tg-row > article > p { margin: 0 6px 10px; line-height: 1.56; }
+.tg-live { color: #167562; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.tg-live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 5px 1px 10px;
+  border-radius: 50%;
+  background: #17ac84;
+}
+.tg-palette { display: flex; margin: auto 7px 13px; gap: 4px; }
+.tg-palette i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #11152717;
+}
+.tg-market .tg-buttons { margin-top: 0; gap: 7px; }
+.tg-market .tg-buttons > button:not(.sf *) { gap: 6px; }
+.tg-preview > header { padding: 12px 15px; }
+.tg-preview > header strong { display: flex; align-items: center; gap: 9px; }
+.tg-preview > header strong::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: #5f45d4;
+  box-shadow: 0 0 0 4px #e9e5fe;
+}
+@container market (max-width: 580px) {
+  .tg-market .tg-bar > .tg-primary { margin-left: 0; }
+  .tg-market .tg-buttons > button:not(.sf *) { padding-inline: 7px; }
+  .tg-market .tg-bar { gap: 8px; }
+}
+@container market (max-width: 277px) {
+  .tg-market .tg-buttons > button svg, .tg-market .tg-bar > .tg-primary svg { display: none; }
+}
+@media (hover:hover) and (prefers-reduced-motion: no-preference) {
+  .tg-market .tg-row > article { transition: transform .22s, border-color .22s; }
+  .tg-market .tg-row > article:hover {
+    border-color: #8a79ec;
+    transform: translateY(-3px);
+  }
+}

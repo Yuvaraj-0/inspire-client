@@ -453,3 +453,15 @@
 .sf[data-template="aurelia"] .sf-main :is(.ca, .sf-info, .co-page) h1 {
   text-align: center;
 }
+
+.sf[data-template="aurelia"] {--frame:29%;--ratio:4/5}
+.sf[data-template="aurelia"] .sf-hero .sf-cover {outline:1px solid #fffa;outline-offset:-12px}
+.sf[data-template="aurelia"] .sf-hero .sf-reel {border-radius:0;inset:24px 24px auto auto}
+.sf[data-template="aurelia"] .sf-arrivals {border-top:0;text-align:center}
+.sf[data-template="aurelia"] .sf-arrivals .sf-row {flex-direction:column}
+.sf[data-template="aurelia"] .sf-arrivals .sf-row:before {content:"";width:16px;height:16px;border:1px solid var(--brand);rotate:45deg}
+.sf[data-template="aurelia"] .sf-film a>div {border-radius:50% 50% 0 0/40% 40% 0 0;outline:1px solid #fffb;outline-offset:-9px}
+.sf[data-template="aurelia"] .sf-film div>span {display:none}
+.sf[data-template="aurelia"] .sf-film strong {font-weight:400;letter-spacing:.015em}
+.sf[data-template="aurelia"] .sf-image {outline:1px solid var(--line);outline-offset:-9px}
+.sf[data-template="aurelia"] .sf-further {justify-content:center}

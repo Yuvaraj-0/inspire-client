@@ -1,10 +1,12 @@
+import { matchesOptions, displayLimit } from "./catalog";
+import { Refinements } from "./Refinements";
 import { Notices } from "@/platform/Notices";
 import { Extras, WishLink } from "@/premium/Wishlist";
 import { createContext, useContext, useEffect, useState } from "react";
 import { customHost, customStoreUrl } from "@/lib/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, useParams, useSearchParams, useLocation } from "react-router-dom";
+import { Outlet, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { ProductOptions } from "./ProductPage";
 import { StoreCart } from "./CartCheckout";
 import { useDesign } from "@/components/storefront/templates/types";
@@ -88,7 +90,12 @@ function ShopShell({ store, products, website }: Pick<Shop, "store" | "products"
   useEffect(() => {
     if (destination) window.location.replace(destination);
   }, [destination]);
-  if (destination) return <main role="status" className="p-8">Opening {store.name}…</main>;
+  if (destination)
+    return (
+      <main role="status" className="p-8">
+        Opening {store.name}…
+      </main>
+    );
   function commit(lines: CartLine[]) {
     const next = fresh(lines);
     localStorage.setItem(storageKey, JSON.stringify(next));
@@ -130,7 +137,8 @@ function ShopShell({ store, products, website }: Pick<Shop, "store" | "products"
           website={website}
           count={basket.lines.reduce((n, l) => n + l.quantity, 0)}
         >
-          <Notices slug={store.slug}/><Outlet />
+          <Notices slug={store.slug} />
+          <Outlet />
         </StoreFrame>
       </Extras>
     </ShopContext.Provider>
@@ -142,7 +150,8 @@ export default function Storefront() {
   const query = useQuery({
     queryKey: ["public-store", slug],
     queryFn: ({ signal }) => getStorefront(slug, signal),
-    retry: false, gcTime: 0,
+    retry: false,
+    gcTime: 0,
   });
   if (query.isError)
     return (
@@ -174,13 +183,15 @@ export function AllProducts() {
   const category = params.get("category")?.trim().toLowerCase() || "";
   const visible = products.filter(
     (p) =>
-      (!category || p.category === category) &&
+      matchesOptions(p, params, shop.website.ratings) &&
+      (!category || p.category.toLowerCase() === category) &&
       [p.name, p.category, p.description].some((field) =>
         field?.toLowerCase().includes(search.trim().toLowerCase()),
       ),
   );
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
+    next.delete("limit");
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -243,56 +254,20 @@ export function AllProducts() {
           </select>
         }
         results={
-          visible.length ? (
-            <ProductGrid root={root} products={visible} />
-          ) : (
-            <div className="sf-empty">
-              <p>{products.length ? "No matching products." : "No products are available yet."}</p>
-              {(search || category) && <button onClick={() => setParams({})}>Clear filters</button>}
-            </div>
-          )
+          <Refinements products={products} ratings={shop.website.ratings} count={visible.length}>
+            {visible.length ? (
+              <ProductGrid root={root} products={visible.slice(0, displayLimit(params))} />
+            ) : (
+              <div className="sf-empty">
+                <p>{products.length ? "No matching products." : "No products are available yet."}</p>
+                {(search || category) && <button onClick={() => setParams({})}>Clear filters</button>}
+              </div>
+            )}
+          </Refinements>
         }
       />
     </section>
   );
 }
 
-export function StoreDetails() {
-  const {
-    root,
-    website: { about, contact },
-  } = useShop();
-  const { pathname } = useLocation();
-  const isAbout = pathname.replace(/\/$/, "").endsWith("/about");
-  return (
-    <section className="sf-info sf-section space-y-5">
-      {isAbout && about && (about.description || about.mission || about.brandStory) ? (
-        <>
-          <h1>{about.heading || "About us"}</h1>
-          {about.image && <img src={about.image} alt="" />}
-          <p>{about.description}</p>
-          <p>{about.brandStory}</p>
-          <p>{about.mission}</p>
-        </>
-      ) : !isAbout && contact && (contact.phone || contact.email || contact.address || contact.mapLink) ? (
-        <>
-          <h1>Contact us</h1>
-          {contact.email && <a href={"mailto:" + contact.email}>{contact.email}</a>}
-          {contact.phone && <a href={"tel:" + contact.phone}>{contact.phone}</a>}
-          <p>{contact.address}</p>
-          <p>{contact.workingHours}</p>
-          {contact.mapLink && (
-            <a href={contact.mapLink} rel="noreferrer" target="_blank">
-              View map
-            </a>
-          )}
-        </>
-      ) : (
-        <>
-          <h1>Page unavailable</h1>
-          <Link to={root}>Back to store</Link>
-        </>
-      )}
-    </section>
-  );
-}
+export { StoreDetails } from "./Information";

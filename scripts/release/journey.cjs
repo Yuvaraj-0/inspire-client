@@ -47,8 +47,11 @@ module.exports = async function verify({ web, mongoose, call, newContext, viewpo
   await page.getByLabel("Product name").fill("Field shirt");
   await require("./add-category.cjs")(page, "shirts");
   await page.getByLabel("Base price").fill("120");
-  const file = (s) => ({ name: s + ".png", mimeType: "image/png", buffer: Buffer.from(s) });
-  await page.getByLabel("Product photos").setInputFiles(file("main"));
+  const sharp = require("node:module").createRequire(require("node:path").resolve(__dirname, "../../../server/package.json"))("sharp");
+  const colors = {main: "#aaaabb", Red: "#ff0000", Navy: "#000080", Green: "#008000"};
+  const file = async (s) => ({ name: s + ".png", mimeType: "image/png",
+    buffer: await sharp({create:{width:8,height:8,channels:3,background:colors[s]}}).png().toBuffer() });
+  await page.getByLabel("Product photos").setInputFiles(await file("main"));
   async function variant(index, color, price) {
     await button("Add color").click();
     const v = page.getByRole("group", { name: "Variant " + index, exact: true });
@@ -56,7 +59,7 @@ module.exports = async function verify({ web, mongoose, call, newContext, viewpo
     await v.getByLabel("Size", { exact: true }).fill("M");
     await v.getByLabel("Stock", { exact: true }).fill("9");
     await v.getByLabel("Price (₹)", { exact: true }).fill(String(price));
-    await v.getByLabel("Variant photos").setInputFiles(file(color));
+    await v.getByLabel("Variant photos").setInputFiles(await file(color));
   }
   await variant(1, "Red", 100);
   await variant(2, "Navy", 125);
@@ -68,7 +71,11 @@ module.exports = async function verify({ web, mongoose, call, newContext, viewpo
   await page.getByText(/1 of 10 products/).waitFor();
   let p = (await call("/api/seller/products", a.token))[0];
   assert.deepEqual(p.variants.map((v) => v.color), ["Navy", "Red"]);
-  for (const v of p.variants) assert.ok(v.images[0].includes(Buffer.from(v.color).toString("hex")));
+  for (const v of p.variants) {
+    const bytes = Buffer.from(new URL(v.images[0]).pathname.slice(1,-4), "hex");
+    const rgb = await sharp(bytes).raw().toBuffer();
+    assert.equal("#" + rgb.subarray(0,3).toString("hex"), colors[v.color]);
+  }
   await button("Edit").click();
   await page.getByLabel("Description").fill("Cotton shirt");
   await page.getByLabel("Stock", { exact: true }).first().fill("8");

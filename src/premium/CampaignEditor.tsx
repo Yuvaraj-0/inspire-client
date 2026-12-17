@@ -33,7 +33,7 @@ export default function CampaignEditor() {
         className="px-box"
         onSubmit={(e) => {
           e.preventDefault();
-          save(d);
+          if (!busy && !uploading) save(d);
         }}
       >
         <h3>{d._id ? "Edit campaign" : "New campaign"}</h3>
@@ -107,10 +107,11 @@ export default function CampaignEditor() {
               {k === "mobile" ? "Mobile" : "Desktop"} image
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 disabled={uploading}
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
+                  e.target.value = "";
                   if (!f) return;
                   wait(true);
                   try {

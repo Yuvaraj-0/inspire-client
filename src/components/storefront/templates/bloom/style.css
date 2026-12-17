@@ -518,3 +518,17 @@
   background: linear-gradient(120deg, var(--shade), var(--paper));
   padding: clamp(18px, 3cqw, 42px);
 }
+
+.sf[data-template="bloom"] {--frame:22%;--ratio:1}
+.sf[data-template="bloom"] .sf-hero .sf-reel {inset:auto 13cqw 4cqw auto}
+.sf[data-template="bloom"] .sf-film a {text-align:center}
+.sf[data-template="bloom"] .sf-film a>div {border-radius:50%;padding:7px;border:1px solid var(--line)}
+.sf[data-template="bloom"] .sf-film img {border-radius:50%}
+.sf[data-template="bloom"] .sf-film a:nth-child(odd) {padding-top:4cqw}
+.sf[data-template="bloom"] .sf-film div>span {display:none}
+.sf[data-template="bloom"] .sf-arrivals {border-top:0;background:var(--shade);padding:4cqw 3cqw;border-radius:40px}
+.sf[data-template="bloom"] .sf-editions a,.sf[data-template="bloom"] .sf-contact-page>div {border-radius:64px 20px}
+@container shop (max-width:720px) {
+  .sf[data-template="bloom"] .sf-hero .sf-reel {inset:16px 16px auto auto}
+  .sf[data-template="bloom"] .sf-film a {flex-basis:58%}
+}

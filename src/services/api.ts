@@ -101,9 +101,29 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+type Progress = (percent:number) => void;
+
+// XHR exposes request-body progress. The final response still goes through our
+// normal API error and expired-session handling, including 402 and 503.
+function uploadWithProgress(path:string, method:string, body:FormData, session:string|null, progress:Progress) {
+  return new Promise<Response>((resolve,reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, API_BASE + path);
+    if (session) xhr.setRequestHeader("Authorization", "Bearer " + session);
+    xhr.upload.onprogress = e => {
+      if(e.lengthComputable) progress(Math.floor(e.loaded * 100 / e.total));
+    };
+    xhr.onload = () => resolve(new Response(xhr.responseText, {status:xhr.status, statusText:xhr.statusText}));
+    xhr.onerror = () => reject(new Error("Connection lost while uploading. Check your products before retrying."));
+    xhr.send(body);
+  });
+}
+
+export async function request<T>(path: string, options?: RequestInit, progress?: Progress): Promise<T> {
   const session = customHost ? null : localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = progress && options?.body instanceof FormData
+    ? await uploadWithProgress(path,options.method || "POST",options.body,session,progress)
+    : await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
       ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
@@ -138,31 +158,8 @@ export const getProducts = (category?: string) => {
 
 export const getProductById = (id: string) => request<ApiProduct>(`/products/${id}`);
 
-export async function createProduct(formData: FormData): Promise<ApiProduct> {
-  const res = await fetch(`${API_BASE}/products`, {
-    method: "POST",
-    headers: getAuthOnly(),
-    body: formData,
-  });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => res.statusText);
-    throw new Error(msg || `Request failed: ${res.status}`);
-  }
-  return res.json();
-}
-
-export async function updateProduct(id: string, formData: FormData): Promise<ApiProduct> {
-  const res = await fetch(`${API_BASE}/products/${id}`, {
-    method: "PUT",
-    headers: getAuthOnly(),
-    body: formData,
-  });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => res.statusText);
-    throw new Error(msg || `Request failed: ${res.status}`);
-  }
-  return res.json();
-}
+export const createProduct = (body: FormData) => request<ApiProduct>("/products", {method:"POST", body});
+export const updateProduct = (id: string, body: FormData) => request<ApiProduct>("/products/"+id, {method:"PUT", body});
 
 export const deleteProduct = (id: string) =>
   request<void>(`/products/${id}`, { method: "DELETE" });
@@ -238,6 +235,9 @@ export const checkStoreSlug = (slug: string, signal: AbortSignal) =>
     "/api/store/slug-available?slug=" + encodeURIComponent(slug), { signal }
   );
 
+export const updateStoreLogo = (logo: string) =>
+  request<StoreSettings>("/api/store/me", { method: "PUT", body: JSON.stringify({ logo }) });
+
 export const saveStore = (fields: StoreSettings, editing: boolean) =>
   request<StoreSettings>(editing ? "/api/store/me" : "/api/store", {
     method: editing ? "PUT" : "POST",
@@ -252,7 +252,22 @@ export interface BrandStyle {
 export interface StoreTemplate extends BrandStyle {
   id: string; name: string; layout: 'split' | 'immersive' | 'editorial' | 'boutique' | 'bento' | 'petal' | 'organic' | 'sport' | 'architectural' | 'cinematic';
 }
+export type HomeSection = "hero" | "categories" | "featuredProducts" | "newArrivals" | "promotionalBanners" | "about" | "contact";
+export type PolicyKey = "shippingPolicy" | "returnPolicy" | "privacyPolicy" | "termsAndConditions";
 export interface WebsiteDraft {
+  homepage: {
+    autoplay: boolean; slideSeconds: number; customOrder: boolean;
+    featuredProductIds: string[];
+    featuredCategorySections: {category: string; displayName: string; image: string}[];
+    showNewArrivals: boolean; showFeaturedProducts: boolean; showCategories: boolean;
+    showAboutSection: boolean; showContactSection: boolean; showPromotionalBanners: boolean;
+    sectionOrder: HomeSection[];
+    promotionalBanners: {image: string; heading: string; description: string; buttonText: string; buttonLink: string}[];
+  };
+  socialLinks: { instagram: string; facebook: string; youtube: string; x: string };
+  seo: {title: string; description: string; socialSharingImage: string};
+  faq: {enabled: boolean; items: {question: string; answer: string}[]};
+  policies: Record<PolicyKey, { enabled: boolean; heading: string; content: string }>;
   template: string;
   branding: BrandStyle & { favicon: string };
   announcement: { enabled: boolean; text: string; link: string; backgroundColor: string; textColor: string };
@@ -268,7 +283,9 @@ export interface SellerWebsite {
   catalog: StoreTemplate[]; retainedTemplate?: string; publishedTemplate: string;
   templates: StoreTemplate[]; fonts: string[]; draft: WebsiteDraft;
 }
-export type PublicWebsite = { customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
+export type PublicWebsite = Partial<Pick<WebsiteDraft, "homepage" | "socialLinks" | "seo">> & {
+  faq?: WebsiteDraft["faq"] | null; policies?: Partial<WebsiteDraft["policies"]>;
+  customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
   { [K in "hero" | "announcement" | "about" | "contact"]: WebsiteDraft[K] | null };
 export interface StoreLine { productId: string; color: string; size: string; quantity: number }
 export interface Delivery {
@@ -342,7 +359,7 @@ export const saveWebsite = (revision: number, draft: WebsiteDraft, publish: bool
 export const uploadBanner = (image: File) => uploadWebsiteImage(image, "banners");
 export const uploadStoreLogo = (image: File) => uploadWebsiteImage(image, "branding");
 
-function uploadWebsiteImage(image: File, folder: "branding" | "banners") {
+export function uploadWebsiteImage(image: File, folder: "branding" | "banners" | "about" | "seo" | "categories") {
   const body = new FormData();
   body.append("folder", folder);
   body.append("image", image);
@@ -350,8 +367,8 @@ function uploadWebsiteImage(image: File, folder: "branding" | "banners") {
 }
 export const sellerOverview = (signal: AbortSignal) => request<SellerOverview>(sellerBase + "/overview", { signal });
 export const sellerProducts = (signal: AbortSignal) => request<ApiProduct[]>(sellerBase + "/products", { signal });
-export const saveSellerProduct = (body: FormData, id?: string) => request<ApiProduct>(
-  sellerBase + "/products" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", body }
+export const saveSellerProduct = (body: FormData, id?: string, progress?: Progress) => request<ApiProduct>(
+  sellerBase + "/products" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", body }, progress
 );
 export const deleteSellerProduct = (id: string) => request(sellerBase + "/products/" + id, { method: "DELETE" });
 export const sellerOrders = (signal: AbortSignal) => request<SellerOrder[]>(sellerBase + "/orders", { signal });

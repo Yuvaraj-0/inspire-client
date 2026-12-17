@@ -638,3 +638,23 @@
   font-weight: 400;
   letter-spacing: -0.04em;
 }
+
+.sf[data-template="lumiere"] {--frame:54%;--ratio:1.9}
+.sf[data-template="lumiere"] .sf-hero>.sf-reel {inset:110px auto auto 7cqw;background:#1118;border:1px solid #fff6}
+.sf[data-template="lumiere"] .sf-film a {position:relative;isolation:isolate;justify-content:end;aspect-ratio:var(--ratio);color:#fff;padding:3cqw;overflow:hidden}
+.sf[data-template="lumiere"] .sf-film a>div {position:absolute;inset:0;z-index:-1;aspect-ratio:auto;margin:0;background:#181515}
+.sf[data-template="lumiere"] .sf-film a>div:after {content:"";position:absolute;inset:0;background:linear-gradient(transparent,#090609b8)}
+.sf[data-template="lumiere"] .sf-film strong {font-size:clamp(22px,3.4cqw,52px)}
+.sf[data-template="lumiere"] .sf-arrivals h2 {font-weight:400;font-style:italic}
+.sf[data-template="lumiere"] .sf-contact-page {min-height:48svh}
+@container shop (max-width:740px) {
+  .sf[data-template="lumiere"] .sf-film a {flex-basis:84%;--ratio:.8;padding:24px}
+  .sf[data-template="lumiere"] .sf-hero>.sf-reel {top:80px}
+}
+@media (max-height:680px) {
+  .sf[data-template="lumiere"] .sf-hero {min-height:min(92svh,570px)}
+  .sf[data-template="lumiere"] .sf-hero .sf-copy {padding-block:145px 32px}
+  .sf[data-template="lumiere"] .sf-hero .sf-eyebrow {display:none}
+}
+.sf[data-template="lumiere"]:has(.sf-hero) .sf-header {position:sticky;background:linear-gradient(#1119,transparent)}
+.sf[data-template="lumiere"]:has(.sf-main > :not(.sf-hero):first-child) .sf-header {background:var(--paper);color:var(--ink);margin-bottom:0}

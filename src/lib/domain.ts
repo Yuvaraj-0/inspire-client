@@ -29,12 +29,12 @@ export function customStoreUrl(host: string | undefined, slug: string, path: str
   const root = "/s/" + slug;
   if (path !== root && !path.startsWith(root + "/")) return null;
   const page = shopPath(path, root);
-  if (!/^\/(?:products(?:\/[a-f0-9]{24})?|about|contact|cart|checkout)?\/?$/i.test(page)) return null;
+  if (!/^\/(?:products(?:\/[a-f0-9]{24})?|about|contact|faq|shipping-policy|return-policy|privacy-policy|terms|cart|checkout)?\/?$/i.test(page)) return null;
   const query = new URLSearchParams(search);
   if (query.has("resume") || query.has("unsubscribe")) return null;
   const target = new URL("https://" + host);
   target.pathname = page;
-  for (const key of ["search", "category"]) {
+  for (const key of ["search", "category", "sort", "size", "color", "min", "max", "stock", "rating", "layout", "limit"]) {
     const value = query.get(key);
     if (value !== null) target.searchParams.set(key, value);
   }

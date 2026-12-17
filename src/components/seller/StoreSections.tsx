@@ -1,0 +1,491 @@
+import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { ApiProduct, HomeSection, WebsiteDraft } from "@/services/api";
+import { pages } from "@/pages/storefront/informationPages";
+
+type Home = WebsiteDraft["homepage"];
+type Upload = (
+  file: File,
+  folder: "banners" | "about" | "categories" | "seo",
+  done: (url: string) => void,
+) => void;
+const sections: Record<HomeSection, string> = {
+  hero: "Main banner",
+  categories: "Collections",
+  featuredProducts: "Featured products",
+  newArrivals: "New arrivals",
+  promotionalBanners: "Promotions",
+  about: "About preview",
+  contact: "Contact preview",
+};
+const visibility = {
+  categories: "showCategories",
+  featuredProducts: "showFeaturedProducts",
+  newArrivals: "showNewArrivals",
+  promotionalBanners: "showPromotionalBanners",
+  about: "showAboutSection",
+  contact: "showContactSection",
+} as const;
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+      <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">
+        {title}
+        <ChevronDown size={16} className="group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+export function StoreSections({
+  draft,
+  edit,
+  products,
+  upload,
+}: {
+  draft: WebsiteDraft;
+  edit: (changes: Partial<WebsiteDraft>) => void;
+  products: ApiProduct[];
+  upload: Upload;
+}) {
+  const { homepage: h, faq, policies, about, contact, socialLinks, seo, announcement } = draft;
+  const home = (patch: Partial<Home>) => edit({ homepage: { ...h, ...patch } });
+  const banners = h.promotionalBanners;
+  const features = h.featuredProductIds;
+  const categories = h.featuredCategorySections;
+  const available = [...new Set([...products.map((p) => p.category), ...categories.map((c) => c.category)])];
+  function move<T>(list: T[], i: number, d: number) {
+    const next = [...list];
+    next.splice(i + d, 0, ...next.splice(i, 1));
+    return next;
+  }
+  function arrows(label: string, i: number, count: number, shift: (d: number) => void) {
+    return (
+      <div className="flex gap-1">
+        <button
+          type="button"
+          className="p-2 disabled:opacity-25"
+          aria-label={"Move " + label + " up"}
+          disabled={!i}
+          onClick={() => shift(-1)}
+        >
+          <ArrowUp size={16} />
+        </button>
+        <button
+          type="button"
+          className="p-2 disabled:opacity-25"
+          aria-label={"Move " + label + " down"}
+          disabled={i === count - 1}
+          onClick={() => shift(1)}
+        >
+          <ArrowDown size={16} />
+        </button>
+      </div>
+    );
+  }
+  function file(label: string, folder: Parameters<Upload>[1], value: string, set: (v: string) => void) {
+    return (
+      <div className="space-y-2">
+        <label>
+          {label}
+          <Input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => {
+              const selected = e.target.files?.[0];
+              e.target.value = "";
+              if (selected) upload(selected, folder, set);
+            }}
+          />
+        </label>
+        {value && (
+          <div className="flex items-center gap-3">
+            <img src={value} alt={label} className="h-14 w-20 rounded object-cover" />
+            <button type="button" className="underline" onClick={() => set("")}>
+              Remove photo
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  function destination(label: string, value: string, set: (v: string) => void) {
+    return (
+      <label>
+        {label}
+        <select className="min-w-0" value={value} onChange={(e) => set(e.target.value)}>
+          <option value="">{label === "Message link" ? "No link" : "All products"}</option>
+          <option value="/products">Catalog</option>
+          {products.map((p) => (
+            <option key={p.id} value={"/products/" + p.id}>
+              {p.name}
+            </option>
+          ))}
+          {available.map((c) => (
+            <option key={c} value={"/products?category=" + encodeURIComponent(c)}>
+              {c}
+            </option>
+          ))}
+          {about.enabled && <option value="/about">About</option>}
+          {contact.enabled && <option value="/contact">Contact</option>}
+          {faq.enabled && <option value="/faq">FAQs</option>}
+          {pages.map(
+            ([key, path, title]) =>
+              policies[key].enabled && (
+                <option key={key} value={"/" + path}>
+                  {title}
+                </option>
+              ),
+          )}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <>
+      <Group title="Homepage sections">
+        <p className="text-xs text-slate-600">
+          The template chooses the order until you move a section. Empty sections stay hidden.
+        </p>
+        {h.sectionOrder.map((key, i) => (
+          <div className="flex items-center justify-between" key={key}>
+            <label className="!flex items-center">
+              <input
+                type="checkbox"
+                checked={key === "hero" ? draft.hero.enabled : h[visibility[key]]}
+                onChange={(e) =>
+                  key === "hero"
+                    ? edit({ hero: { ...draft.hero, enabled: e.target.checked } })
+                    : home({ [visibility[key]]: e.target.checked })
+                }
+              />
+              {sections[key]}
+            </label>
+            {arrows(sections[key], i, h.sectionOrder.length, (d) =>
+              home({ customOrder: true, sectionOrder: move(h.sectionOrder, i, d) }),
+            )}
+          </div>
+        ))}
+        {h.customOrder && (
+          <button
+            type="button"
+            className="underline"
+            onClick={() => home({ customOrder: false, sectionOrder: Object.keys(sections) as HomeSection[] })}
+          >
+            Restore template order
+          </button>
+        )}
+      </Group>
+      <Group title="Slides & promotions">
+        <label className="!flex items-center">
+          <input
+            type="checkbox"
+            checked={h.autoplay}
+            onChange={(e) => home({ autoplay: e.target.checked })}
+          />
+          Autoplay slides
+        </label>
+        <label>
+          Time per slide
+          <select value={h.slideSeconds} onChange={(e) => home({ slideSeconds: Number(e.target.value) })}>
+            {Array.from({ length: 9 }, (_, i) => (
+              <option key={i} value={i + 4}>
+                {i + 4} seconds
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-xs text-slate-600">
+          The main banner appears first. Add promotions below or let your product photos fill the slideshow.
+          Separate announcement messages with | to rotate them.
+        </p>
+        {destination("Message link", announcement.link, (link) =>
+          edit({ announcement: { ...announcement, link } }),
+        )}
+        {banners.map((b, i) => {
+          const change = (patch: Partial<typeof b>) =>
+            home({ promotionalBanners: banners.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
+          return (
+            <div key={i} className="space-y-3 border-t pt-3">
+              <div className="flex items-center justify-between">
+                <strong>Promotion {i + 1}</strong>
+                {arrows("promotion " + (i + 1), i, banners.length, (d) =>
+                  home({ promotionalBanners: move(banners, i, d) }),
+                )}
+              </div>
+              {file("Slide photo", "banners", b.image, (image) => change({ image }))}
+              <label>
+                Slide title
+                <Input
+                  value={b.heading}
+                  maxLength={150}
+                  onChange={(e) => change({ heading: e.target.value })}
+                />
+              </label>
+              <label>
+                Slide copy
+                <Textarea
+                  value={b.description}
+                  maxLength={500}
+                  onChange={(e) => change({ description: e.target.value })}
+                />
+              </label>
+              <label>
+                Action label
+                <Input
+                  value={b.buttonText}
+                  maxLength={60}
+                  onChange={(e) => change({ buttonText: e.target.value })}
+                />
+              </label>
+              {destination("Action link", b.buttonLink, (buttonLink) => change({ buttonLink }))}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => home({ promotionalBanners: banners.filter((_, j) => j !== i) })}
+              >
+                Remove promotion
+              </button>
+            </div>
+          );
+        })}
+        {banners.length < 12 && (
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() =>
+              home({
+                promotionalBanners: [
+                  ...banners,
+                  { image: "", heading: "", description: "", buttonText: "", buttonLink: "" },
+                ],
+              })
+            }
+          >
+            Add promotion
+          </button>
+        )}
+      </Group>
+      <Group title="Featured selection">
+        <p className="text-xs text-slate-600">
+          Select products and categories in display order. Leave blank for automatic selection.
+        </p>
+        <div className="max-h-60 space-y-2 overflow-y-auto">
+          {[...new Set([...features, ...products.map((p) => p.id)])].map((id) => (
+            <label className="!flex items-center" key={id}>
+              <input
+                type="checkbox"
+                checked={features.includes(id)}
+                disabled={!features.includes(id) && features.length >= 100}
+                onChange={(e) =>
+                  home({
+                    featuredProductIds: e.target.checked
+                      ? [...features, id]
+                      : features.filter((v) => v !== id),
+                  })
+                }
+              />
+              {products.find((p) => p.id === id)?.name || "Unavailable product"}
+            </label>
+          ))}
+        </div>
+        <strong>Collections</strong>
+        {available.map((category) => {
+          const item = categories.find((c) => c.category === category);
+          const change = (patch: Partial<Home["featuredCategorySections"][number]>) =>
+            home({ featuredCategorySections: categories.map((c) => (c === item ? { ...c, ...patch } : c)) });
+          return (
+            <div key={category} className="space-y-2">
+              <label className="!flex items-center">
+                <input
+                  type="checkbox"
+                  checked={!!item}
+                  disabled={!item && categories.length >= 100}
+                  onChange={(e) =>
+                    home({
+                      featuredCategorySections: e.target.checked
+                        ? [...categories, { category, image: "", displayName: "" }]
+                        : categories.filter((c) => c !== item),
+                    })
+                  }
+                />
+                {category}
+              </label>
+              {item && (
+                <>
+                  <label>
+                    Collection name
+                    <Input
+                      value={item.displayName}
+                      maxLength={100}
+                      onChange={(e) => change({ displayName: e.target.value })}
+                    />
+                  </label>
+                  {file("Collection photo", "categories", item.image, (image) => change({ image }))}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </Group>
+      <Group title="Story & social links">
+        {file("Story photo", "about", about.image, (image) => edit({ about: { ...about, image } }))}
+        <label>
+          Brand story
+          <Textarea
+            maxLength={6000}
+            value={about.brandStory}
+            onChange={(e) => edit({ about: { ...about, brandStory: e.target.value } })}
+          />
+        </label>
+        <label>
+          Mission
+          <Textarea
+            maxLength={1000}
+            value={about.mission}
+            onChange={(e) => edit({ about: { ...about, mission: e.target.value } })}
+          />
+        </label>
+        <label>
+          Opening hours
+          <Input
+            maxLength={300}
+            value={contact.workingHours}
+            onChange={(e) => edit({ contact: { ...contact, workingHours: e.target.value } })}
+          />
+        </label>
+        <label>
+          Map URL
+          <Input
+            type="url"
+            value={contact.mapLink}
+            onChange={(e) => edit({ contact: { ...contact, mapLink: e.target.value } })}
+          />
+        </label>
+        {Object.entries(socialLinks).map(([key, url]) => (
+          <label className="capitalize" key={key}>
+            {key}
+            <Input
+              type="url"
+              placeholder="https://"
+              value={url}
+              onChange={(e) => edit({ socialLinks: { ...socialLinks, [key]: e.target.value } })}
+            />
+          </label>
+        ))}
+      </Group>
+      <Group title="FAQs & policies">
+        <label className="!flex items-center">
+          <input
+            type="checkbox"
+            checked={faq.enabled}
+            onChange={(e) => edit({ faq: { ...faq, enabled: e.target.checked } })}
+          />
+          Show FAQ page
+        </label>
+        {faq.items.map((item, i) => {
+          const update = (patch: Partial<typeof item>) =>
+            edit({ faq: { ...faq, items: faq.items.map((v, j) => (i === j ? { ...v, ...patch } : v)) } });
+          return (
+            <div key={i} className="space-y-2">
+              <label>
+                Question
+                <Input
+                  maxLength={250}
+                  value={item.question}
+                  onChange={(e) => update({ question: e.target.value })}
+                />
+              </label>
+              <label>
+                Answer
+                <Textarea
+                  maxLength={2000}
+                  value={item.answer}
+                  onChange={(e) => update({ answer: e.target.value })}
+                />
+              </label>
+              <button
+                type="button"
+                className="underline"
+                onClick={() => edit({ faq: { ...faq, items: faq.items.filter((_, j) => j !== i) } })}
+              >
+                Remove question
+              </button>
+            </div>
+          );
+        })}
+        {faq.items.length < 50 && (
+          <button
+            type="button"
+            className="underline"
+            onClick={() => edit({ faq: { ...faq, items: [...faq.items, { question: "", answer: "" }] } })}
+          >
+            Add question
+          </button>
+        )}
+        {pages.map(([key, , title]) => {
+          const page = policies[key];
+          const change = (patch: Partial<typeof page>) =>
+            edit({ policies: { ...policies, [key]: { ...page, ...patch } } });
+          return (
+            <div key={key} className="space-y-2 border-t pt-3">
+              <label className="!flex items-center">
+                <input
+                  type="checkbox"
+                  checked={page.enabled}
+                  onChange={(e) => change({ enabled: e.target.checked })}
+                />
+                {title}
+              </label>
+              {page.enabled && (
+                <>
+                  <label>
+                    Page title
+                    <Input
+                      value={page.heading}
+                      maxLength={150}
+                      onChange={(e) => change({ heading: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Page content
+                    <Textarea
+                      value={page.content}
+                      maxLength={12000}
+                      onChange={(e) => change({ content: e.target.value })}
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </Group>
+      <Group title="Search & sharing">
+        <label>
+          Site title
+          <Input
+            maxLength={100}
+            value={seo.title}
+            onChange={(e) => edit({ seo: { ...seo, title: e.target.value } })}
+          />
+        </label>
+        <label>
+          Search summary
+          <Textarea
+            maxLength={320}
+            value={seo.description}
+            onChange={(e) => edit({ seo: { ...seo, description: e.target.value } })}
+          />
+        </label>
+        {file("Sharing photo", "seo", seo.socialSharingImage, (socialSharingImage) =>
+          edit({ seo: { ...seo, socialSharingImage } }),
+        )}
+      </Group>
+    </>
+  );
+}

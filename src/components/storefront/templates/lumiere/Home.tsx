@@ -1,32 +1,50 @@
-import { numberOf } from "../presentation";
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
+import { featuredShop, numberOf } from "../presentation";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
-import { Story, Shelf } from "../Parts";
+import { Story, Shelf, Categories } from "../Parts";
 import { Cover, Copy, ItemLink, BackTop, Feature, Directory, Disclosure } from "../Primitives";
 import { Link } from "react-router-dom";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "featuredProducts", "about", "categories", "featuredProducts"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero sf-bleed">
-          <Cover shop={shop} />
-          <Copy shop={shop} label="In the frame">
-            <a href="#collection" className="lu-down">
-              Scroll ↓
-            </a>
-          </Copy>
-        </section>
+        <HeroStage className="sf-hero sf-bleed" shop={shop}>
+          {(active) => (
+            <>
+              <Cover shop={active} />
+              <Copy shop={active} label="In the frame">
+                {shop.website.homepage?.showFeaturedProducts !== false && featured.products.length > 1 && (
+                  <a href="#collection" className="lu-down">
+                    Scroll ↓
+                  </a>
+                )}
+              </Copy>
+            </>
+          )}
+        </HeroStage>
       )}
       <div id="collection">
-        {shop.products.length > 1 &&
-          shop.products.slice(0, 2).map((p, i) => (
+        {featured.products.length > 1 &&
+          featured.products.slice(0, 2).map((p, i) => (
             <section key={p.id} id={"scene-" + i} className="lu-scene sf-bleed">
-              <a className="lu-chapter-link" href={i === 0 ? "#scene-1" : "#chapter-index"}>
+              <a
+                className="lu-chapter-link"
+                href={
+                  i === 0
+                    ? "#scene-1"
+                    : shop.website.homepage?.showCategories !== false
+                      ? "#chapter-index"
+                      : "#collection"
+                }
+              >
                 {i === 0 ? "Next chapter ↓" : "All chapters ↓"}
               </a>
-              <Feature shop={shop} product={p} caption={"Chapter " + numberOf(i) + " / " + p.category} />
+              <Feature shop={featured} product={p} caption={"Chapter " + numberOf(i) + " / " + p.category} />
             </section>
           ))}
       </div>
@@ -34,11 +52,15 @@ export default function Home(shop: HomeProps) {
       {!!shop.products.length && (
         <div className="lu-chapters" id="chapter-index">
           <h2>Chapters</h2>
-          <Directory shop={shop} />
+          {shop.website.homepage?.featuredCategorySections.length ? (
+            <Categories shop={shop} photos />
+          ) : (
+            <Directory shop={shop} />
+          )}
         </div>
       )}
-      <Shelf shop={shop} title="The collection" />
-    </>
+      <Shelf shop={featured} title="The collection" />
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

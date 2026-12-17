@@ -557,3 +557,13 @@
   border-top: 5px solid var(--ink);
   padding-top: 18px;
 }
+
+.sf[data-template="velocity"] {--frame:27%;--ratio:4/5}
+.sf[data-template="velocity"] .sf-hero .sf-reel {border-radius:0;transform:skew(-6deg);background:var(--brand);color:var(--on-brand)}
+.sf[data-template="velocity"] .sf-film {gap:3px}
+.sf[data-template="velocity"] .sf-film strong,.sf[data-template="velocity"] .sf-arrivals h2 {text-transform:uppercase;font-weight:800;font-style:italic}
+.sf[data-template="velocity"] .sf-film div>span {font:italic 800 clamp(44px,5cqw,72px)/1 var(--font-heading);letter-spacing:-.07em}
+.sf[data-template="velocity"] .sf-film a:nth-child(3n+1) {--frame:39%;--ratio:1.16}
+.sf[data-template="velocity"] .sf-film a>div {clip-path:polygon(0 0,100% 0,100% 95%,0 100%)}
+.sf[data-template="velocity"] .sf-reel-nav button {border-radius:0}
+.sf[data-template="velocity"] .sf-assist h2 {text-transform:uppercase;font-weight:800}

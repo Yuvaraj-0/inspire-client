@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
+import { useRotation } from "@/components/storefront/templates/useRotation";
 import { Link, useLocation } from "react-router-dom";
 import { useData } from "./api";
 import type { Campaign } from "./campaignData";
 export function Banner({ c, root, now, close }: { c: Campaign; root?: string; now: number; close?: () => void }) {
   const seconds = Math.max(0, Math.ceil((Date.parse(c.end) - now) / 1000));
   const messages = c.heading.split("|");
+  const [slide,setSlide] = useState(0);
+  const rotating = c.type === "Rotating" && messages.length > 1;
+  const rotation = useRotation<HTMLElement>(rotating && !!root, () => setSlide(i => i+1),4.5);
   return (
-    <aside className="px-banner" style={{ background: c.background, color: c.color }}>
+    <aside ref={rotation.ref} className="px-banner" style={{ background: c.background, color: c.color }}>
       {(c.image || c.mobile) && (
         <picture>
           {c.mobile && <source media="(max-width:640px)" srcSet={c.mobile} />}
@@ -14,7 +18,7 @@ export function Banner({ c, root, now, close }: { c: Campaign; root?: string; no
         </picture>
       )}
       <div>
-        <strong>{c.type === "Rotating" ? messages[Math.floor(now / 4500) % messages.length] : c.heading}</strong>{" "}
+        <strong>{c.type === "Rotating" ? messages[slide % messages.length] : c.heading}</strong>{" "}
         {c.description} {c.code && <b> · {c.code}</b>}
         {c.type === "Countdown" && (
           <p>
@@ -23,6 +27,7 @@ export function Banner({ c, root, now, close }: { c: Campaign; root?: string; no
         )}
       </div>
       {c.button && (root ? <Link to={root + c.destination}>{c.button} →</Link> : <span>{c.button}</span>)}
+      {rotation.toggle("promotions")}
       {close && c.dismissible && (
         <button aria-label="Dismiss promotion" onClick={close}>
           ✕

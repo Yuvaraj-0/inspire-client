@@ -1,3 +1,5 @@
+import { featuredShop } from "../presentation";
+import { HomeSections } from "../HomeSections";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { useState } from "react";
@@ -8,13 +10,20 @@ import { Link } from "react-router-dom";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   const [active, select] = useState("");
   const counts = new Map<string, number>();
   for (const product of shop.products) counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
-  const categories = [...counts.keys()];
+  const { homepage } = shop.website;
+  const categories =
+    homepage?.customOrder || homepage?.showCategories === false || homepage?.showFeaturedProducts === false
+      ? []
+      : homepage?.featuredCategorySections.length
+        ? homepage.featuredCategorySections.map((c) => c.category).filter((c) => counts.has(c))
+        : [...counts.keys()];
   const choice = categories.includes(active) ? active : "";
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "featuredProducts"]}>
       <div className={"sf-bento" + (shop.products.length && shop.website.hero?.enabled ? " has-spot" : "")}>
         <Hero shop={shop} label="Product showcase" />
         <Spotlight shop={shop} />
@@ -22,7 +31,9 @@ export default function Home(shop: HomeProps) {
           <nav className="sf-categories" aria-label="Show collection">
             {["", ...categories].map((category) => (
               <button key={category} aria-pressed={category === choice} onClick={() => select(category)}>
-                {category || "All"}
+                {homepage?.featuredCategorySections.find((c) => c.category === category)?.displayName ||
+                  category ||
+                  "All"}
                 <small>{category ? counts.get(category) : shop.products.length}</small>
               </button>
             ))}
@@ -30,10 +41,10 @@ export default function Home(shop: HomeProps) {
         )}
       </div>
       <Shelf
-        shop={choice ? { ...shop, products: shop.products.filter((p) => p.category === choice) } : shop}
+        shop={choice ? { ...shop, products: shop.products.filter((p) => p.category === choice) } : featured}
         title={choice || undefined}
       />
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

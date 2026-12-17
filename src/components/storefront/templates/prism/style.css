@@ -499,3 +499,17 @@
   max-width: 1040px;
   margin: auto;
 }
+
+.sf[data-template="prism"] {--frame:31%;--ratio:3/4}
+.sf[data-template="prism"] .sf-hero>.sf-reel {inset:42px auto auto 18px;background:var(--paper);color:var(--ink);border-radius:0}
+.sf[data-template="prism"] .sf-reel i {background:currentColor}
+.sf[data-template="prism"] .pr-title .sf-overline {border-bottom:1px solid;letter-spacing:.21em;padding-bottom:8px}
+.sf[data-template="prism"] .sf-arrivals h2 {font-size:clamp(40px,7cqw,112px);font-weight:400;font-style:italic}
+.sf[data-template="prism"] .sf-film a:nth-child(even) {--frame:21%;padding-top:7cqw}
+.sf[data-template="prism"] .sf-film strong {font-style:italic}
+.sf[data-template="prism"] .sf-assist {border-block:1px solid var(--ink)}
+.sf[data-template="prism"] .sf-narrative img {order:-1}
+@container shop (max-width:660px) {
+  .sf[data-template="prism"] .sf-hero>.sf-reel {top:14px}
+  .sf[data-template="prism"] .sf-film a:nth-child(even) {flex-basis:52%}
+}

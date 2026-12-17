@@ -14,7 +14,7 @@ const api = 'http://127.0.0.1:31287', web = 'http://localhost:' + webPort;
 
 // Share one headless process. Cookies, storage and permissions stay isolated in fresh contexts.
 let browser;
-async function run(test, width, { photoUploads = true, developmentPlans = false } = {}) {
+async function run(test, width, { photoUploads = true, developmentPlans = false, localImages = false } = {}) {
   assert.ok(path.isAbsolute(process.env.RELEASE_DIST || ''), 'Supply an absolute path to the production fixture build');
   const port = Number(process.env.RELEASE_TEST_PORT);
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'Supply a disposable MongoDB port');
@@ -30,6 +30,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
       ...(developmentPlans && { NODE_ENV: 'development', DEV_PLAN_SWITCHING: 'true' }),
       SELLER_SUPPORT_EMAIL: 'developer@example.test', SELLER_SUPPORT_WHATSAPP_USERNAME: 'developer.test', SELLER_SUPPORT_WHATSAPP: '+12025550119', SELLER_SUPPORT_PHONE: '+12025550118',
       PATH: process.env.PATH, DOTENV_CONFIG_PATH: '/dev/null', MONGODB_URI: db,
+      ...(localImages && { NODE_ENV:'development', IMAGE_STORAGE:'local', PORT:'31287', BIND_HOST:'127.0.0.1' }),
       ...(photoUploads && { CLOUDINARY_CLOUD_NAME: 'fixture', CLOUDINARY_API_KEY: 'fixture', CLOUDINARY_SECRET: 'fixture' }),
       CLIENT_BASE_URL: process.env.STOREFRONT_ONLY === '1' ? 'http://localhost:31701' : web,
       ...(process.env.STOREFRONT_ONLY === '1' && { PUBLIC_STOREFRONT_URL: web }),
@@ -74,6 +75,15 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
     if (child && child.exitCode === null && child.signalCode === null) {
       const closed = once(child, 'exit'); child.kill(); await closed;
     }
+    if (localImages && mongoose.connection.readyState === 1) {
+      // Only remove files belonging to stores created by this disposable fixture.
+      for (const { _id } of await mongoose.connection.collection('stores').find({}, { projection:{ _id:1 } }).toArray()) {
+        assert.match(String(_id), /^[0-9a-f]{24}$/);
+        for (const folder of ['stores','nextlevell-products']) {
+          await fs.rm(path.join(server,'.local-uploads',folder,String(_id)), { recursive:true, force:true });
+        }
+      }
+    }
     if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
     await fs.rm(dir, { recursive: true, force: true });
@@ -81,8 +91,25 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
 }
 
 (async () => {
+  if (process.env.BRAND_ONLY === '1') {
+    for (const width of [1340, 320]) {
+      await run(require('./website-brand.cjs'), width, { developmentPlans:true, photoUploads:false, localImages:true });
+    }
+    return;
+  }
+  if (process.env.UPLOADS_ONLY === '1') {
+    await run(require('./uploads.cjs'), 1280, { developmentPlans:true, photoUploads:false, localImages:true });
+    return;
+  }
   if (process.env.STOREFRONT_ONLY === '1') {
     for (const width of [360, 1280]) await run(require('./storefront.cjs'), width, { developmentPlans:true });
+    return;
+  }
+  if (process.env.STUDIO_ONLY === '1') {
+    for(const width of [390, 1280]) {
+      await run(require('./studio.cjs'), width, { developmentPlans:true });
+      await run(require('./website.cjs'), width, { developmentPlans:true });
+    }
     return;
   }
   if (process.env.BANNER_ONLY === '1') {
@@ -145,6 +172,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false 
   }
   for (const width of [390, 1280]) {
     await run(require("./website.cjs"), width, { developmentPlans: true });
+    await run(require("./studio.cjs"), width, { developmentPlans: true });
     await run(require('./journey.cjs'), width);
     console.log('Seller and guest journey passed at width', width);
   }

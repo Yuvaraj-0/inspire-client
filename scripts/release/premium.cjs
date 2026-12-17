@@ -79,6 +79,8 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   const photo = { name: 'test.png', mimeType: 'image/png', buffer: await page.locator('h3').first().screenshot() };
   await page.getByLabel('Desktop image').setInputFiles(photo);
   await btn('Remove image').waitFor();
+  await page.getByLabel('Mobile image').setInputFiles(photo);
+  await btn('Remove image').nth(1).waitFor();
   await page.getByLabel('Publish on schedule').check();
   await capture('campaign');
   await btn('Save campaign').click();
@@ -242,6 +244,15 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   ]) {
     await open('/dashboard/' + path);
     await page.getByText(label, { exact: false }).first().waitFor();
+    if (path === 'website/branding') {
+      await page.getByLabel('Favicon').setInputFiles(photo);
+      await page.getByAltText('Favicon').waitFor();
+      const saved = page.waitForResponse(r => r.url().endsWith('/branding') && r.request().method() === 'PUT');
+      await btn('Save branding').click();
+      assert.equal((await saved).ok(),true);
+      await page.reload();
+      await page.getByAltText('Favicon').waitFor();
+    }
     await capture(path.replace('/', '-'));
   }
   assert.deepEqual(errors, []);

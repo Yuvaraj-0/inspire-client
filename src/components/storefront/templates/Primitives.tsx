@@ -186,7 +186,12 @@ export function HeroText({ heading, description, dot }: { heading: string; descr
   const [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     const nodes = [title.current, summary.current].filter((el): el is HTMLParagraphElement => !!el);
-    const measure = () => setClipped(nodes.some(el => el.scrollHeight > el.clientHeight + 1));
+    // Font descenders can extend a few pixels beyond the line box. Only an
+    // extra line of text should expose the full-description control.
+    const measure = () => setClipped(nodes.some(el => {
+      const line = Number.parseFloat(getComputedStyle(el).lineHeight);
+      return el.scrollHeight - el.clientHeight > (Number.isFinite(line) ? line / 2 : 4);
+    }));
     measure();
     const observer = new ResizeObserver(measure);
     nodes.forEach(el => observer.observe(el));

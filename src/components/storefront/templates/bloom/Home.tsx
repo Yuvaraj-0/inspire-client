@@ -1,3 +1,5 @@
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { useDesign } from "../types";
@@ -6,32 +8,37 @@ import { Story, Shelf, Categories } from "../Parts";
 import { Copy, Cover, Disclosure, ItemLink, Accordion } from "../Primitives";
 import { ProductImage } from "@/pages/storefront/Theme";
 import { Link } from "react-router-dom";
-import { imageOf } from "../presentation";
+import { featuredShop, imageOf } from "../presentation";
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   const inset = shop.products.find(imageOf),
     rated = shop.products.filter((p) => shop.website.ratings?.[p.id]?.count).slice(0, 3);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "categories", "featuredProducts", "featuredProducts", "about"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero">
-          <Copy shop={shop} label="Discover the collection" />
-          <Cover shop={shop} />
-          {inset && (
-            <Link
-              className="sf-inset"
-              aria-label="Discover featured product"
-              to={"/s/" + shop.store.slug + "/products/" + inset.id}
-            >
-              <ProductImage src={imageOf(inset)} />
-            </Link>
+        <HeroStage className="sf-hero" shop={shop}>
+          {(active) => (
+            <>
+              <Copy shop={active} label="Discover the collection" />
+              <Cover shop={active} />
+              {inset && (
+                <Link
+                  className="sf-inset"
+                  aria-label="Discover featured product"
+                  to={"/s/" + shop.store.slug + "/products/" + inset.id}
+                >
+                  <ProductImage src={imageOf(inset)} />
+                </Link>
+              )}
+              <Flower2 className="sf-petal" strokeWidth={1} aria-hidden />
+            </>
           )}
-          <Flower2 className="sf-petal" strokeWidth={1} aria-hidden />
-        </section>
+        </HeroStage>
       )}
       <Categories shop={shop} photos />
-      <Shelf shop={shop} slider />
+      <Shelf shop={featured} slider />
       {!!rated.length && (
         <section className="bl-love">
           <h2>Customer favourites</h2>
@@ -49,7 +56,7 @@ export default function Home(shop: HomeProps) {
         </section>
       )}
       <Story shop={shop} />
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {
@@ -119,7 +126,9 @@ export function Card(c: CardProps) {
         <div className="bl-shades">
           {c.product.variants.map((v) => (
             <span key={v.color}>
-              <i style={{ backgroundColor: /^#[0-9a-f]{6}$/i.test(v.colorHex) ? v.colorHex : "var(--tint)" }} />
+              <i
+                style={{ backgroundColor: /^#[0-9a-f]{6}$/i.test(v.colorHex) ? v.colorHex : "var(--tint)" }}
+              />
               {c.quick(v.color, v.color)}
             </span>
           ))}

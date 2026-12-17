@@ -1,3 +1,4 @@
+import PhotoPreview from "./PhotoPreview";
 import { CategoryField } from "./SellerCategories";
 import {GenerateButton} from "@/premium/Studio";
 import { Plus, ArrowUp, Save, Trash2, X } from "lucide-react";
@@ -19,15 +20,26 @@ function draftColor(v?: ColorVariant): DraftColor {
 }
 
 function Photos({ title, value, change }: { title: string; value: Pictures; change: (p: Pictures)=>void }) {
+  function earlier<T>(items:T[], index:number) {
+    const copy = [...items];
+    copy.splice(index-1,0,...copy.splice(index,1));
+    return copy;
+  }
+  const invalid = value.added.some(f => !["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > 5242880);
   return <div className="space-y-2"><label className="block text-sm">{title}
-    <Input type="file" accept="image/*" multiple onChange={e => {
+    <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => {
       change({...value, added: [...value.added, ...Array.from(e.target.files || [])]}); e.target.value="";
     }} /></label>
-    {value.retained.map((url,i)=><div key={url} className="flex items-center gap-2 text-sm">
+    {invalid && <p className="text-destructive text-sm">Use JPEG, PNG or WebP files up to 5 MB each. Remove invalid files to continue.</p>}
+    {value.retained.map((url,i)=><div key={url} className="flex flex-wrap items-center gap-2 text-sm">
       <img alt="Saved product photo" src={url} className="h-10 w-10 rounded object-cover" />Saved photo {i+1}
+      {i>0 && <Button type="button" variant="ghost" size="sm" aria-label={"Move saved photo "+(i+1)+" earlier"} onClick={()=>change({...value,retained:earlier(value.retained,i)})}><ArrowUp/></Button>}
       <Button type="button" variant="ghost" size="sm" onClick={()=>change({...value,retained:value.retained.filter((_,j)=>j!==i)})}><X/>Remove</Button></div>)}
     {value.added.map((file,i)=><div key={i} className="flex flex-wrap items-center gap-2 text-sm">
-      New: {file.name}<Button type="button" variant="ghost" size="sm" onClick={()=>change({...value,added:value.added.filter((_,j)=>j!==i)})}><X/>Remove</Button></div>)}
+      <PhotoPreview file={file} className="h-14 w-14 rounded object-cover"/>
+      <span className="max-w-full break-all">New: {file.name}</span>
+      {i>0 && <Button type="button" variant="ghost" size="sm" aria-label={"Move new photo "+(i+1)+" earlier"} onClick={()=>change({...value,added:earlier(value.added,i)})}><ArrowUp/></Button>}
+      <Button type="button" variant="ghost" size="sm" onClick={()=>change({...value,added:value.added.filter((_,j)=>j!==i)})}><X/>Remove</Button></div>)}
   </div>;
 }
 
@@ -37,6 +49,7 @@ export default function ProductEditor({ product, cancel, done, quotaChanged }: {
   const [description,setDescription]=useState(()=>{const key="description:"+product?.id;const value=sessionStorage.getItem(key);sessionStorage.removeItem(key);return value??product?.description??""});
   const [photos,setPhotos] = useState<Pictures>({retained:product?.images || [],added:[]});
   const [colors,setColors] = useState(()=>(product?.variants || []).map(draftColor));
+  const [progress,setProgress] = useState<number>();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   function update(key:string, patch:Partial<DraftColor>) {
@@ -65,8 +78,13 @@ export default function ProductEditor({ product, cancel, done, quotaChanged }: {
     photos.retained.forEach(url=>body.append("existingImages",url));
     photos.added.forEach(file=>body.append("images",file));
     colors.forEach((v,index)=>v.pictures.added.forEach(file=>body.append("variantImages_"+index,file)));
-    setBusy(true); setError("");
-    try { await saveSellerProduct(body,product?.id); done(); }
+    const files = [photos,...colors.map(c=>c.pictures)].flatMap(group=>group.added);
+    if (files.length > 20) {setError("Choose up to 20 new photos per save.");return;}
+    if (files.some(f => !["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > 5242880)) {
+      setError("Check the highlighted photos before saving.");return;
+    }
+    setBusy(true); setError(""); setProgress(files.length ? 0 : undefined);
+    try { await saveSellerProduct(body,product?.id,files.length ? setProgress : undefined); done(); }
     catch(err) {
       if (err instanceof ApiError && err.status===402) {
         setError("Product limit reached. Remove a product before adding another."); quotaChanged();
@@ -98,6 +116,10 @@ export default function ProductEditor({ product, cancel, done, quotaChanged }: {
           <Button type="button" variant="ghost" onClick={()=>setColors(colors.filter(x=>x.key!==v.key))}><Trash2/>Remove color</Button>
         </div></fieldset>)}
       <Button type="button" variant="outline" disabled={colors.length>=10} onClick={()=>setColors([...colors,draftColor()])}><Plus/>Add color</Button>
+      {busy && progress !== undefined && <div role="status" className="space-y-1 text-sm">
+        {progress < 100 ? "Uploading photos · "+progress+"%" : "Processing photos and saving product…"}
+        <progress aria-label="Photo upload" className="block w-full" value={progress} max={100}/>
+      </div>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       <div className="flex gap-2"><Button type="submit"><Save/>{busy?"Saving…":"Save product"}</Button><Button type="button" variant="ghost" onClick={cancel}>Cancel</Button></div>
     </fieldset></form>;

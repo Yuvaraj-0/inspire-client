@@ -40,7 +40,7 @@ module.exports = async function verifyWebsite({ web, call, newContext, viewport 
   await seller.reload();
   await seller.getByLabel("Headline").waitFor();
   assert.equal(await seller.getByLabel("Headline").inputValue(), "Travel light");
-  const banner = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aO3sAAAAASUVORK5CYII=", "base64");
+  const banner = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPQDmnUDmlkgFAAGrYEASSJDc8AAAAASUVORK5CYII=", "base64");
   await seller.getByLabel("Desktop banner").setInputFiles({ name:"cover.png", mimeType:"image/png", buffer:banner });
   await seller.route("**/api/seller/website/upload", r => r.fulfill({status:503,contentType:"application/json",body:'{"error":"Upload unavailable"}'}), {times:1});
   await button("Publish").click();

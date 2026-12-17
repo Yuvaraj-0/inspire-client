@@ -1,5 +1,7 @@
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import { useState } from "react";
-import { numberOf } from "../presentation";
+import { featuredShop, numberOf } from "../presentation";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { Story, Shelf, Categories } from "../Parts";
@@ -7,20 +9,33 @@ import { Disclosure, Copy, Cover, BackTop, ItemLink, Accordion, FilterSheet } fr
 import "./style.css";
 
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "featuredProducts", "about"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero">
-          <Copy shop={shop} />
-          <Cover shop={shop} />
-        </section>
+        <HeroStage className="sf-hero" shop={shop}>
+          {(active) => (
+            <>
+              <Copy shop={active} />
+              <Cover shop={active} />
+            </>
+          )}
+        </HeroStage>
       )}
-      <div className="sf-index">
-        <Categories shop={shop} />
-        <Shelf shop={shop} />
+      <div
+        className={
+          shop.website.homepage?.customOrder || shop.website.homepage?.showCategories === false
+            ? undefined
+            : "sf-index"
+        }
+      >
+        {!shop.website.homepage?.customOrder && shop.website.homepage?.showCategories !== false && (
+          <Categories shop={shop} />
+        )}
+        <Shelf shop={featured} />
       </div>
       <Story shop={shop} />
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {

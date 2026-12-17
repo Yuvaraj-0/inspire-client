@@ -173,8 +173,9 @@ type Props = {
   change: (url: string, draft: LogoDraft | null) => void;
   loading: boolean;
   onLoading: (value: boolean) => void;
+  website?: { name: string; monogram: string };
 };
-export default function StoreLogo({ url, draft, change, loading, onLoading }: Props) {
+export default function StoreLogo({ url, draft, change, loading, onLoading, website }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<Source | null>(null);
   const [preview, setPreview] = useState("");
@@ -212,16 +213,19 @@ export default function StoreLogo({ url, draft, change, loading, onLoading }: Pr
   const src = draft ? preview : /^https?:\/\//i.test(url) ? url : "";
   return (
     <div className="store-logo">
-      <span className="font-medium">Store logo</span>
+      {!website && <span className="font-medium">Store logo</span>}
       <div className="store-logo-row">
         <div className="store-logo-preview">
           {src && src !== failed ? (
             <img src={src} alt="Store logo preview" onError={() => setFailed(src)} />
+          ) : website ? (
+            <img src={website.monogram} alt="Default store monogram" />
           ) : (
             <ImagePlus size={27} />
           )}
         </div>
         <div className="min-w-0">
+          {website && <div className="sw-brand-name"><strong>{website.name}</strong><span>Store logo</span></div>}
           <input
             type="file"
             hidden
@@ -274,11 +278,12 @@ export default function StoreLogo({ url, draft, change, loading, onLoading }: Pr
               </Button>
             )}
           </div>
-          <p className="sd-hint mt-2">PNG, JPEG or WebP · Up to 5 MB</p>
-          {draft && <p className="mt-1 text-xs text-primary">Crop ready. Save changes to publish.</p>}
+          {!website && <p className="sd-hint mt-2">PNG, JPEG or WebP · Up to 5 MB</p>}
+          {draft && !website && <p className="mt-1 text-xs text-primary">Crop ready. Save changes to publish.</p>}
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
+      {website && src && failed === src && <p role="alert">This logo could not load. Try another photo or URL.</p>}
       {draft ? (
         <button
           className="sd-link"

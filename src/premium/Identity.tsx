@@ -145,6 +145,7 @@ export function Branding() {
           accept="image/png,image/jpeg,image/webp"
           onChange={async (e) => {
             const file = e.target.files?.[0];
+            e.target.value = "";
             if (!file) return;
             wait(true);
             try {

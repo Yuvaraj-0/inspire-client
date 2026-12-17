@@ -21,6 +21,8 @@ export function storeRoutes() {
       <Route path="products" element={<AllProducts />} />
       <Route path="about" element={<StoreDetails />} />
       <Route path="contact" element={<StoreDetails />} />
+      {["faq","shipping-policy","return-policy","privacy-policy","terms"].map(path =>
+        <Route key={path} path={path} element={<StoreDetails/>}/> )}
       <Route element={<div className="sf-detail space-y-6"><Outlet /></div>}>
         <Route path="products/:id" element={<StorefrontProduct />} />
         <Route path="cart" element={<StoreCart />} />

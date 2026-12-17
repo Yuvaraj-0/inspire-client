@@ -4,9 +4,15 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-reac
 import { imageOf } from "./presentation";
 import { ProductGrid, ProductImage } from "@/pages/storefront/Theme";
 import { design, type HomeProps } from "./registry";
+import { useDesign } from "./types";
+import { HeroStage } from "./Motion";
+import { useRotation } from "./useRotation";
 import { HeroText } from "./Primitives";
 
-export function Hero({
+export function Hero(props: { shop: HomeProps; children?: ReactNode; label?: string; spot?: boolean }) {
+  return <HeroStage shop={props.shop}>{(shop) => <HeroContent {...props} shop={shop} />}</HeroStage>;
+}
+function HeroContent({
   shop: { store, website, products },
   children,
   label,
@@ -23,14 +29,21 @@ export function Hero({
   const cover = products.find(imageOf);
   const banner = hero.desktopImage || hero.mobileImage;
   return (
-    <section className="sf-hero">
+    <>
       <div className="sf-copy" style={{ textAlign: hero.textAlignment }}>
+        {spot && <svg className="orbit-path" viewBox="0 0 260 520" fill="none" aria-hidden>
+          {[0,1,2].map(i=><ellipse key={i} cx="274" cy="260" rx={190 + i*21} ry={300 + i*22} />)}
+          <path d="M87 132q2 14 15 15-13 2-15 15-2-13-15-15 13-1 15-15M56 334q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/>
+        </svg>}
         <div className="sf-eyebrow">
           <span />
           {label || (products.length ? "New arrivals" : "Welcome")}
         </div>
-        <HeroText heading={hero.heading || (products.length ? "The latest collection" : store.name)}
-          description={hero.subheading} dot={!hero.heading} />
+        <HeroText
+          heading={hero.heading || (products.length ? "The latest collection" : store.name)}
+          description={hero.subheading}
+          dot={!hero.heading}
+        />
         <Link className="sf-button" to={root + (hero.buttonLink || "/products")}>
           {hero.buttonText || "Shop all products"}
           <ArrowRight size={18} />
@@ -45,7 +58,7 @@ export function Hero({
         )}
       </div>
       {children}
-    </section>
+    </>
   );
 }
 
@@ -56,22 +69,29 @@ export function Categories({
   shop: HomeProps;
   photos?: boolean;
 }) {
-  const cats = Array.from(new Map(products.map((p) => [p.category, p])));
+  const choices = website.homepage?.featuredCategorySections || [];
+  const map = new Map(products.map((p) => [p.category, p]));
+  const cats = choices.length
+    ? choices.map((item) => item.category).filter((key) => map.has(key))
+    : [...map.keys()];
   if (!cats.length) return null;
   const label = design(website.template.id).collections;
   return (
     <nav aria-label={label} className="sf-categories">
       <strong>{label}</strong>
-      {cats.map(([category, p]) => (
-        <Link to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
-          {photos && (
-            <span>
-              <ProductImage src={imageOf(p)} />
-            </span>
-          )}
-          {category}
-        </Link>
-      ))}
+      {cats.map((category) => {
+        const custom = choices.find((item) => item.category === category);
+        return (
+          <Link to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
+            {(photos || custom?.image) && (
+              <span>
+                <ProductImage src={custom?.image || imageOf(map.get(category)!)} />
+              </span>
+            )}
+            {custom?.displayName || category}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -86,14 +106,25 @@ export function Shelf({
   slider?: boolean;
 }) {
   const root = "/s/" + store.slug;
-  const shelf = useRef<HTMLDivElement>(null);
   const [bounds, setBounds] = useState({ before: false, after: false });
+  const { preview } = useDesign();
+  const { ref: shelf, toggle } = useRotation<HTMLElement>(
+    slider && !preview && (bounds.before || bounds.after) && website.homepage?.autoplay !== false,
+    () =>
+      bounds.after
+        ? scroll(1)
+        : shelf.current?.querySelector(".sf-grid")?.scrollTo({ left: 0, behavior: "smooth" }),
+    website.homepage?.slideSeconds,
+  );
   useEffect(() => {
     if (!slider) return;
     const grid = shelf.current?.querySelector(".sf-grid");
     if (!grid) return;
     const update = () =>
-      setBounds({ before: grid.scrollLeft > 1, after: grid.scrollWidth - grid.clientWidth > grid.scrollLeft + 1 });
+      setBounds({
+        before: grid.scrollLeft > 1,
+        after: grid.scrollWidth - grid.clientWidth > grid.scrollLeft + 1,
+      });
     const observer = new ResizeObserver(update);
     observer.observe(grid);
     grid.addEventListener("scroll", update);
@@ -101,7 +132,7 @@ export function Shelf({
       observer.disconnect();
       grid.removeEventListener("scroll", update);
     };
-  }, [slider, products.length]);
+  }, [slider, products.length, shelf]);
   function scroll(dir: number) {
     const grid = shelf.current?.querySelector(".sf-grid");
     if (grid)
@@ -123,6 +154,7 @@ export function Shelf({
                 <button disabled={!bounds.before} onClick={() => scroll(-1)} aria-label="Previous products">
                   <ChevronLeft />
                 </button>
+                {toggle("products")}
                 <button disabled={!bounds.after} onClick={() => scroll(1)} aria-label="Next products">
                   <ChevronRight />
                 </button>
@@ -135,7 +167,7 @@ export function Shelf({
         )}
       </div>
       {products.length ? (
-        <ProductGrid products={products} root={root} />
+        <ProductGrid products={products.slice(0, 12)} root={root} />
       ) : (
         <div className="sf-empty">
           <Icon size={42} strokeWidth={1.2} />

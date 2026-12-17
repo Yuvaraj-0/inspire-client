@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import PhotoPreview from "@/components/seller/PhotoPreview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,7 +95,7 @@ export default function ProductsPage() {
     setEditId(p.id);
     setForm({ name: p.name, basePrice: p.basePrice || 0, category: p.category, description: p.description });
     
-    const vars = p.variants || [];
+    const vars = structuredClone(p.variants || []);
     if (vars.length === 1 && vars[0].color === "Default" && (!vars[0].images || vars[0].images.length === 0)) {
        setGeneralSizes(vars[0].sizes || []);
        setVariants([]);
@@ -110,8 +111,9 @@ export default function ProductsPage() {
   };
 
   const handleGeneralImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length > 0) {
       setImageFiles(prev => [...prev, ...Array.from(files)]);
     }
   };
@@ -125,8 +127,8 @@ export default function ProductsPage() {
   };
 
   const handleVariantImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0 && activeVariantUploadIdx !== null) {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0 && activeVariantUploadIdx !== null) {
       const idx = activeVariantUploadIdx;
       setVariantImageFiles(prev => {
         const current = prev[idx] || [];
@@ -167,12 +169,10 @@ export default function ProductsPage() {
     next.splice(idx, 1);
     setVariants(next);
     
-    // Cleanup pending uploads
-    setVariantImageFiles(prev => {
-      const p = { ...prev };
-      delete p[idx];
-      return p;
-    });
+    // Keep each pending file attached to its color when earlier rows disappear.
+    setVariantImageFiles(prev => Object.fromEntries(Object.entries(prev)
+      .filter(([key]) => Number(key) !== idx)
+      .map(([key, files]) => [Number(key) > idx ? Number(key)-1 : Number(key), files])));
   };
 
   const addSize = (vIdx: number) => {
@@ -215,14 +215,19 @@ export default function ProductsPage() {
   };
 
   const handleSave = async () => {
+    if (saving) return;
     if (!form.name.trim()) { toast({ title: "Name is required", variant: "destructive" }); return; }
     if (!form.category) { toast({ title: "Category is required", variant: "destructive" }); return; }
 
-    const cleanedVariants = variants.map(v => ({
+    const rows = variants.map((v, index) => ({
+      files: variantImageFiles[index] || [],
+      variant: {
       ...v,
       color: v.color.trim() || "Default", // Auto-default nameless general sizes correctly
       sizes: v.sizes.filter(s => s.size && s.size.trim() !== "")
-    })).filter(v => v.sizes.length > 0 || v.images.length > 0);
+      }
+    })).filter(({variant, files}) => variant.sizes.length > 0 || variant.images.length > 0 || files.length > 0);
+    const cleanedVariants = rows.map(row=>row.variant);
 
     let finalVariants = cleanedVariants;
 
@@ -250,12 +255,12 @@ export default function ProductsPage() {
       imageFiles.forEach(f => fd.append("images", f));
       
       // Append existing general images strings
+      if (editId && !existingImages.length) fd.append("existingImages","[]");
       existingImages.forEach(img => fd.append("existingImages", img));
 
       // Append files for variants mapped by index
-      Object.keys(variantImageFiles).forEach(indexRaw => {
-        const idx = Number(indexRaw);
-        variantImageFiles[idx].forEach(f => {
+      rows.forEach(({files}, idx) => {
+        files.forEach(f => {
           fd.append(`variantImages_${idx}`, f);
         });
       });
@@ -425,7 +430,7 @@ export default function ProductsPage() {
               {/* Box: General Images */}
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg border-b pb-2">General Images</h3>
-                <input ref={generalFilesRef} type="file" multiple accept="image/*" onChange={handleGeneralImageChange} className="hidden" />
+                <input ref={generalFilesRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleGeneralImageChange} className="hidden" />
                 <Button type="button" variant="outline" onClick={() => generalFilesRef.current?.click()} className="gap-2"><Upload className="h-4 w-4" /> Add Images</Button>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {existingImages.map((img, i) => (
@@ -436,7 +441,7 @@ export default function ProductsPage() {
                   ))}
                   {imageFiles.map((file, i) => (
                     <div key={`new-${i}`} className="relative bg-muted rounded border w-24 h-24 overflow-hidden">
-                      <img src={URL.createObjectURL(file)} className="w-full h-full object-cover" />
+                      <PhotoPreview file={file} className="w-full h-full object-cover" />
                       <button type="button" onClick={() => removeGeneralImageFile(i)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1"><X className="w-3 h-3"/></button>
                     </div>
                   ))}
@@ -450,7 +455,7 @@ export default function ProductsPage() {
                   <Button type="button" variant="secondary" size="sm" onClick={addVariant}><Plus className="w-4 h-4 mr-1"/> Add Color Variant</Button>
                 </div>
                 
-                <input ref={variantFilesRef} type="file" multiple accept="image/*" onChange={handleVariantImageChange} className="hidden" />
+                <input ref={variantFilesRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleVariantImageChange} className="hidden" />
 
                 {variants.length === 0 && <p className="text-muted-foreground text-sm">No variants added. Please add at least one.</p>}
                 {variants.map((v, vIdx) => (
@@ -484,7 +489,7 @@ export default function ProductsPage() {
                           ))}
                           {variantImageFiles[vIdx]?.map((file, i) => (
                             <div key={`v-new-${i}`} className="relative bg-muted rounded border w-16 h-16 overflow-hidden">
-                              <img src={URL.createObjectURL(file)} className="w-full h-full object-cover" />
+                              <PhotoPreview file={file} className="w-full h-full object-cover" />
                               <button type="button" onClick={() => removeVariantImageFile(vIdx, i)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1"><X className="w-3 h-3"/></button>
                             </div>
                           ))}

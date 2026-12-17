@@ -345,6 +345,8 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     if (id === "eclipse") {
       await btn("Next spotlight", shop).click();
       await shop.locator(".ec-deck", { hasText: "Washed Denim" }).waitFor();
+      await expect(shop.locator(".sf-copy h1")).toHaveText("Washed Denim");
+      await expect(shop.locator(".sf-cover img")).toHaveAttribute("src", jpg("product-jeans-1"));
       await btn("Previous spotlight", shop).click();
     }
     if (id === "prism") {
@@ -611,6 +613,14 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     });
     await shop.goto(web + "/s/studio-blank/products");
     await shop.locator(".sf-catalog .sf-item").first().waitFor();
+    const largeCatalog = shop.locator(".sf-catalog .sf-item");
+    await expect(largeCatalog).toHaveCount(24);
+    const more = shop.getByRole("button", { name: /^Load more/ });
+    for (const total of [48, 72, 96, 100]) {
+      await more.click();
+      await expect(largeCatalog).toHaveCount(total);
+    }
+    assert.equal(await more.count(), 0);
     assert.equal(await shop.locator(".sf-catalog .sf-item").count(), 100);
     for (const width of [320, 1440]) {
       await shop.setViewportSize({ width, height: 900 });

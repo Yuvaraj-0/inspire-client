@@ -1,13 +1,23 @@
+import { FurtherLinks, StoreMetadata } from "./Information";
+import { Announcement } from "@/components/storefront/templates/Motion";
 import { StoreIdentity } from "@/premium/Identity";
 import { HeartButton, RatingLabel } from "@/premium/Wishlist";
 import { Promotions } from "@/premium/Campaign";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, Search, ShoppingBag } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { ApiProduct, PublicWebsite, StoreSettings } from "@/services/api";
 import "./theme.css";
-import { imageOf, money, priceOf, readable, themeStyle } from "@/components/storefront/templates/presentation";
+import { HeroArt } from "@/components/storefront/templates/HeroArt";
+import { storeMonogram } from "@/components/storefront/templates/brand";
+import {
+  imageOf,
+  money,
+  priceOf,
+  readable,
+  themeStyle,
+} from "@/components/storefront/templates/presentation";
 import { design, type HomeProps } from "@/components/storefront/templates/registry";
 import "@/components/storefront/templates/shared.css";
 
@@ -15,6 +25,8 @@ import type { Layout, Quick, Chrome } from "@/components/storefront/templates/ty
 import { DesignContext, useDesign } from "@/components/storefront/templates/types";
 import { Panel, SearchPanel, Directory } from "@/components/storefront/templates/Primitives";
 import "@/components/storefront/templates/experience.css";
+import "@/components/storefront/templates/atelier.css";
+import "@/components/storefront/templates/finish.css";
 export function LoadingDesign({ id, message }: { id: string; message: string }) {
   const Symbol = design(id).symbol;
   return (
@@ -37,26 +49,7 @@ type ThemeProps = {
   cart?: ReactNode;
   quickView?: (q: Quick) => ReactNode;
 };
-function Mark({ store, id }: { store: Identity; id: string }) {
-  const Icon = design(id).symbol;
-  const [failed, setFailed] = useState("");
-  return (
-    <span className="sf-mark" data-long={store.name.length > 24 || undefined}>
-      {store.logo && failed !== store.logo ? (
-        <img src={store.logo} alt="" onError={() => setFailed(store.logo)} />
-      ) : id !== "orbit" ? (
-        <Icon aria-hidden stroke="var(--brand)" strokeWidth={1.5} />
-      ) : (
-        <svg viewBox="0 0 40 40" fill="none" stroke="var(--brand)" strokeWidth="3.6" aria-hidden>
-          {[0, 60, 120].map((a) => (
-            <ellipse key={a} cx="20" cy="20" rx="17" ry="7" transform={"rotate(" + a + " 20 20)"} />
-          ))}
-        </svg>
-      )}
-      <span>{store.name}</span>
-    </span>
-  );
-}
+
 
 export function StoreFrame({
   store,
@@ -77,8 +70,12 @@ export function StoreFrame({
     ["Home", ""],
     ["Products", "/products"],
   ];
-  if (about?.enabled && (about.description || about.brandStory || about.mission)) links.push(["About", "/about"]);
-  if (contact?.enabled && (contact.email || contact.phone || contact.address || contact.mapLink))
+  if (about?.enabled && (about.description || about.brandStory || about.mission))
+    links.push(["About", "/about"]);
+  if (
+    contact?.enabled &&
+    (contact.email || contact.phone || contact.address || contact.mapLink || contact.workingHours)
+  )
     links.push(["Contact", "/contact"]);
   const style = themeStyle(website);
   const id = website.template.id;
@@ -105,7 +102,16 @@ export function StoreFrame({
   const layout = renderer?.id === id ? renderer.layout : undefined;
   const shop = { store, website, products };
   const preview = !account;
-  const mark = <Mark store={store} id={id} />;
+  const [brokenLogo, setBrokenLogo] = useState("");
+  const uploaded = store.logo && store.logo !== brokenLogo;
+  const logo = uploaded ? store.logo : storeMonogram(store.name, website.branding.primaryColor || website.template.primaryColor);
+  const mark = (
+    <span className="sf-mark" data-long={store.name.length > 24 || undefined}>
+      <img key={logo} src={logo} alt="" width={44} height={44} data-uploaded={uploaded || undefined}
+        onError={uploaded ? () => setBrokenLogo(store.logo) : undefined} />
+      <span>{store.name}</span>
+    </span>
+  );
   const directory = products.length ? (
     <Directory shop={shop} photos={["bloom", "terra", "nexus"].includes(id)} />
   ) : null;
@@ -190,7 +196,9 @@ export function StoreFrame({
       </SheetTrigger>
       <SheetContent
         side={["eclipse", "bloom"].includes(id) ? "bottom" : id === "velocity" ? "right" : "left"}
-        className={"sf-drawer" + (["prism", "velocity", "lumiere"].includes(id) ? " w-full sm:max-w-none" : "")}
+        className={
+          "sf-drawer" + (["prism", "velocity", "lumiere"].includes(id) ? " w-full sm:max-w-none" : "")
+        }
         data-template={id}
         style={style}
         aria-describedby={undefined}
@@ -226,22 +234,23 @@ export function StoreFrame({
           </div>
         )}
         {account && (
-          <StoreIdentity identity={website.identity} favicon={website.branding.favicon} name={store.name} />
+          <StoreIdentity identity={website.identity} favicon={website.branding.favicon || logo} name={store.name} />
         )}
+        {account && <StoreMetadata shop={shop} />}
         {notices}
         {account && website.features?.premiumTools && <Promotions slug={store.slug} />}
         {announcement?.enabled && announcement.text && (
           <div className="sf-notice" style={{ background: bg, color: readable(bg, announcement.textColor) }}>
-            {announcement.link ? (
-              <Link to={root + announcement.link}>{announcement.text} ↗</Link>
-            ) : (
-              announcement.text
-            )}
+            <Announcement
+              text={announcement.text}
+              href={announcement.link ? root + announcement.link : undefined}
+            />
           </div>
         )}
 
         <header className="sf-header">{Header && <Header {...chrome} menu={menu} />}</header>
         <main className="sf-width sf-main">{children}</main>
+        {Footer && <FurtherLinks shop={shop} />}
         {Footer && (
           <footer className="sf-width sf-footer">
             <Footer {...chrome} nav={nav(true)} />
@@ -262,16 +271,40 @@ export function StoreFrame({
     </div>
   );
 }
-export function ProductImage({ src, mobile, hero }: { src?: string; mobile?: string; hero?: boolean }) {
+export function ProductImage({
+  src,
+  mobile,
+  hero,
+  alt = "",
+}: {
+  alt?: string;
+  src?: string;
+  mobile?: string;
+  hero?: boolean;
+}) {
   const [failed, setFailed] = useState("");
+  const [brokenMobile, setBrokenMobile] = useState("");
   const { id } = useDesign();
   const image = src || mobile;
   const Fallback = id && id !== "orbit" ? design(id).symbol : undefined;
   return image && failed !== image ? (
-    <picture>
-      {mobile && <source media="(max-width: 640px)" srcSet={mobile} />}
-      <img src={image} alt="" loading={hero ? "eager" : "lazy"} onError={() => setFailed(image)} />
+    <picture key={image}>
+      {mobile && mobile !== brokenMobile && <source media="(max-width: 640px)" srcSet={mobile} />}
+      <img
+        src={image}
+        alt={alt}
+        decoding="async"
+        {...(hero ? { fetchpriority: "high" } : {})}
+        loading={hero ? "eager" : "lazy"}
+        onError={e => {
+          if (mobile && src && mobile !== src && brokenMobile !== mobile && e.currentTarget.currentSrc === new URL(mobile, location.href).href) {
+            setBrokenMobile(mobile);
+          } else setFailed(image);
+        }}
+      />
     </picture>
+  ) : hero ? (
+    <HeroArt id={id || "orbit"} />
   ) : (
     <div className="sf-art" aria-hidden>
       <svg viewBox="0 0 500 500" fill="none" stroke="currentColor" strokeWidth="2">
@@ -279,10 +312,65 @@ export function ProductImage({ src, mobile, hero }: { src?: string; mobile?: str
           <Fallback x="150" y="150" width="200" height="200" strokeWidth={0.65} />
         ) : (
           Array.from({ length: 3 }, (_, i) => (
-            <ellipse key={i} cx="250" cy="250" rx="188" ry="82" transform={"rotate(" + i * 60 + " 250 250)"} />
+            <ellipse
+              key={i}
+              cx="250"
+              cy="250"
+              rx="188"
+              ry="82"
+              transform={"rotate(" + i * 60 + " 250 250)"}
+            />
           ))
         )}
       </svg>
+    </div>
+  );
+}
+
+function CardPhoto({ product }: { product: ApiProduct }) {
+  const photos = Array.from(new Set([...product.images, ...product.variants.flatMap((v) => v.images)]));
+  const [current, select] = useState(0);
+  const [hover, setHover] = useState<number>();
+  const active = hover ?? current;
+  const touch = useRef<[number, number]>();
+  const sold = product.variants.length > 0 && !product.variants.some((v) => v.sizes.some((s) => s.stock > 0));
+  return (
+    <div
+      className="sf-image"
+      data-browsing={hover !== undefined || undefined}
+      onPointerMove={(e) => {
+        if (photos.length < 2 || e.pointerType !== "mouse") return;
+        const box = e.currentTarget.getBoundingClientRect();
+        const fraction = (e.clientX - box.left) / box.width;
+        const slot = Math.max(0, Math.min(photos.length - 1, Math.floor(fraction * photos.length)));
+        if (hover !== slot) setHover(slot);
+      }}
+      onPointerLeave={() => setHover(undefined)}
+      onTouchStart={(e) => {
+        if (photos.length < 2 || e.currentTarget.closest(".sf-slider")) return;
+        touch.current = [e.touches[0].clientX, e.touches[0].clientY];
+      }}
+      onTouchEnd={(e) => {
+        if (!touch.current) return;
+        const dx = e.changedTouches[0].clientX - touch.current[0],
+          dy = e.changedTouches[0].clientY - touch.current[1];
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.5)
+          select((i) => (i + (dx < 0 ? 1 : -1) + photos.length) % photos.length);
+        touch.current = undefined;
+      }}
+    >
+      <ProductImage src={photos[active] || imageOf(product)} />
+      {photos.length > 1 && (
+        <div className="sf-photo-meter" aria-hidden>
+          <i style={{width: 100 / photos.length + "%", transform: "translateX(" + active*100 + "%)"}}/>
+        </div>
+      )}
+      {sold && <b className="sf-unavailable">Sold out</b>}
+      {photos.length > 1 && (
+        <div className="sf-alt">
+          <ProductImage src={photos[(current + 1) % photos.length]} />
+        </div>
+      )}
     </div>
   );
 }
@@ -295,7 +383,6 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
     <div className="sf-grid">
       {products.map((product, index) => {
         const { from, amount } = priceOf(product);
-        const alt = product.images[1];
         return (
           <div key={product.id} className="sf-cell relative min-w-0">
             <Card
@@ -309,16 +396,7 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
                   {money(amount)}
                 </p>
               }
-              photo={
-                <div className="sf-image">
-                  <ProductImage src={imageOf(product)} />
-                  {alt && (
-                    <div className="sf-alt">
-                      <ProductImage src={alt} />
-                    </div>
-                  )}
-                </div>
-              }
+              photo={<CardPhoto product={product} />}
               rating={<RatingLabel id={product.id} />}
               wish={<HeartButton id={product.id} />}
               quick={(label, color) => (

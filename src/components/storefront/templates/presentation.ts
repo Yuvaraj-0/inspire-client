@@ -1,3 +1,4 @@
+import type { HomeProps } from "./registry";
 import type { CSSProperties } from "react";
 import type { ApiProduct, PublicWebsite } from "@/services/api";
 export const money = (value: number) => value.toLocaleString("en-IN", { style: "currency", currency: "INR" });
@@ -39,4 +40,12 @@ export const imageOf = (p: ApiProduct) => p.images[0] || p.variants.find((v) => 
 
 export function numberOf(i: number) {
   return String(i + 1).padStart(2, "0");
+}
+
+export function featuredShop(shop: HomeProps) {
+  const ids = shop.website.homepage?.featuredProductIds;
+  if (!ids?.length) return shop;
+  const items = new Map(shop.products.map(p => [p.id,p]));
+  const products = ids.flatMap(id => items.get(id) || []);
+  return products.length ? { ...shop, products } : shop;
 }

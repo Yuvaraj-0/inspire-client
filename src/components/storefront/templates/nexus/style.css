@@ -604,3 +604,17 @@
 .sf[data-template="nexus"] .nx-basket .sf-line-photo {
   width: clamp(72px, 13cqw, 155px);
 }
+
+.sf[data-template="nexus"] {--frame:23%;--ratio:1}
+.sf[data-template="nexus"] .sf-hero .sf-reel {inset:auto 16px 16px auto;border-radius:14px}
+.sf[data-template="nexus"] .sf-bento .sf-spotlight {box-shadow:0 24px 66px -45px var(--brand)}
+.sf[data-template="nexus"] .sf-film a {background:var(--shade);border-radius:18px;border:1px solid var(--line);padding:14px;transition:background .35s}
+.sf[data-template="nexus"] .sf-film a:hover {background:var(--soft)}
+.sf[data-template="nexus"] .sf-film a>div {border-radius:10px}
+.sf[data-template="nexus"] .sf-film a:nth-child(3n+1) {--frame:36%;--ratio:1.6}
+.sf[data-template="nexus"] .sf-film a>span {font-variant-numeric:tabular-nums}
+.sf[data-template="nexus"] .sf-contact-page>div {border-radius:24px}
+@container shop (max-width:620px) {
+  .sf[data-template="nexus"] .sf-bento.has-spot .sf-hero .sf-reel {right:6px;bottom:8px;gap:0}
+  .sf[data-template="nexus"] .sf-bento.has-spot .sf-hero .sf-reel span {display:none}
+}

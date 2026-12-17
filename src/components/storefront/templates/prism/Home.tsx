@@ -1,3 +1,5 @@
+import { HomeSections } from "../HomeSections";
+import { HeroStage } from "../Motion";
 import type { HomeProps } from "../registry";
 import type { Chrome, CardProps, ListingProps, DetailProps, GalleryProps, CartProps } from "../types";
 import { useState } from "react";
@@ -5,7 +7,7 @@ import { Link } from "react-router-dom";
 import { Shelf, Story, Categories } from "../Parts";
 import { Disclosure, ItemLink, Cover, Copy, Feature, Accordion, BackTop } from "../Primitives";
 import { ProductImage } from "@/pages/storefront/Theme";
-import { imageOf, numberOf } from "../presentation";
+import { featuredShop, imageOf, numberOf } from "../presentation";
 import "./style.css";
 function Lookbook({ shop }: { shop: HomeProps }) {
   const [page, set] = useState(0);
@@ -25,31 +27,36 @@ function Lookbook({ shop }: { shop: HomeProps }) {
   );
 }
 export default function Home(shop: HomeProps) {
+  const featured = featuredShop(shop);
   const inset = shop.products[0];
   return (
-    <>
+    <HomeSections shop={shop} slots={["hero", "featuredProducts", "categories", "featuredProducts", "about"]}>
       {shop.website.hero?.enabled && (
-        <section className="sf-hero">
-          <Cover shop={shop} />
-          <div className="pr-title">
-            <small className="sf-overline">The collection issue</small>
-            <Copy shop={shop} />
-            {inset && (
-              <Link className="pr-inset" to={"/s/" + shop.store.slug + "/products/" + inset.id}>
-                <span className="sf-inset">
-                  <ProductImage src={imageOf(inset)} />
-                </span>
-                View the piece ↗
-              </Link>
-            )}
-          </div>
-        </section>
+        <HeroStage className="sf-hero" shop={shop}>
+          {(active) => (
+            <>
+              <Cover shop={active} />
+              <div className="pr-title">
+                <small className="sf-overline">The collection issue</small>
+                <Copy shop={active} />
+                {inset && (
+                  <Link className="pr-inset" to={"/s/" + shop.store.slug + "/products/" + inset.id}>
+                    <span className="sf-inset">
+                      <ProductImage src={imageOf(inset)} />
+                    </span>
+                    View the piece ↗
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+        </HeroStage>
       )}
-      <Lookbook shop={shop} />
+      <Lookbook shop={featured} />
       <Categories shop={shop} />
-      <Shelf shop={shop} />
+      <Shelf shop={featured} />
       <Story shop={shop} />
-    </>
+    </HomeSections>
   );
 }
 export function Header(c: Chrome) {
