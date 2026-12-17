@@ -1,4 +1,5 @@
 import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from "react";
+import { storeUrl } from "@/lib/domain";
 import {
   ArrowUpRight,
   Check,
@@ -241,7 +242,7 @@ export function Preview(props: Props) {
         </button>
       </header>
       <Screen {...props} width={width} />
-      <a href={props.store.customDomain ? "https://" + props.store.customDomain : props.store.publicUrl || "/s/" + props.store.slug} target="_blank" rel="noreferrer">
+      <a href={storeUrl(props.store)} target="_blank" rel="noreferrer">
         Live store <ArrowUpRight size={16} />
       </a>
       {large && <Demo {...props} start={width} close={() => show(false)} apply={null} />}

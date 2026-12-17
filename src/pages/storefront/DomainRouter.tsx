@@ -26,15 +26,22 @@ function StoreRouter({ children, slug }: { children: ReactNode; slug: string }) 
   const root = "/s/" + slug;
   const [current, update] = useState(browserLocation);
   useEffect(() => {
-    const pop = () => update(browserLocation());
+    const pop = () => {
+      const clean = shopPath(location.pathname, root);
+      if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash);
+      update(browserLocation());
+    };
+    pop();
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
-  }, []);
+  }, [root]);
   const navigator = useMemo(() => {
     function createHref(to: To) {
       const path = typeof to === "string" ? parsePath(to) : to;
       const pathname = shopPath(path.pathname || "/", root);
-      return createPath({ ...path, pathname: "/" + pathname.replace(/^[/\\]+/, "") });
+      const search = pathname === "/signin" && path.search?.startsWith("?returnTo=" + root + "/")
+        ? "?returnTo=" + path.search.slice(("?returnTo=" + root).length) : path.search;
+      return createPath({ ...path, search, pathname: "/" + pathname.replace(/^[/\\]+/, "") });
     }
     const move = (method: "pushState" | "replaceState") => (to: To, state?: unknown) => {
       history[method]({ usr: state, key: crypto.randomUUID() }, "", createHref(to));
@@ -42,7 +49,8 @@ function StoreRouter({ children, slug }: { children: ReactNode; slug: string }) 
     };
     return { createHref, push: move("pushState"), replace: move("replaceState"), go: (n: number) => history.go(n) };
   }, [root]);
-  const pathname = current.pathname === "/" ? root : root + current.pathname;
+  const clean = shopPath(current.pathname, root);
+  const pathname = clean === "/" ? root : root + clean;
   return <Router location={{...current, pathname}} navigator={navigator}>{children}</Router>;
 }
 function Resolve({ children }: { children: ReactNode }) {
@@ -67,8 +75,8 @@ export function PlatformSignIn() {
   const { data } = useMapping();
   const { search, pathname } = useLocation();
   const requested = new URLSearchParams(search).get("returnTo");
-  const checkout = requested === root + "/checkout" && basket.lines.length > 0;
-  const account = requested === root + "/account/wishlist" ? requested :
+  const checkout = (requested === "/checkout" || requested === root + "/checkout") && basket.lines.length > 0;
+  const account = requested === "/account/wishlist" || requested === root + "/account/wishlist" ? root + "/account/wishlist" :
     pathname.startsWith(root + "/account") ? pathname : root + "/account";
   useEffect(() => {
     if (!data) return;

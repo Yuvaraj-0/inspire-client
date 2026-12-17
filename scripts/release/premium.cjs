@@ -41,6 +41,13 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill(password);
   await btn('Sign In').click();
+  await link('View plans').waitFor();
+  await open('/dashboard/settings');
+  await page.getByLabel('Store slug').waitFor();
+  assert.equal(await link('Connect custom domain').count(), 0);
+  await open('/dashboard/settings/domain');
+  await page.getByText('Unlock Custom domain with Premium').waitFor();
+  assert.equal(await btn('Connect domain').count(), 0);
   await link('View plans').click();
   await btn('Try Premium for free').click();
   await page.getByText('1 of 500 products').waitFor();
@@ -90,8 +97,12 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await btn('Generate draft').click();
   await btn('Regenerate').waitFor();
   await capture('studio');
-  await open('/dashboard/settings/domain');
-  await fill('Domain', 'flora.test');
+  await open('/dashboard/settings');
+  await link('Connect custom domain').click();
+  await fill('Domain', 'https://flora.test/products');
+  assert.ok(await btn('Connect domain').isDisabled());
+  await fill('Domain', 'https://Flora.test/');
+  await page.getByText(/customers will see https:\/\/flora.test\/products/).waitFor();
   await btn('Connect domain').click();
   await btn('Simulate verification').click();
   await link('Open mapped store').click();
@@ -109,6 +120,18 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await storefront.goto(mapped);
   await storefront.getByText('Sunshine collection').first().waitFor();
   assert.equal(storefront.url(), mapped + '/');
+  // Simulations are private. Emulate a verified public response for a legacy link.
+  const website = api + '/api/public/flora/website';
+  await storefront.route(website, async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, json: {...await response.json(), customDomain:'flora.test'}});
+  });
+  await storefront.goto(web + '/s/flora/products?category=bags&token=discard');
+  await storefront.waitForURL(mapped + '/products?category=bags');
+  await storefront.unroute(website);
+  await storefront.goto(mapped + '/s/flora/products?category=bags');
+  await storefront.waitForURL(mapped + '/products?category=bags');
+  assert.equal(await storefront.locator('a[href*="/s/flora"]').count(), 0);
   await storefront.goto(mapped + '/products');
   const detail = '/products/' + item.id;
   await storefront.locator('a[href="' + detail + '"]').first().click();

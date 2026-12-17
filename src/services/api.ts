@@ -221,6 +221,7 @@ export const updateOrderStatus = (id: string, status: ApiOrder['status']) =>
 
 
 export interface StoreSettings {
+  canConnectDomain?: boolean;
   customDomain?: string;
   publicUrl?: string;
   name: string;
@@ -267,7 +268,7 @@ export interface SellerWebsite {
   catalog: StoreTemplate[]; retainedTemplate?: string; publishedTemplate: string;
   templates: StoreTemplate[]; fonts: string[]; draft: WebsiteDraft;
 }
-export type PublicWebsite = { identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
+export type PublicWebsite = { customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
   { [K in "hero" | "announcement" | "about" | "contact"]: WebsiteDraft[K] | null };
 export interface StoreLine { productId: string; color: string; size: string; quantity: number }
 export interface Delivery {

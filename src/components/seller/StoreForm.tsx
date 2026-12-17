@@ -89,9 +89,9 @@ export default function StoreForm({ store, onSaved, onCancel }: Props) {
           <Input required autoCapitalize="none" spellCheck={false} aria-describedby="slug-help" value={fields.slug} onChange={e => change("slug", e.target.value)} />
         </label>
         <div id="slug-help" className="text-xs text-slate-600 break-all">
-          <p>/s/{slug || "your-store"}</p>
+          {!store?.customDomain && <p>/s/{slug || "your-store"}</p>}
           <p role="status" className={check.available ? "text-emerald-700" : ""}>{slug && (slug === check.slug ? check.message : "Checking availability…")}</p>
-          {store && slug !== store.slug && <p>Saving a new slug will change your shared store URL.</p>}
+          {store && slug !== store.slug && <p>{store.customDomain ? "Changing the slug affects old shared links. Your custom domain stays the same." : "Saving a new slug will change your shared store URL."}</p>}
         </div>
         <label className="block space-y-1"><span>WhatsApp number (optional)</span>
           <Input type="tel" value={fields.whatsapp} onChange={e => change("whatsapp", e.target.value)} />

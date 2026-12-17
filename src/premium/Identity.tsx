@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { photo } from "./photo";
 import { request, type StoreSettings } from "@/services/api";
 import { useAction, useData } from "./api";
+import { domainInput, storeUrl } from "@/lib/domain";
 export function MappedDomain() {
   const { host = location.hostname } = useParams();
   const q = useQuery({
@@ -52,6 +53,8 @@ export function Domain() {
   const { busy, send } = useAction();
   const m = q.data?.mapping;
   const connected = m?.status === "Connected";
+  const [hostInput, setHostInput] = useState("");
+  const hostname = domainInput(hostInput);
   const refresh = () => cache.invalidateQueries({ predicate: q => q.queryKey[0] === "seller" && q.queryKey[2] === "store" });
   if (q.error) return <button onClick={() => void q.refetch()}>Retry loading your domain</button>;
   if (!q.data) return <p>Loading domain…</p>;
@@ -60,10 +63,12 @@ export function Domain() {
       <div className="px-row"><h3>{m?.host || "Bring your own domain"}</h3>
         {m && <span className="px-badge">{m.status}</span>}</div>
       <p>Customers can browse products and check out as guests at your own address. Sign-in and account pages use the secure platform site.</p>
-      <a href={store.publicUrl || "/s/" + store.slug} target="_blank" rel="noreferrer">Default store · /s/{store.slug}</a>
+      {connected && !m?.simulation
+        ? <p role="status">Your store is live at <a href={"https://" + m.host} target="_blank" rel="noreferrer">https://{m.host}</a></p>
+        : <p>Current store link · <a href={storeUrl(store)} target="_blank" rel="noreferrer">{storeUrl(store)}</a></p>}
       {m ? <>
         {m.simulation ? <p>Simulated DNS and SSL for local testing only.</p> : <>
-          <b>1. Prove ownership</b>
+          <b>1. {m.verified ? "Keep your ownership record" : "Prove ownership"}</b>
           <p>At your DNS provider, add this TXT record and keep it in place. Use the full name below or omit your domain if your provider adds it automatically.</p>
           <DnsRecord type="TXT" host={"_inspire." + m.host} value={m.challenge}/>
           <b>2. Route traffic and enable HTTPS</b>
@@ -82,8 +87,7 @@ export function Domain() {
             await send("/domain/check", {}, "POST", m.simulation ? "Verified" : "Domain status updated");
             await Promise.all([q.refetch(), refresh()]);
           }}>{busy ? "Checking…" : m.simulation ? "Simulate verification" : "Check verification"}</button>
-          {connected && (m.simulation ? <Link to={"/domain/" + m.host}>Open mapped store</Link> :
-            <a href={"https://" + m.host} target="_blank" rel="noreferrer">Open mapped store ↗</a>)}
+          {connected && m.simulation && <Link to={"/domain/" + m.host}>Open mapped store</Link>}
           <button disabled={busy} onClick={async () => {
             if (confirm("Disconnect this address? Your default store link will still work.")) {
               await send("/domain", {}, "DELETE", "Disconnected"); await refresh();
@@ -93,14 +97,17 @@ export function Domain() {
       </> : (
         <form className="px-box" onSubmit={e => {
           e.preventDefault();
-          const host = String(new FormData(e.currentTarget).get("host")).trim().toLowerCase();
-          void send("/domain", {host}, "POST", "Domain added. Verify ownership next.");
+            if (hostname) void send("/domain", {host: hostname}, "POST", "Domain added. Verify ownership next.");
         }}>
-          <label>Domain<input name="host" required maxLength={253} autoCapitalize="none" autoCorrect="off"
-            placeholder={q.data.demo || "shop.yourdomain.com"}/></label>
-          <p>Enter a domain you own without https:// or a page path. One address per store.</p>
+          <p>Buy a domain from your preferred provider, then paste its address here. You can connect one address per store.</p>
+          <label>Domain<input name="host" required maxLength={262} autoCapitalize="none" autoCorrect="off"
+            inputMode="url" spellCheck={false} value={hostInput} onChange={e => setHostInput(e.target.value)}
+            aria-describedby="domain-hint" placeholder={q.data.demo || "shop.yourdomain.com"}/></label>
+          <p id="domain-hint" className="break-all">{hostname
+            ? "After DNS verification, customers will see https://" + hostname + "/products"
+            : "Use a domain like shop.yourdomain.com or paste its homepage URL without a page path."}</p>
           {q.data.demo && <p>Use {q.data.demo} for local DNS and SSL simulation.</p>}
-          <button className="primary" disabled={busy}>Connect domain</button>
+          <button className="primary" disabled={busy || !hostname}>Connect domain</button>
         </form>
       )}
     </section>

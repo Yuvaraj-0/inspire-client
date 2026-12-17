@@ -31,7 +31,7 @@ export default function SellerBilling() {
     return () => { mounted.current = false; popup.current?.close(); };
   }, []);
   const refresh = useCallback(async () => {
-    await Promise.all(["billing", "overview"].map(section =>
+    await Promise.all(["billing", "overview", "store"].map(section =>
       cache.invalidateQueries({ queryKey: ["seller", user?.id, section] })));
   }, [cache,user?.id]);
   const state = billing.data;

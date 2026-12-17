@@ -1,6 +1,8 @@
 import { Notices } from "@/platform/Notices";
 import { Extras, WishLink } from "@/premium/Wishlist";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { customHost, customStoreUrl } from "@/lib/domain";
+import { useAuth } from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { ProductOptions } from "./ProductPage";
@@ -74,6 +76,19 @@ function ShopShell({ store, products, website }: Pick<Shop, "store" | "products"
   const storageKey = "public-store-cart:" + store.id;
   const [basket, setBasket] = useState(() => readBasket(storageKey));
   const root = "/s/" + store.slug;
+  const { pathname, search } = useLocation();
+  const { user } = useAuth();
+  // Decide once per store entry. Do not move an existing cart across origins or
+  // interrupt an in-progress order when its basket is cleared.
+  const [destination] = useState(() => {
+    if (customHost || basket.lines.length || !website.features?.premiumTools) return null;
+    if (user && /\/(?:cart|checkout)\/?$/.test(pathname)) return null;
+    return customStoreUrl(website.customDomain, store.slug, pathname, search);
+  });
+  useEffect(() => {
+    if (destination) window.location.replace(destination);
+  }, [destination]);
+  if (destination) return <main role="status" className="p-8">Opening {store.name}…</main>;
   function commit(lines: CartLine[]) {
     const next = fresh(lines);
     localStorage.setItem(storageKey, JSON.stringify(next));
@@ -127,7 +142,7 @@ export default function Storefront() {
   const query = useQuery({
     queryKey: ["public-store", slug],
     queryFn: ({ signal }) => getStorefront(slug, signal),
-    retry: false,
+    retry: false, gcTime: 0,
   });
   if (query.isError)
     return (

@@ -12,6 +12,7 @@ import { Notices } from "@/platform/Notices";
 import SellerSupport from "@/components/seller/SellerSupport";
 import { amount, useOverview, useSellerData } from "@/components/seller/sellerData";
 import { authPage } from "@/lib/authDestination";
+import { storeUrl } from "@/lib/domain";
 import { ApiError, getMyStore, type StoreSettings } from "@/services/api";
 import "@/components/seller/dashboard.css";
 
@@ -23,6 +24,14 @@ async function loadStore(signal: AbortSignal) {
   }
 }
 type SettingsContext = { store: StoreSettings; saved: (s: StoreSettings) => void };
+
+function CustomDomainLink() {
+  const { store } = useOutletContext<SettingsContext>();
+  if (!store.canConnectDomain) return null;
+  return <Link to="/dashboard/settings/domain" className="sd-panel sd-pad sd-link">
+    <Globe2 size={17}/> {store.customDomain ? "Manage custom domain" : "Connect custom domain"} <ArrowRight size={16}/>
+  </Link>;
+}
 
 export function SellerSettings() {
   const { store, saved } = useOutletContext<SettingsContext>();
@@ -43,7 +52,7 @@ export function SellerSettings() {
         {notice && <p className="sd-success" role="status"><Check size={16}/>{notice}</p>}
       </div>
       <aside className="sd-stack">
-        <Link to="/dashboard/settings/domain" className="sd-panel sd-pad sd-link">Custom domain · Premium</Link>
+        <CustomDomainLink/>
         <Link to="/dashboard/website" className="sd-promo">
           <Paintbrush size={24}/><h3>Storefront style</h3>
           <p>Customize your template, colors, fonts and homepage banner.</p>
@@ -51,9 +60,8 @@ export function SellerSettings() {
         </Link>
         <div className="sd-panel sd-pad">
           <h3 className="sd-subtitle"><Globe2 size={19}/>Public store</h3>
-          {store.customDomain && <a className="sd-link" href={"https://" + store.customDomain} target="_blank" rel="noreferrer">{store.customDomain} ↗</a>}
-          <a className="sd-link" href={store.publicUrl || "/s/"+store.slug} target="_blank" rel="noreferrer">/s/{store.slug} <ArrowUpRight size={15}/></a>
-          <p className="sd-hint mt-3">Changing the slug changes the default store link. Your custom domain stays the same.</p>
+          <a className="sd-link" href={storeUrl(store)} target="_blank" rel="noreferrer">{store.customDomain || "/s/" + store.slug} <ArrowUpRight size={15}/></a>
+          <p className="sd-hint mt-3">{store.customDomain ? "Changing the store slug keeps this domain." : "Changing the slug changes your store link."}</p>
         </div>
       </aside>
     </div>
@@ -94,11 +102,13 @@ export function Overview() {
           <StatusBadge status={o.status}/><b>{amount(o.totalAmount)}</b><ChevronRight size={16}/>
         </Link>)}
       </div>
-      <Link to="/dashboard/settings/domain" className="sd-panel sd-pad sd-link">Custom domain · Premium</Link>
+      <aside className="sd-stack">
+        <CustomDomainLink/>
         <Link to="/dashboard/website" className="sd-promo">
         <Paintbrush size={26}/><h3>Make it yours</h3>
         <p>Choose a template, update your banner and preview your storefront.</p><span>Customize website <ArrowRight size={16}/></span>
       </Link>
+      </aside>
     </div>
   </section>;
 }
@@ -116,7 +126,7 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
   const [brokenLogo, setBrokenLogo] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const store = q.data;
-  const url = store?.customDomain ? "https://" + store.customDomain : store ? store.publicUrl || new URL("/s/" + store.slug, window.location.origin).href : "";
+  const url = store ? storeUrl(store) : "";
   const page = pathname.split("/")[2] || "overview";
   useEffect(() => { window.scrollTo(0,0); }, [pathname]);
   useEffect(() => {

@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { Mail, MessageCircle, Plus, RefreshCw, Users } from "lucide-react";
 import type { StoreSettings } from "@/services/api";
 import { useAction, useData } from "./api";
+import { storeUrl } from "@/lib/domain";
 
 type Channel = "email" | "whatsapp";
 type Audience = { mode: "live" | "off" | "preview"; count: number };
@@ -107,7 +108,7 @@ export function Broadcasts({ channel }: { channel: Channel }) {
           <div className="px-message-preview">
             <strong>{store.name}{email && " · " + (current.subject || "Your subject")}</strong>
             <div>{current.message || "Your offer will appear here."}</div>
-            <span>{(store.customDomain ? "https://" + store.customDomain : store.publicUrl || location.origin + root) + "/products"}</span>
+            <span>{storeUrl(store) + "/products"}</span>
             <small>{email ? "Unsubscribe from promotional email" : "Reply STOP to stop all offers from this sender."}</small>
           </div>
           {review && <>
