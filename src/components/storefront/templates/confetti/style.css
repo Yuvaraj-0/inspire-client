@@ -1,0 +1,135 @@
+.sf[data-template="confetti"] .sf-head {
+  min-height: 96px;
+}
+.sf[data-template="confetti"] .sf-head .sf-mark {
+  font-weight: 800;
+  font-size: clamp(24px, 3.2cqw, 52px);
+  letter-spacing: -0.085em;
+}
+.sf[data-template="confetti"] .sf-hero {
+  display: flex;
+  min-height: 0;
+  background: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  padding: 28px 2cqw;
+}
+.sf[data-template="confetti"] .sf-hero .sf-cover:not([hidden]) {
+  flex: 0 0 clamp(80px, 15cqw, 220px);
+  aspect-ratio: 1.2;
+  border-radius: 50% 45% 48% 42%;
+  transform: rotate(5deg);
+}
+.sf[data-template="confetti"] .sf-hero .sf-copy {
+  padding: 0;
+  text-align: center !important;
+}
+.sf[data-template="confetti"] .sf-copy h1 {
+  font-size: clamp(30px, 3.3cqw, 50px);
+  font-weight: 600;
+}
+.sf[data-template="confetti"] .sf-hero .sf-button {
+  background: none;
+  color: inherit;
+  padding: 4px;
+  margin-top: 8px;
+  border-bottom: 2px solid;
+  border-radius: 0;
+}
+.sf[data-template="confetti"] .sf-hero:has(.sf-reel) {
+  padding-top: 58px;
+}
+.sf[data-template="confetti"] .sf-shelf {
+  padding-top: 0;
+}
+.sf[data-template="confetti"] .sf-shelf .sf-row {
+  padding-block: 12px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sf[data-template="confetti"] .sf-shelf .sf-row h2 {
+  font-size: 18px;
+}
+.sf[data-template="confetti"] .sf-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px 2cqw;
+}
+.sf[data-template="confetti"] .sf-cell {
+  text-align: center;
+}
+.sf[data-template="confetti"] .sf-grid .sf-item .sf-image {
+  aspect-ratio: 1;
+  background: none;
+}
+.sf[data-template="confetti"] .sf-item .sf-image img {
+  object-fit: contain;
+}
+.sf[data-template="confetti"] .sf-item h3 {
+  margin: 16px 0 4px;
+}
+.sf[data-template="confetti"] .sf-cell .sf-quick:not(.studio-swatches *) {
+  width: auto;
+  margin: 10px auto 0;
+  background: var(--tint);
+  color: var(--on-tint);
+  border: none;
+  transform: rotate(-2deg);
+}
+.sf[data-template="confetti"] .confetti-shop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 24px;
+}
+.sf[data-template="confetti"] .confetti-tray {
+  border-block: 2px solid;
+  padding-block: 22px;
+}
+.sf[data-template="confetti"] .confetti-ticket {
+  max-width: 700px;
+  margin: auto;
+  padding: 4cqw;
+  background: var(--shade);
+}
+.sf[data-template="confetti"] .confetti-ticket hr {
+  border-top: 2px dashed currentColor;
+  margin: 20px 0;
+}
+.sf[data-template="confetti"] .confetti-ticket .sf-summary {
+  font-family: monospace;
+}
+.sf-drawer[data-template="confetti"] .sf-mobile-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sf-drawer[data-template="confetti"] .sf-mobile-links a {
+  border-radius: 40px;
+  background: var(--tint);
+  color: var(--on-tint);
+  padding: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf[data-template="confetti"] .sf-cell:nth-child(even) .sf-item:hover img {
+    transform: rotate(4deg) scale(0.94);
+  }
+}
+@container shop (max-width:680px) {
+  .sf[data-template="confetti"] .sf-hero {
+    padding-inline: 0;
+    gap: 8px;
+  }
+  .sf[data-template="confetti"] .sf-hero .sf-cover:not([hidden]) {
+    flex-basis: 22%;
+    aspect-ratio: 0.78;
+  }
+  .sf[data-template="confetti"] .sf-copy h1 {
+    font-size: 26px;
+  }
+  .sf[data-template="confetti"] .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+}

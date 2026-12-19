@@ -68,7 +68,7 @@ export function ProductOptions({
     price = <p className="sf-amount">{money(line.price)}</p>;
   const options = variant && (
     <>
-      {["velocity", "bloom"].includes(website.template.id) ? (
+      {["velocity", "bloom", "vista"].includes(website.template.id) ? (
         <fieldset>
           <legend>Color</legend>
           <div className="sf-choices">

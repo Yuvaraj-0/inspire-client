@@ -538,3 +538,5 @@
 .sf .sf-buy .sf-add:disabled {
   opacity: 0.65;
 }
+.sf .sf-promises {display:flex;flex-wrap:wrap;gap:1rem;align-items:center;text-align:center;padding:1.5rem;background:var(--tint);color:var(--on-tint)}
+.sf .sf-promises li {flex:1 1 12rem;min-width:0}

@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Menu, X, ShoppingBag, User, LogOut, Shield } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import logoImg from "@/assets/logo.ico";
 
 const navLinks = [
   { label: "Home", href: "/#home" },
@@ -31,8 +30,8 @@ const Navbar = () => {
           to="/"
           className="flex items-center gap-2 font-heading text-2xl md:text-3xl font-semibold text-foreground tracking-tight"
         >
-          <img src={logoImg} alt="Logo" className="w-8 h-8 rounded-sm object-contain" />
-          Inspire 
+          <img src="/techvstore.svg" width="32" height="32" alt="" />
+          TechVStore
         </Link>
 
         <nav className="hidden lg:flex items-center gap-8">

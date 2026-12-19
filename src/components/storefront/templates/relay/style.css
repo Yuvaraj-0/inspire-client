@@ -1,0 +1,172 @@
+.sf[data-template="relay"] {
+  --shape: 20px;
+}
+.sf[data-template="relay"] .sf-width {
+  width: min(96%, 1600px);
+}
+.sf[data-template="relay"] .sf-header {
+  padding-block: 10px;
+  border: none;
+}
+.sf[data-template="relay"] .sf-head {
+  background: var(--tint);
+  color: var(--on-tint);
+  border-radius: 48px;
+  min-height: 58px;
+  padding: 0 20px;
+}
+.sf[data-template="relay"] .sf-head .sf-cart {
+  background: var(--ink);
+  color: var(--paper);
+}
+.sf[data-template="relay"] .sf-hero {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  align-content: center;
+  gap: 20px;
+  padding: 64px 3cqw 44px;
+  min-height: clamp(370px, 35cqw, 560px);
+  background-color: var(--shade);
+  background-image:
+    linear-gradient(var(--paper) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.sf[data-template="relay"] .sf-hero .sf-cover {
+  width: clamp(84px, 9cqw, 142px);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  box-shadow: 0 12px 26px -12px var(--line);
+  border: 5px solid var(--paper);
+  transform: rotate(-6deg);
+}
+.sf[data-template="relay"] .sf-copy {
+  padding: 0;
+  text-align: center !important;
+  max-width: 94%;
+}
+.sf[data-template="relay"] .sf-copy h1 {
+  font-size: clamp(36px, 6.7cqw, 108px);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+}
+.sf[data-template="relay"] .sf-button {
+  border-radius: 10px;
+}
+.sf[data-template="relay"] .sf-shelf {
+  background: var(--shade);
+  border-radius: 24px;
+  margin-top: 12px;
+  padding: 2.8cqw;
+}
+.sf[data-template="relay"] .sf-cell {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 18px;
+}
+.sf[data-template="relay"] .sf-grid .sf-image {
+  aspect-ratio: 1.12;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.sf[data-template="relay"] .sf-item small {
+  font:
+    12px ui-monospace,
+    monospace;
+  text-transform: uppercase;
+}
+.sf[data-template="relay"] .sf-categories a {
+  border-radius: 15px;
+  padding: 12px;
+}
+.sf[data-template="relay"] .sf-catalog .sf-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  background: var(--shade);
+  padding: 12px;
+  border-radius: 22px;
+}
+.sf[data-template="relay"] .relay-controls {
+  position: sticky;
+  top: 76px;
+  z-index: 3;
+  background: var(--paper);
+  padding: 10px 0;
+}
+.sf[data-template="relay"] .relay-wide {
+  display: flex;
+  gap: 12px;
+}
+.sf[data-template="relay"] .relay-box {
+  padding: 22px;
+  background: var(--shade);
+  border-radius: 24px;
+}
+.sf[data-template="relay"] .relay-display {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+}
+.sf[data-template="relay"] .relay-display .sf-thumbs {
+  display: flex;
+  flex-direction: column;
+}
+.sf[data-template="relay"] .relay-display .sf-photo {
+  grid-column: 2;
+  grid-row: 1;
+}
+.sf[data-template="relay"] .sf-summary {
+  background: var(--tint);
+  color: var(--on-tint);
+  padding: 20px;
+}
+.sf-drawer[data-template="relay"] .sf-mobile-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sf-drawer[data-template="relay"] .sf-mobile-links a {
+  background: var(--tint);
+  color: var(--on-tint);
+  padding: 12px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+@container shop (max-width:1040px) {
+  .sf[data-template="relay"] .sf-head details {
+    display: none;
+  }
+}
+@container shop (max-width:760px) {
+  .sf[data-template="relay"] .sf-head {
+    padding: 0 12px;
+  }
+  .sf[data-template="relay"] .relay-wide {
+    display: none;
+  }
+  .sf[data-template="relay"] .sf-filter-trigger {
+    display: block;
+  }
+  .sf[data-template="relay"] .relay-controls {
+    position: static;
+  }
+  .sf[data-template="relay"] .sf-catalog .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 4px;
+    gap: 6px;
+  }
+  .sf[data-template="relay"] .sf-cell {
+    padding: 8px;
+  }
+  .sf[data-template="relay"] .sf-hero {
+    gap: 12px;
+    min-height: 0;
+    padding-block: 62px 26px;
+  }
+  .sf[data-template="relay"] .sf-copy h1 {
+    font-size: clamp(31px, 9cqw, 48px);
+  }
+  .sf[data-template="relay"] .relay-display {
+    grid-template-columns: 54px minmax(0, 1fr);
+  }
+}

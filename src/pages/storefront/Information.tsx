@@ -52,7 +52,7 @@ export function StoreDetails() {
             <h1>{about.heading || "About us"}</h1>
             {about.description && <p>{about.description}</p>}
           </div>
-          {about.image && <img src={about.image} alt="" />}
+          {about.image && <img src={about.image} alt={about.alt || ""} />}
           {about.brandStory && (
             <div>
               <h2>Our story</h2>
@@ -156,6 +156,7 @@ export function StoreMetadata({ shop }: { shop: HomeProps }) {
       product?.description ||
       seo?.description ||
       website.about?.description ||
+      (website.identity?.hideBranding && website.identity.footer) ||
       store.name
     ).slice(0, 320);
     const image =
@@ -165,11 +166,15 @@ export function StoreMetadata({ shop }: { shop: HomeProps }) {
       store.logo ||
       "";
     metadata("name", "description", summary);
+    metadata("name", "author", store.name);
+    metadata("property", "og:site_name", store.name);
     metadata("property", "og:title", title);
     metadata("property", "og:description", summary);
     metadata("property", "og:image", image);
     metadata("property", "og:url", url);
     metadata("property", "og:type", product ? "product" : "website");
+    metadata("name", "twitter:title", title);
+    metadata("name", "twitter:description", summary);
     metadata("name", "twitter:image", image);
     const canonical = document.createElement("link");
     canonical.rel = "canonical";

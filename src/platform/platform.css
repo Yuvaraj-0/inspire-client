@@ -121,14 +121,15 @@
   flex: none;
 }
 .pa .brand {
-  padding-left: 10px;
+  gap: 6px;
 }
 .pa .brand svg,
 .pa .cards svg {
   color: var(--purple);
 }
 .pa .brand strong {
-  font-size: 21px;
+  font-size: 17px;
+  letter-spacing: -.04em;
 }
 .pa .brand small,
 .pa .pill {

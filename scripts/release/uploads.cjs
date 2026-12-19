@@ -102,7 +102,7 @@ module.exports = async function uploads({ api, web, newContext, call, restartApi
     assert.equal((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).width,36);
   }
   console.log('PASS banners, promotion, category, story and sharing photos, including partial failure and retry');
-  assert.equal(templates.length,10);
+  assert.equal(templates.length,17);
   const guest = await (await newContext({viewport,reducedMotion:'reduce'})).newPage();
   guest.setDefaultTimeout(9000);
   let rev = revision;
@@ -117,7 +117,7 @@ module.exports = async function uploads({ api, web, newContext, call, restartApi
         img => img.currentSrc === src && img.naturalWidth === 36),width===1280 ? urls[0] : urls[1]);
     }
   }
-  console.log('PASS all ten templates load the published desktop and mobile banners');
+  console.log('PASS all seventeen templates load the published desktop and mobile banners');
 
   // The legacy editor has its own multipart builder. Only the dedicated fixture store is marked legacy.
   assert.match(mongoose.connection.name,/^release_browser_[0-9a-f]{32}$/);

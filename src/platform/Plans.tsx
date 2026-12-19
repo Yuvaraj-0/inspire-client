@@ -1,6 +1,7 @@
 import { useContext, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, Layers3, Pencil, Plus, X } from "lucide-react";
+import { registry } from "@/components/storefront/templates/registry";
 import { planChanged } from "@/lib/planRefresh";
 import { Session, platform, usePlatform, money, title } from "./data";
 
@@ -10,6 +11,7 @@ type Offer = {
 };
 export type Catalog = { items: Offer[]; revision: number; mode: string; ready: boolean };
 type Draft = { item: Offer; create: boolean; revision: number };
+const basicDesigns = Object.values(registry).filter(design => design.tier !== "Premium").length;
 const builtIn = ["free", "basic", "premium"];
 const blank: Offer = { name: "", id: "", tier: "basic", price: 299, productLimit: 100, listed: true, providerId: "" };
 function code(name: string) {
@@ -74,7 +76,7 @@ export default function Plans() {
         <label>Product limit<input name="productLimit" type="number" min={1} max={100000} required defaultValue={item.productLimit}/></label>
         <label>Included benefits<select name="tier" defaultValue={item.tier} disabled={!draft.create}>
           {free && <option value="free">Free</option>}
-          <option value="basic">Basic · 3 templates</option><option value="premium">Premium · All tools and own domain</option>
+          <option value="basic">Basic · {basicDesigns} templates</option><option value="premium">Premium · All {Object.keys(registry).length} templates and own domain</option>
         </select></label>
         {!free && <label>Razorpay plan ID (optional)<input name="providerId" defaultValue={item.providerId}
           placeholder={item.effectiveId || "plan_…"} maxLength={85}/></label>}

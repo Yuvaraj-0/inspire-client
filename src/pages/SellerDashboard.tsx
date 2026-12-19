@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import StoreForm from "@/components/seller/StoreForm";
-import { EmptyState, PageTitle, PlanMark, StatusBadge, UsageBar } from "@/components/seller/DashboardUI";
+import { EmptyState, PageTitle, StatusBadge, UsageBar } from "@/components/seller/DashboardUI";
 import { Notices } from "@/platform/Notices";
 import SellerSupport from "@/components/seller/SellerSupport";
 import { amount, useOverview, useSellerData } from "@/components/seller/sellerData";
@@ -143,7 +143,7 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
       <div className="sd-identity">
         {store?.logo && store.logo !== brokenLogo ?
           <img className="h-10 w-10 shrink-0 rounded-lg object-contain" src={store.logo} alt="" onError={()=>setBrokenLogo(store.logo)}/> :
-          <PlanMark basic/>}
+          <img src="/techvstore.svg" className="h-10 w-10 shrink-0" alt="TechVStore"/>}
         <div><h1 title={store?.name}>{store?.name || "Your store"}</h1><span>Seller dashboard</span></div>
       </div>
       {store && <nav className="px-nav" aria-label="Seller navigation">

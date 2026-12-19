@@ -66,17 +66,18 @@ export function StoreFrame({
   const root = "/s/" + store.slug;
   const { announcement, about, contact } = website;
   const bg = announcement?.backgroundColor || website.branding.primaryColor || website.template.primaryColor;
+  const copy = website.labels;
   const links = [
-    ["Home", ""],
-    ["Products", "/products"],
+    [copy?.home || "Home", ""],
+    [copy?.products || "Products", "/products"],
   ];
   if (about?.enabled && (about.description || about.brandStory || about.mission))
-    links.push(["About", "/about"]);
+    links.push([copy?.about || "About", "/about"]);
   if (
     contact?.enabled &&
     (contact.email || contact.phone || contact.address || contact.mapLink || contact.workingHours)
   )
-    links.push(["Contact", "/contact"]);
+    links.push([copy?.contact || "Contact", "/contact"]);
   const style = themeStyle(website);
   const id = website.template.id;
 
@@ -113,7 +114,7 @@ export function StoreFrame({
     </span>
   );
   const directory = products.length ? (
-    <Directory shop={shop} photos={["bloom", "terra", "nexus"].includes(id)} />
+    <Directory shop={shop} photos={["bloom", "terra", "nexus", "pawprint", "haven"].includes(id)} />
   ) : null;
   const nav = (footer = false) => (
     <nav aria-label={footer ? "Footer navigation" : "Store navigation"}>
@@ -125,7 +126,7 @@ export function StoreFrame({
     </nav>
   );
   const { Header, Mobile, Footer } = layout || {};
-  const overlaySearch = ["eclipse", "velocity", "lumiere", "nexus"].includes(id);
+  const overlaySearch = ["eclipse", "velocity", "lumiere", "nexus", "vista", "relay"].includes(id);
   const drawer = cart && !["orbit", "maison", "terra"].includes(id);
   const tools = (
     <div className="sf-actions">
@@ -176,6 +177,7 @@ export function StoreFrame({
     directory,
     legal: (
       <div className="sf-legal">
+        {copy?.footer && <span>{copy.footer}</span>}
         {website.identity?.footer && <span>{website.identity.footer}</span>}
         <span>
           © {new Date().getFullYear()} {store.name}
@@ -184,7 +186,7 @@ export function StoreFrame({
     ),
     contact: links.some(([, path]) => path === "/contact") ? (
       <Link to={root + "/contact"}>
-        Get in touch <ArrowUpRight size={16} />
+        {copy?.contactHeading || "Get in touch"} <ArrowUpRight size={16} />
       </Link>
     ) : null,
   };
@@ -195,9 +197,9 @@ export function StoreFrame({
         <Menu size={22} />
       </SheetTrigger>
       <SheetContent
-        side={["eclipse", "bloom"].includes(id) ? "bottom" : id === "velocity" ? "right" : "left"}
+        side={["eclipse", "bloom", "confetti"].includes(id) ? "bottom" : ["velocity","vista","filigree"].includes(id) ? "right" : "left"}
         className={
-          "sf-drawer" + (["prism", "velocity", "lumiere"].includes(id) ? " w-full sm:max-w-none" : "")
+          "sf-drawer" + (["prism", "velocity", "lumiere","pawprint","halftone"].includes(id) ? " w-full sm:max-w-none" : "")
         }
         data-template={id}
         style={style}
@@ -234,7 +236,7 @@ export function StoreFrame({
           </div>
         )}
         {account && (
-          <StoreIdentity identity={website.identity} favicon={website.branding.favicon || logo} name={store.name} />
+          <StoreIdentity identity={website.identity} favicon={website.branding.favicon || logo} />
         )}
         {account && <StoreMetadata shop={shop} />}
         {notices}
@@ -384,7 +386,7 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
       {products.map((product, index) => {
         const { from, amount } = priceOf(product);
         return (
-          <div key={product.id} className="sf-cell relative min-w-0">
+          <div key={product.id} data-item={product.id} className="sf-cell relative min-w-0">
             <Card
               product={product}
               index={index}

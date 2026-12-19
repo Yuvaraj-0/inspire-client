@@ -38,6 +38,7 @@ export function HeroStage({
       ? []
       : productSlides.map((p) => ({
           image: imageOf(p),
+          alt: p.name,
           heading: p.name,
           description: p.category,
           buttonText: "View product",
@@ -60,6 +61,7 @@ export function HeroStage({
           ...website,
           hero: {
             ...hero,
+            alt: slide.image ? slide.alt : hero.alt,
             desktopImage: slide.image || hero.desktopImage,
             mobileImage: slide.image ? "" : hero.mobileImage,
             heading: slide.heading || hero.heading,

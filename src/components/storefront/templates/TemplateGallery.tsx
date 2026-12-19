@@ -56,7 +56,15 @@ function PreviewBanners({ slug, width }: { slug: string; width: number }) {
   );
 }
 
-function Screen({ store, website, products, width, mini = false }: { width: number; mini?: boolean } & Props) {
+type SelectSection = (section: string, productId?: string) => void;
+function Screen({
+  store,
+  website,
+  products,
+  width,
+  mini = false,
+  selectSection,
+}: { width: number; mini?: boolean; selectSection?: SelectSection } & Props) {
   const holder = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState(0);
   useEffect(() => {
@@ -77,7 +85,41 @@ function Screen({ store, website, products, width, mini = false }: { width: numb
       }
     : website;
   return (
-    <div className="tg-screen" tabIndex={0} aria-label="Scroll preview" ref={holder}>
+    <div
+      className="tg-screen"
+      data-selectable={!!selectSection}
+      onClick={(e) => {
+        if (!selectSection) return;
+        // Keep the shop inert, including checkout and all third-party widgets.
+        // Hit-test rendered regions in viewport coordinates, including preview zoom.
+        const hit = (selector: string) =>
+          Array.from(e.currentTarget.querySelectorAll<HTMLElement>(selector)).find((node) => {
+            const r = node.getBoundingClientRect();
+            return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+          });
+        if (hit(".sf-header,.sf-footer,.sf-legal")) return selectSection("copy");
+        if (hit(".sf-further")) return selectSection("Story & social links");
+        if (hit(".sf-notice")) return selectSection("hero");
+        const product = hit("[data-item]");
+        if (product) return selectSection("featuredProducts", product.dataset.item);
+        const spotlight = hit(".sf-feature, .sf-spot-controls a, .sf-film a");
+        if (spotlight)
+          return selectSection("featuredProducts", spotlight.getAttribute("href")?.split("/products/")[1]);
+        const areas = {
+          ".sf-categories": "categories",
+          ".sf-shelf,.sf-grid,.sf-feature,.sf-spotlight,.sf-arrivals": "featuredProducts",
+          ".sf-editions": "promotionalBanners",
+          ".sf-story,.sf-assist": "about",
+          ".sf-hero,.sf-promises": "hero",
+        };
+        for (const [selector, section] of Object.entries(areas)) {
+          if (hit(selector)) return selectSection(section);
+        }
+      }}
+      tabIndex={0}
+      aria-label="Scroll preview"
+      ref={holder}
+    >
       {space > 0 && (
         <div
           ref={(node) => {
@@ -97,7 +139,9 @@ function Screen({ store, website, products, width, mini = false }: { width: numb
             products={products}
             store={store}
             website={view}
-            notices={!mini && website.features?.premiumTools && <PreviewBanners slug={store.slug} width={width} />}
+            notices={
+              !mini && website.features?.premiumTools && <PreviewBanners slug={store.slug} width={width} />
+            }
           >
             <StoreHome store={store} website={view} products={products} />
           </StoreFrame>
@@ -227,7 +271,7 @@ function Demo({
     </dialog>
   );
 }
-export function Preview(props: Props) {
+export function Preview({ selectSection, ...props }: Props & { selectSection?: SelectSection }) {
   const [width, set] = useState(() => (matchMedia("(max-width:680px)").matches ? 390 : 1200));
   const [large, show] = useState(false);
   return (
@@ -244,7 +288,7 @@ export function Preview(props: Props) {
           <Maximize size={17} />
         </button>
       </header>
-      <Screen {...props} width={width} />
+      <Screen {...props} selectSection={selectSection} width={width} />
       <a href={storeUrl(props.store)} target="_blank" rel="noreferrer">
         Live store <ArrowUpRight size={16} />
       </a>
@@ -307,7 +351,10 @@ export function TemplateGallery({
     <section className="tg-market" aria-label="Template gallery">
       <header>
         <div>
-          <h3><PanelsTopLeft size={20} aria-hidden/>Template gallery</h3>
+          <h3>
+            <PanelsTopLeft size={20} aria-hidden />
+            Template gallery
+          </h3>
           <p>
             Selected · <b>{props.website.template.name}</b> &nbsp; Live ·{" "}
             {catalog.find((t) => t.id === saved.publishedTemplate)?.name || "Orbit"}
@@ -329,8 +376,8 @@ export function TemplateGallery({
       </header>
       {saved.usingFallback && (
         <p className="tg-note">
-          {props.website.template.name} is the fallback on {saved.plan}. Your {saved.retainedTemplate} design is
-          saved and will return when eligible. You can still edit and publish your content.
+          {props.website.template.name} is the fallback on {saved.plan}. Your {saved.retainedTemplate} design
+          is saved and will return when eligible. You can still edit and publish your content.
         </p>
       )}
       <div className="tg-bar">
@@ -350,7 +397,7 @@ export function TemplateGallery({
         </div>
         {catalog.length > 1 && (
           <button className="tg-primary" type="button" disabled={busy} onClick={() => setCompare(true)}>
-            <Columns2 size={16} aria-hidden/> Compare templates
+            <Columns2 size={16} aria-hidden /> Compare templates
           </button>
         )}
         {compare && <Comparison {...props} catalog={catalog} close={() => setCompare(false)} />}
@@ -400,12 +447,13 @@ export function TemplateGallery({
                 {meta.description}
               </p>
               <div className="tg-palette" aria-label={t.name + " recommended colors"} role="img">
-                {[t.primaryColor, t.secondaryColor, t.backgroundColor, t.textColor].map((color,i) =>
-                  <i key={i} style={{backgroundColor:color}} />)}
+                {[t.primaryColor, t.secondaryColor, t.backgroundColor, t.textColor].map((color, i) => (
+                  <i key={i} style={{ backgroundColor: color }} />
+                ))}
               </div>
               <div className="tg-buttons">
                 <button onClick={() => show(t)} disabled={busy}>
-                  <Eye size={15} aria-hidden/> View demo
+                  <Eye size={15} aria-hidden /> View demo
                 </button>
                 {locked ? (
                   <Plans />

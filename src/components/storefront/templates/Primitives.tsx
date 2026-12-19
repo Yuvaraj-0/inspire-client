@@ -173,6 +173,7 @@ export function Cover({ shop }: { shop: HomeProps }) {
     <div className="sf-cover">
       <ProductImage
         src={banner?.desktopImage || banner?.mobileImage || (item && imageOf(item))}
+        alt={banner?.alt}
         mobile={banner?.mobileImage}
         hero
       />
@@ -222,6 +223,7 @@ export function HeroText({ heading, description, dot }: { heading: string; descr
 
 export function Copy({ shop, label, children }: { shop: HomeProps; label?: string; children?: ReactNode }) {
   const { hero } = shop.website;
+  label ||= shop.website.accents?.[shop.website.template.id]?.caption;
   if (!hero?.enabled) return null;
   return (
     <div className="sf-copy" style={{ textAlign: hero.textAlignment }}>

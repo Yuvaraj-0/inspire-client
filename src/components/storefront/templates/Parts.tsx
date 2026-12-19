@@ -24,6 +24,7 @@ function HeroContent({
   spot?: boolean;
 }) {
   const { hero } = website;
+  label ||= website.accents?.[website.template.id]?.caption;
   if (!hero?.enabled) return null;
   const root = "/s/" + store.slug;
   const cover = products.find(imageOf);
@@ -50,7 +51,7 @@ function HeroContent({
         </Link>
       </div>
       <div className="sf-cover">
-        <ProductImage src={banner || (cover && imageOf(cover))} mobile={hero.mobileImage} hero />
+        <ProductImage src={banner || (cover && imageOf(cover))} mobile={hero.mobileImage} alt={hero.alt} hero />
         {spot && !banner && cover && (
           <Link className="sf-spot" to={root + "/products/" + cover.id}>
             View product <ArrowUpRight size={17} />
@@ -75,7 +76,7 @@ export function Categories({
     ? choices.map((item) => item.category).filter((key) => map.has(key))
     : [...map.keys()];
   if (!cats.length) return null;
-  const label = design(website.template.id).collections;
+  const label = website.labels?.categories || design(website.template.id).collections;
   return (
     <nav aria-label={label} className="sf-categories">
       <strong>{label}</strong>
@@ -85,7 +86,7 @@ export function Categories({
           <Link to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
             {(photos || custom?.image) && (
               <span>
-                <ProductImage src={custom?.image || imageOf(map.get(category)!)} />
+                <ProductImage alt={custom?.alt} src={custom?.image || imageOf(map.get(category)!)} />
               </span>
             )}
             {custom?.displayName || category}
@@ -146,7 +147,7 @@ export function Shelf({
   return (
     <section ref={shelf} className={"sf-section sf-shelf" + (slider ? " sf-slider" : "")}>
       <div className="sf-row">
-        <h2>{title || meta.title}</h2>
+        <h2>{website.labels?.featured || title || meta.title}</h2>
         {!!products.length && (
           <div className="sf-shelf-actions">
             {slider && (bounds.before || bounds.after) && (
@@ -161,7 +162,7 @@ export function Shelf({
               </>
             )}
             <Link to={root + "/products"}>
-              View all <ArrowRight size={17} />
+              {website.labels?.viewAll || "View all"} <ArrowRight size={17} />
             </Link>
           </div>
         )}
@@ -182,7 +183,7 @@ export function Story({
   shop: {
     store,
     products,
-    website: { about },
+    website: { about, labels },
   },
 }: {
   shop: HomeProps;
@@ -193,13 +194,13 @@ export function Story({
   return (
     <section className="sf-story">
       <div>
-        <ProductImage src={about.image || (item && imageOf(item))} />
+        <ProductImage alt={about.alt} src={about.image || (item && imageOf(item))} />
       </div>
       <div>
         <h2>{about.heading || store.name}</h2>
         <p>{copy}</p>
         <Link to={"/s/" + store.slug + "/about"}>
-          Our story <ArrowUpRight size={18} />
+          {labels?.storyLink || "Our story"} <ArrowUpRight size={18} />
         </Link>
       </div>
     </section>

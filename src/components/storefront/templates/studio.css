@@ -1,0 +1,174 @@
+/* Shared ergonomics for the seven storefronts. Container sizes also work inside the editor. */
+:where(
+  .sf:is(
+    [data-template="relay"],
+    [data-template="haven"],
+    [data-template="filigree"],
+    [data-template="confetti"],
+    [data-template="pawprint"],
+    [data-template="vista"],
+    [data-template="halftone"]
+  )
+) {
+  --shape: 0px;
+  & .sf-hero .sf-cover {
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  & .sf-head {
+    gap: clamp(10px, 2cqw, 28px);
+    min-height: 72px;
+  }
+  & .sf-head nav {
+    gap: clamp(10px, 1.7cqw, 30px);
+    flex-wrap: wrap;
+    max-width: 50%;
+  }
+  & .sf-head nav a {
+    max-width: 100%;
+    white-space: normal;
+  }
+  & .sf-hero h1 {
+    margin-top: 0;
+    letter-spacing: -0.046em;
+    line-height: 1.06;
+  }
+  & .sf-hero .sf-eyebrow {
+    margin-bottom: 10px;
+  }
+  & .sf-hero .sf-copy p {
+    font-size: clamp(15px, 1.2cqw, 20px);
+    line-height: 1.45;
+    margin-top: 14px;
+  }
+  & .sf-hero .sf-button {
+    margin-top: 20px;
+  }
+  & .sf-cell {
+    min-width: 0;
+  }
+  & .sf-gallery :is(figure, section, div) {
+    min-width: 0;
+  }
+  & .sf-footer > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+  & .sf-quick {
+    min-height: 44px;
+  }
+  & .sf-row {
+    flex-wrap: wrap;
+  }
+  & .sf-row a {
+    max-width: 100%;
+  }
+  & .sf-categories a {
+    min-width: 0;
+  }
+  & .sf-mark {
+    min-width: 0;
+  }
+  & .sf-hero .sf-reel button {
+    min-width: 38px;
+    min-height: 40px;
+  }
+}
+.studio-swatches {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.studio-swatches span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    0 0 0 1px var(--line);
+  position: relative;
+}
+.sf .studio-swatches .sf-quick {
+  position: absolute;
+  inset: -4px;
+  background: transparent;
+  color: transparent;
+  overflow: hidden;
+  font-size: 0;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+  min-height: 0;
+  margin: 0;
+}
+.sf .studio-swatches .sf-quick svg {
+  display: none;
+}
+.studio-swatches span:is(:hover, :focus-within) {
+  outline: 2px solid var(--ink);
+}
+.studio-cart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 30%);
+  gap: 4cqw;
+  align-items: start;
+}
+.sf .studio-cart > * {
+  min-width: 0;
+}
+@container shop (max-width:860px) {
+  .studio-cart {
+    grid-template-columns: 100%;
+  }
+}
+.sf-panel .studio-cart {
+  grid-template-columns: 100%;
+}
+@container shop (max-width:540px) {
+  .sf:is(
+      [data-template="relay"],
+      [data-template="haven"],
+      [data-template="filigree"],
+      [data-template="confetti"],
+      [data-template="pawprint"],
+      [data-template="vista"],
+      [data-template="halftone"]
+    )
+    .sf-head {
+    gap: 8px;
+    min-height: 62px;
+  }
+}
+
+/* Avoid Chromium's overflowing ellipsis on centred, unbroken headings.
+   HeroText still measures the hidden lines and exposes its full-copy dialog. */
+.sf:is(
+    [data-template="relay"],
+    [data-template="filigree"],
+    [data-template="confetti"],
+    [data-template="pawprint"]
+  )
+  .sf-hero
+  .sf-copy
+  :is(h1, p) {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: 3lh;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@container shop (max-width:680px) {
+  .sf:is(
+      [data-template="relay"],
+      [data-template="filigree"],
+      [data-template="confetti"],
+      [data-template="pawprint"]
+    )
+    .sf-hero
+    .sf-copy
+    p {
+    max-height: 2lh;
+  }
+}

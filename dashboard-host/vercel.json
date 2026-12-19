@@ -1,0 +1,25 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "routes": [
+    {
+      "src": "/_service/((?:auth/(?:login|register|me|providers|email/(?:config|request|confirm))|api/(?:store|seller|super-admin|public|billing|domains)|admin/notifications|products|categories|analytics|cart|orders|checkout|verify-payment|contact)(?:/[a-zA-Z0-9_-]+)*/?)$",
+      "has": [
+        { "type": "host", "value": "techvstore-dashboard.vercel.app" },
+        { "type": "header", "key": "sec-fetch-site", "value": "same-origin" }
+      ],
+      "methods": ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      "transforms": [
+        { "type": "request.headers", "op": "delete", "target": { "key": "cookie" } },
+        { "type": "request.headers", "op": "delete", "target": { "key": "origin" } },
+        { "type": "response.headers", "op": "set", "target": { "key": "cache-control" }, "args": "private, no-store" }
+      ],
+      "dest": "https://inspire-server-staging-hjn5.onrender.com/$1"
+    },
+    { "src": "/_service(?:/.*)?", "status": 403 },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}

@@ -43,7 +43,7 @@ function Arrivals({ shop }: { shop: HomeProps }) {
   return (
     <section className="sf-arrivals sf-section" ref={ref} aria-label="New arrivals">
       <div className="sf-row">
-        <h2>New arrivals</h2>
+        <h2>{shop.website.labels?.arrivals || "New arrivals"}</h2>
         {scrollable && (
           <div className="sf-reel-nav">
             <button
@@ -94,7 +94,7 @@ function Campaigns({ shop }: { shop: HomeProps }) {
     <section className="sf-editions" aria-label="Store features">
       {banners.map((b, i) => (
         <Link key={i} to={"/s/" + shop.store.slug + (b.buttonLink || "/products")}>
-          {b.image && <ProductImage src={b.image} />}
+          {b.image && <ProductImage alt={b.alt} src={b.image} />}
           <div>
             {b.heading && <h2>{b.heading}</h2>}
             {b.description && <p>{b.description}</p>}
@@ -119,7 +119,7 @@ function Assistance({ shop }: { shop: HomeProps }) {
     <Link className="sf-assist" to={"/s/" + shop.store.slug + "/contact"}>
       <div>
         <small>Customer care</small>
-        <h2>Get in touch</h2>
+        <h2>{shop.website.labels?.contactHeading || "Get in touch"}</h2>
       </div>
       <span>
         {contact.workingHours}
@@ -173,7 +173,24 @@ export function HomeSections({
       .slice(0, 3);
   return (
     <>
-      {entries.map(({ key, node }, i) => visible[key] !== false && <Fragment key={key + i}>{node}</Fragment>)}
+      {entries.map(({ key, node }, i) => {
+        if (visible[key] === false) return null;
+        const accent = website.accents?.[id];
+        const benefits = key === "hero" && website.hero?.enabled && accent?.benefits.filter(Boolean);
+        const content = (
+          <>
+            {node}
+            {benefits && benefits.length > 0 && (
+              <ul className="sf-promises">
+                {benefits.map((benefit, index) => (
+                  <li key={index}>{benefit}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        );
+        return <Fragment key={key + i}>{content}</Fragment>;
+      })}
       {rated && rated.length > 0 && (
         <section className="sf-rated sf-section">
           <h2>Customer favourites</h2>

@@ -102,7 +102,7 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
             {setup && (
               <>
                 <p>
-                  In your authenticator app, add a time-based account named Inspire. Enter this private setup key.
+                  In your authenticator app, add a time-based account named TechVStore. Enter this private setup key.
                 </p>
                 <code>{setup.secret}</code>
               </>
@@ -179,8 +179,8 @@ function Console() {
       <div className={"pa shell " + (mini ? "mini" : "")}>
         <aside>
           <div className="brand">
-            <Layers3 size={29} />
-            <strong>Inspire</strong>
+            <img src="/techvstore.svg" width="29" height="29" alt="" />
+            <strong>TechVStore</strong>
             <small>Platform</small>
           </div>
           <nav aria-label="Platform navigation">

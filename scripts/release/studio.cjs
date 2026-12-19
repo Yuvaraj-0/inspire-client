@@ -89,6 +89,81 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
   await button(shopper, "Buy now").click();
   await shopper.getByLabel("Full name").waitFor();
   await expect(shopper.locator(".co-total")).toContainText("3,400");
+  // Re-enter with a paid fixture and edit the same item from the website,
+  // preserving a private banner while its live variant price changes.
+  await call("/api/billing/development-plan", token, { plan: "basic" });
+  await editor.reload();
+  await button(editor, "Relay").click();
+  await editor.getByLabel("Headline", { exact: true }).fill("Summer studio");
+  await editor.getByLabel("Button text", { exact: true }).fill("Shop summer");
+  await button(editor, "Labels").click();
+  await editor.getByLabel("Products link", { exact: true }).fill("Shop pieces");
+  await editor.getByLabel("Benefit 1").fill("Hand sewn");
+  await editor.getByLabel("Desktop banner").setInputFiles({
+    name: "cover.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPQDmnUDmlkgFAAGrYEASSJDc8AAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await button(editor, "Products & collections").click();
+  await editor.getByLabel("Spotlight product").selectOption(String(insertedId));
+  await editor.getByRole("checkbox", { name: "Field Jacket" }).check();
+  if (viewport.width > 900) {
+    const tile = editor.locator(".tg-preview .sf-cell").first();
+    await tile.scrollIntoViewIfNeeded();
+    const box = await tile.boundingBox();
+    await editor.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  } else {
+    await button(editor, "Edit product Field Jacket").click();
+  }
+  const dialog = editor.getByRole("dialog", { name: "Edit catalogue product" });
+  await dialog.getByLabel("Price (₹)", { exact: true }).first().fill("1350");
+  await button(dialog, "Save product").click();
+  await dialog.waitFor({ state: "hidden" });
+  const item = await call("/api/public/studio/products/" + insertedId);
+  assert.equal(item.variants[0].sizes[0].price, 1350);
+  await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Summer studio");
+  await button(editor, "Save draft").click();
+  await editor.getByText("Draft saved privately").waitFor();
+  assert.equal((await call("/api/public/studio/website")).hero.heading, "A closer look");
+  await editor.reload();
+  await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Summer studio");
+  await button(editor, "Haven").click();
+  await button(editor, "Relay").click();
+  await button(editor, "Publish").click();
+  await editor.getByText("Published to your storefront").waitFor();
+  const published = await call("/api/public/studio/website");
+  assert.equal(published.homepage.spotlightId, String(insertedId));
+  assert.ok(published.hero.desktopImage);
+  const guest = await (await newContext({ viewport, reducedMotion: "reduce" })).newPage();
+  guest.setDefaultTimeout(8000);
+  await guest.goto(root);
+  await guest.locator('[data-template="relay"] .sf-copy h1', { hasText: "Summer studio" }).waitFor();
+  await guest.getByText("Hand sewn", { exact: true }).waitFor();
+  await guest.locator(".sf-categories a").first().click();
+  await guest.locator(".sf-item h3").first().click();
+  await guest.reload();
+  await guest.getByLabel("Color").selectOption("Navy");
+  await button(guest, "Add to cart").click();
+  await guest.getByRole("link", { name: "Checkout", exact: true }).click();
+  for (const [label, value] of [
+    ["Full name", "Test buyer"],
+    ["Email address", "fixture@example.test"],
+    ["Phone number", "9876543211"],
+    ["Delivery address", "Park Road"],
+    ["City", "Chennai"],
+    ["State", "Tamil Nadu"],
+    ["Postal code", "600001"],
+  ])
+    await guest.getByLabel(label).fill(value);
+  await button(guest, "Place order").click();
+  await guest.getByRole("heading", { name: "Order confirmed" }).waitFor();
+  console.log(
+    "PASS template switching, catalogue edits, private banner, publish and guest order",
+    viewport.width,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "PASS private slides, FAQ, shipping, metadata, variant filters, quantity and Buy now",

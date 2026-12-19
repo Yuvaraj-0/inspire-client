@@ -7,6 +7,9 @@ export const customHost = sellerHost(window.location.hostname);
 
 export function storeUrl(store: {slug: string; customDomain?: string; publicUrl?: string}) {
   if (store.customDomain) return "https://" + store.customDomain;
+  if (store.publicUrl === "https://inspire-storefronts.vercel.app/s/" + store.slug) {
+    return "https://techvstore.vercel.app/s/" + store.slug;
+  }
   return store.publicUrl || new URL("/s/" + store.slug, window.location.origin).href;
 }
 

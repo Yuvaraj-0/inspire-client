@@ -135,6 +135,10 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
     for(const width of [390,1280,320,768])await run(require('./checkout.cjs'),width);
     return;
   }
+  if (process.env.LAYOUTS_ONLY === '1') {
+    await run(require('./templates.cjs'), 1440, { developmentPlans: true });
+    return;
+  }
   if (process.env.TEMPLATES_ONLY === '1') {
     await run(require('./home-banner.cjs'), 1440, { developmentPlans: true });
     await run(require('./templates.cjs'), 1440, { developmentPlans: true });

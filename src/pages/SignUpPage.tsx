@@ -55,7 +55,8 @@ export default function SignUpPage() {
       <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-6 duration-700">
         <Link to={account ? storeHome : destination.startsWith("/s/") ? destination : "/"} className="block text-center mb-8">
           <h1 className="font-heading text-3xl font-bold text-foreground tracking-tight">
-            {account ? "← Continue browsing" : destination.startsWith("/s/") ? "← Back to checkout" : "J. Garcia"}
+            {account ? "← Continue browsing" : destination.startsWith("/s/") ? "← Back to checkout" :
+              <span className="inline-flex items-center gap-2"><img src="/techvstore.svg" width="38" height="38" alt="" />TechVStore</span>}
           </h1>
           <p className="text-sm text-muted-foreground font-body mt-1">
             Create your account

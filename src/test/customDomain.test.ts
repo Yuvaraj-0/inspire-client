@@ -18,6 +18,11 @@ describe("Premium store addresses", () => {
     expect(storeUrl(store)).toBe(store.publicUrl);
     expect(storeUrl({...store, customDomain:host})).toBe(origin);
   });
+  it("copies the new platform link only for the old shared storefront", () => {
+    const store = { slug: "techie", publicUrl: "https://inspire-storefronts.vercel.app/s/techie" };
+    expect(storeUrl(store)).toBe("https://techvstore.vercel.app/s/techie");
+    expect(storeUrl({...store, customDomain:host})).toBe(origin);
+  });
   it("preserves public routes and filters without forwarding arbitrary query parameters", () => {
     for (const page of ["", "/products", "/products/abc123456789012345678901", "/cart", "/checkout", "/about", "/contact"]) {
       expect(customStoreUrl(host, "silk", "/s/silk" + page, "")).toBe(origin + (page || "/"));

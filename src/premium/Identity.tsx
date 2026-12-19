@@ -175,28 +175,19 @@ export function Branding() {
     </section>
   );
 }
-export function StoreIdentity({ identity, name, favicon }: { identity?: Brand; name: string; favicon: string }) {
+export function StoreIdentity({ identity, favicon }: { identity?: Brand; favicon: string }) {
+  const src = identity?.favicon || favicon;
   useEffect(() => {
-    const title = document.title;
-    const metadata = Array.from(
-      document.querySelectorAll(
-        'meta[name="description"],meta[name="author"],meta[property="og:image"],meta[name="twitter:site"],meta[name="twitter:image"]',
-      ),
-    ).map((node) => [node, node.getAttribute("content") || ""] as const);
-    if (identity?.hideBranding) {
-      document.title = name;
-      for (const [node] of metadata)
-        node.setAttribute("content", node.getAttribute("name") === "description" ? identity.footer || name : "");
-    }
-    const icon = document.createElement("link");
-    icon.rel = "icon";
-    icon.href = identity?.favicon || favicon;
-    if (identity?.favicon || favicon) document.head.appendChild(icon);
+    if (!src) return;
+    // Replace the platform icons in place so the browser never has two choices.
+    const previous = Array.from(
+      document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="apple-touch-icon"]'),
+      link => [link, link.href] as const,
+    );
+    for (const [link] of previous) link.href = src;
     return () => {
-      document.title = title;
-      for (const [node, value] of metadata) node.setAttribute("content", value);
-      icon.remove();
+      for (const [link, href] of previous) link.href = href;
     };
-  }, [identity, name, favicon]);
+  }, [src]);
   return null;
 }

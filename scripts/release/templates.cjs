@@ -34,7 +34,12 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
       variants: i
         ? []
         : [
-            { color: "Indigo", colorHex: "#25366A", images: [], sizes: [{ size: "M", stock: 6, price: 1890 }] },
+            {
+              color: "Indigo",
+              colorHex: "#25366A",
+              images: [],
+              sizes: [{ size: "M", stock: 6, price: 1890 }],
+            },
             {
               color: "Navy",
               colorHex: "#08204D",
@@ -100,7 +105,7 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
         ".sf-copy h1,.sf-copy p,.sf-row h2,.sf-item h3,.sf-head,.sf-footer,.sf-product,.sf-bag,.sf-cart-view,.sf-add,.sf-quantity,.sf-buy h1,.co-wrap,.tg-market",
       )) {
         if (el.scrollWidth > el.clientWidth + 2)
-          failures.push(el.className + " " + el.scrollWidth + "/" + el.clientWidth);
+          failures.push(el.tagName + "." + el.className + " " + el.scrollWidth + "/" + el.clientWidth);
       }
       for (const header of document.querySelectorAll(".sf-head")) {
         for (const label of header.querySelectorAll('nav[aria-label="Store navigation"] a')) {
@@ -122,7 +127,9 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
               .slice(0, i)
               .some(
                 (prev) =>
-                  nav[i].left < prev.right - 1 && nav[i].top < prev.bottom - 1 && prev.top < nav[i].bottom - 1,
+                  nav[i].left < prev.right - 1 &&
+                  nav[i].top < prev.bottom - 1 &&
+                  prev.top < nav[i].bottom - 1,
               )
           )
             failures.push("overlapping navigation");
@@ -131,6 +138,79 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     });
     assert.deepEqual(issues, [], label + " " + issues.join(", "));
   };
+  if (process.env.LAYOUTS_ONLY === "1") {
+    await call("/api/billing/development-plan", token, { plan: "premium" });
+    const folder = process.env.STYLE_CAPTURE;
+    const visual = require("./template-comparison.cjs")(shop);
+    let revision = initial.revision;
+    const failures = [];
+    for (const { id } of initial.catalog) {
+      const hero = {
+        heading,
+        buttonText: "Shop the edit",
+        subheading: "Relaxed layers and everyday denim for life in the city.",
+      };
+      await call("/api/seller/website/publish", token, {
+        revision: revision++,
+        draft: { template: id, hero },
+      });
+      const open = async () => {
+        await shop.goto(web + "/s/indigo-works");
+        await shop.locator(".sf-copy h1").waitFor();
+      };
+      await open();
+      for (const width of [390, 1440]) {
+        await shop.setViewportSize({ width, height: width === 390 ? 844 : 960 });
+        await shop.waitForFunction(
+          (src) => {
+            const image = document.querySelector(".sf-cover img");
+            return image?.currentSrc === src && image.complete && image.naturalWidth > 0;
+          },
+          width === 390 ? mobile : desktop,
+        );
+        if (folder) await visual.capture(id, "home", width);
+      }
+      await call("/api/seller/website/publish", token, {
+        revision: revision++,
+        draft: {
+          hero: {
+            heading: "LongLabel".repeat(16),
+            subheading: "Text ".repeat(60),
+            buttonText: "Collection".repeat(5),
+          },
+        },
+      });
+      await open();
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await shop.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+        try {
+          await checkWidth(shop, id + " long " + width);
+        } catch (err) {
+          failures.push(err.message.split("\n")[0]);
+        }
+      }
+      await call("/api/seller/website/publish", token, {
+        revision: revision++,
+        draft: {
+          hero: {
+            heading: "புதிய வரவுகள் ".repeat(8),
+            subheading: "எங்களின் புதிய தொகுப்பைப் பாருங்கள். ".repeat(8),
+            buttonText: "கடையைப் பாருங்கள்",
+          },
+        },
+      });
+      await open();
+      for (const width of [320, 768, 1440]) {
+        await shop.setViewportSize({ width, height: 844 });
+        await checkWidth(shop, id + " Tamil " + width);
+      }
+      console.log("Compared", id);
+    }
+    if (failures.length) console.log(failures.join("\n"));
+    assert.equal(failures.length, 0);
+    assert.deepEqual(errors, []);
+    return;
+  }
   async function capture(page, name, fullPage = false) {
     if (process.env.STYLE_CAPTURE)
       await page.screenshot({
@@ -146,12 +226,12 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
   await btn("Sign In").click();
   await btn("Orbit").waitFor();
   const checkAccess = async (count) => {
-    assert.equal(await editor.locator("[data-design]").count(), 10);
+    assert.equal(await editor.locator("[data-design]").count(), 17);
     assert.equal(await editor.locator("[data-design] .tg-buttons button.tg-primary").count(), count);
   };
   await checkAccess(1);
   await btn("Premium").click();
-  assert.equal(await editor.locator("[data-design]").count(), 7);
+  assert.equal(await editor.locator("[data-design]").count(), 11);
   await editor.getByLabel("Search templates").fill("lumiere");
   assert.equal(await editor.locator("[data-design]").count(), 1);
   await editor.getByLabel("Headline").fill("Private changes");
@@ -208,8 +288,8 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
   await btn("Save draft").click();
   await editor.getByText("Draft saved privately").waitFor();
   for (const [plan, count] of [
-    ["basic", 3],
-    ["premium", 10],
+    ["basic", 6],
+    ["premium", 17],
   ]) {
     await call("/api/billing/development-plan", token, { plan });
     await editor.reload();
@@ -423,7 +503,9 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
       await btn("Collections", catalog).click();
       await btn("Field Jacket image 2", catalog).click();
       assert.ok(
-        (await catalog.locator(".sf-item .sf-image img").first().getAttribute("src")).includes("showcase-men"),
+        (await catalog.locator(".sf-item .sf-image img").first().getAttribute("src")).includes(
+          "showcase-men",
+        ),
       );
     }
     const search = catalog.locator('input[type="search"]');
@@ -432,7 +514,7 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     await search.fill("");
     async function refine(label, value) {
       if (id === "lumiere") await catalog.locator("summary").click();
-      if (["eclipse", "maison", "velocity"].includes(id)) await btn("Filters", catalog).click();
+      if (["eclipse", "maison", "velocity", "relay"].includes(id)) await btn("Filters", catalog).click();
       await catalog.locator('select[aria-label="' + label + '"]:visible').selectOption(value);
     }
     await refine("Sort by", "down");
@@ -480,7 +562,7 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     await shop.locator(".sf-photo").click();
     await shop.getByRole("dialog").getByRole("button", { name: "Previous photo" }).click();
     await shop.keyboard.press("Escape");
-    if (["bloom", "velocity"].includes(id)) await btn("Navy", shop).click();
+    if (["bloom", "velocity", "vista"].includes(id)) await btn("Navy", shop).click();
     else await shop.getByLabel("Color").selectOption("Navy");
     if (["velocity", "prism"].includes(id)) await btn("L", shop).click();
     else await shop.getByRole("combobox", { name: "Size" }).selectOption("L");
@@ -564,7 +646,10 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
   const sparseId = new mongoose.Types.ObjectId(sparse._id);
   await db
     .collection("stores")
-    .updateOne({ _id: sparseId }, { $set: { name: "Studio of handmade accessories and everyday essentials" } });
+    .updateOne(
+      { _id: sparseId },
+      { $set: { name: "Studio of handmade accessories and everyday essentials" } },
+    );
   for (const count of [1, 2]) {
     await db.collection("products").insertOne({
       name: count === 1 ? "Handcrafted".repeat(7) : "Leather purse",
@@ -628,9 +713,9 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     }
   }
   console.log("PASS 100 products per catalog on all designs");
-  assert.equal(layouts.size, 10);
+  assert.equal(layouts.size, 17);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS gallery locks, search, filters, safe previews, draft reload, publishing and 10 distinct layouts",
+    "PASS gallery locks, search, filters, safe previews, draft reload, publishing and 17 distinct layouts",
   );
 };

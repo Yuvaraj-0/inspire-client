@@ -1,5 +1,6 @@
+import { destinationResolver } from "@/lib/storefrontLinks";
+import { apiEndpoint } from "@/lib/apiEndpoint";
 import { customHost } from "@/lib/domain";
-const API_BASE = import.meta.env.VITE_BASE_URL || "http://localhost:3001";
 
 
 // Multipart uploads let the browser set the boundary.
@@ -108,7 +109,7 @@ type Progress = (percent:number) => void;
 function uploadWithProgress(path:string, method:string, body:FormData, session:string|null, progress:Progress) {
   return new Promise<Response>((resolve,reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open(method, API_BASE + path);
+    xhr.open(method, apiEndpoint(path));
     if (session) xhr.setRequestHeader("Authorization", "Bearer " + session);
     xhr.upload.onprogress = e => {
       if(e.lengthComputable) progress(Math.floor(e.loaded * 100 / e.total));
@@ -123,7 +124,7 @@ export async function request<T>(path: string, options?: RequestInit, progress?:
   const session = customHost ? null : localStorage.getItem("token");
   const res = progress && options?.body instanceof FormData
     ? await uploadWithProgress(path,options.method || "POST",options.body,session,progress)
-    : await fetch(`${API_BASE}${path}`, {
+    : await fetch(apiEndpoint(path), {
     ...options,
     headers: {
       ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
@@ -250,19 +251,21 @@ export interface BrandStyle {
   headingFont: string; bodyFont: string;
 }
 export interface StoreTemplate extends BrandStyle {
-  id: string; name: string; layout: 'split' | 'immersive' | 'editorial' | 'boutique' | 'bento' | 'petal' | 'organic' | 'sport' | 'architectural' | 'cinematic';
+  id: string; name: string; layout: 'split' | 'immersive' | 'editorial' | 'boutique' | 'bento' | 'petal' | 'organic' | 'sport' | 'architectural' | 'cinematic' | 'circuit' | 'homestead' | 'cameo' | 'poster' | 'playground' | 'optic' | 'comic';
 }
 export type HomeSection = "hero" | "categories" | "featuredProducts" | "newArrivals" | "promotionalBanners" | "about" | "contact";
 export type PolicyKey = "shippingPolicy" | "returnPolicy" | "privacyPolicy" | "termsAndConditions";
 export interface WebsiteDraft {
+  labels: Record<"home"|"products"|"about"|"contact"|"featured"|"categories"|"arrivals"|"footer"|"contactHeading"|"viewAll"|"storyLink", string>;
+  accents: Record<string, { caption: string; benefits: string[] }>;
   homepage: {
     autoplay: boolean; slideSeconds: number; customOrder: boolean;
-    featuredProductIds: string[];
-    featuredCategorySections: {category: string; displayName: string; image: string}[];
+    spotlightId: string; featuredProductIds: string[];
+    featuredCategorySections: {alt?: string; category: string; displayName: string; image: string}[];
     showNewArrivals: boolean; showFeaturedProducts: boolean; showCategories: boolean;
     showAboutSection: boolean; showContactSection: boolean; showPromotionalBanners: boolean;
     sectionOrder: HomeSection[];
-    promotionalBanners: {image: string; heading: string; description: string; buttonText: string; buttonLink: string}[];
+    promotionalBanners: {alt?: string; image: string; heading: string; description: string; buttonText: string; buttonLink: string}[];
   };
   socialLinks: { instagram: string; facebook: string; youtube: string; x: string };
   seo: {title: string; description: string; socialSharingImage: string};
@@ -272,10 +275,10 @@ export interface WebsiteDraft {
   branding: BrandStyle & { favicon: string };
   announcement: { enabled: boolean; text: string; link: string; backgroundColor: string; textColor: string };
   hero: {
-    enabled: boolean; desktopImage: string; mobileImage: string; heading: string; subheading: string;
+    enabled: boolean; alt?: string; desktopImage: string; mobileImage: string; heading: string; subheading: string;
     buttonText: string; buttonLink: string; textAlignment: 'left' | 'center' | 'right';
   };
-  about: { enabled: boolean; heading: string; description: string; brandStory: string; mission: string; image: string };
+  about: { enabled: boolean; alt?: string; heading: string; description: string; brandStory: string; mission: string; image: string };
   contact: { enabled: boolean; email: string; phone: string; address: string; workingHours: string; mapLink: string };
 }
 export interface SellerWebsite {
@@ -283,7 +286,7 @@ export interface SellerWebsite {
   catalog: StoreTemplate[]; retainedTemplate?: string; publishedTemplate: string;
   templates: StoreTemplate[]; fonts: string[]; draft: WebsiteDraft;
 }
-export type PublicWebsite = Partial<Pick<WebsiteDraft, "homepage" | "socialLinks" | "seo">> & {
+export type PublicWebsite = Partial<Pick<WebsiteDraft, "labels" | "accents" | "homepage" | "socialLinks" | "seo">> & {
   faq?: WebsiteDraft["faq"] | null; policies?: Partial<WebsiteDraft["policies"]>;
   customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
   { [K in "hero" | "announcement" | "about" | "contact"]: WebsiteDraft[K] | null };
@@ -306,6 +309,10 @@ export async function getStorefront(slug: string, signal: AbortSignal) {
     request<{ store: PublicStore; products: ApiProduct[] }>(publicPath(slug), { signal }),
     request<PublicWebsite>(publicPath(slug) + "/website", { signal }),
   ]);
+  const resolve = destinationResolver(catalog.products, website);
+  if (website.hero) website.hero.buttonLink = resolve(website.hero.buttonLink);
+  if (website.announcement) website.announcement.link = resolve(website.announcement.link);
+  for (const banner of website.homepage?.promotionalBanners || []) banner.buttonLink = resolve(banner.buttonLink);
   return { ...catalog, website };
 }
 export const getStorefrontProduct = (slug: string, id: string, signal: AbortSignal) =>

@@ -20,7 +20,7 @@ const basic: PlanOption = {
   name: "Basic",
   price: 299,
   productLimit: 100,
-  features: { templateAccess: ["orbit", "eclipse", "prism"], whatsappOrdering: true },
+  features: { templateAccess: ["orbit", "eclipse", "prism", "relay", "haven", "filigree"], whatsappOrdering: true },
 };
 const premium: PlanOption = {
   id: "premium",
@@ -46,7 +46,7 @@ function row(id: string, option: PlanOption, settings: Partial<Omit<PlanContext,
 it("uses unique identifiers and derives limits and templates from the selected plan", () => {
   expect(new Set(rows.map((item) => item.id)).size).toBe(rows.length);
   expect(row("limit", { ...basic, productLimit: 123 }).text).toBe("123");
-  expect([free, basic, premium].map(templateCount)).toEqual([1, 3, 10]);
+  expect([free, basic, premium].map(templateCount)).toEqual([1, 6, 17]);
   expect(row("templates", basic).brief).toContain("Orbit, Eclipse, Prism");
 });
 

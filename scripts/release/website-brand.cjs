@@ -42,6 +42,8 @@ module.exports = async function websiteBrand({ web, api, call, newContext, viewp
     name:'logo.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')
   });
   await click('Apply crop');
+  // Thumbnails are lazy and may have moved off screen during the crop.
+  await page.locator('[data-design="orbit"]').scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>document.querySelector('.tg-row .sf-mark img')?.src.startsWith('blob:'));
   assert.equal((await settings()).logo,'');
   await page.evaluate(()=>window.scrollTo(0,0));

@@ -435,3 +435,5 @@ body:has(.tg-modal[open]) {
     transform: translateY(-3px);
   }
 }
+.tg-screen[data-selectable="true"] {cursor:crosshair}
+.sd-site [data-editor]:focus,.sd-site [data-editor]:focus-within {outline:2px solid #6366f1;outline-offset:2px}

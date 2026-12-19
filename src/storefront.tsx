@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navigate, Outlet, Route, Routes, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Store } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -25,7 +25,9 @@ export function OpenStore() {
   const [invalid, setInvalid] = useState(false);
   return <main className="min-h-[100svh] grid place-items-center bg-[#f4f4ef] text-[#212e29] p-5">
     <section className="w-full max-w-md">
-      <div className="mb-12 flex gap-2 items-center font-bold tracking-[.18em] text-sm"><Store size={21}/> INSPIRE</div>
+      <div className="mb-12 flex gap-2.5 items-center font-bold tracking-tight text-xl">
+        <img src="/techvstore.svg" width="36" height="36" alt="" />TechVStore
+      </div>
       <h1 className="font-heading text-4xl tracking-tight font-bold">Open a store</h1>
       <p className="mt-3 mb-7 text-[#53655c]">Enter the store code from the link your seller shared with you.</p>
       <form onSubmit={event => {

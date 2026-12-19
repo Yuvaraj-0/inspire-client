@@ -1,0 +1,21 @@
+{
+  "redirects": [
+    {
+      "source": "/dashboard/:path*",
+      "has": [{ "type": "host", "value": "techvstore.vercel.app" }],
+      "destination": "https://techvstore-dashboard.vercel.app/dashboard/:path*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/storefront.js": {
+      "maxDuration": 60
+    }
+  }
+}

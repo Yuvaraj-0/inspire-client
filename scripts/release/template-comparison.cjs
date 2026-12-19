@@ -97,7 +97,7 @@ module.exports = function comparison(page) {
       const viewport = page.viewportSize();
       const anchor = await page.evaluate(() => {
         if (document.querySelector(".sf-drawer")) return "";
-        return [".sf-hero", ".sf-hero .sf-cover", ".sf-product .sf-photo", ".lu-scene .sf-feature"]
+        return [".sf-hero", ".vista-stage", ".sf-hero .sf-cover", ".sf-product .sf-photo", ".lu-scene .sf-feature"]
           .map((q) => {
             const el = document.querySelector(q);
             return el
@@ -157,7 +157,7 @@ module.exports = function comparison(page) {
   function compare() {
     const pairs = [];
     const ids = Object.keys(rows);
-    assert.equal(ids.length, 10);
+    assert.equal(ids.length, 17);
     for (const [index, id] of ids.entries()) {
       assert.equal(Object.keys(rows[id]).length, 12);
       for (const other of ids.slice(index + 1)) {
@@ -166,11 +166,11 @@ module.exports = function comparison(page) {
       }
     }
     if (folder) fs.writeFileSync(path.join(folder, "structure.json"), JSON.stringify({ rows, pairs }, null, 2));
-    assert.equal(pairs.length, 45);
+    assert.equal(pairs.length, ids.length * (ids.length - 1) / 2);
     for (const { id, other, differences } of pairs)
       assert.ok(differences.length >= 8, id + " / " + other + ": " + differences.join(", "));
     console.log(
-      "PASS 45 layout comparisons, minimum",
+      "PASS", pairs.length, "layout comparisons, minimum",
       Math.min(...pairs.map((p) => p.differences.length)),
       "different structural signals",
     );

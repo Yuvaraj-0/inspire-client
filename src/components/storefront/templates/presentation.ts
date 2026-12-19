@@ -49,3 +49,13 @@ export function featuredShop(shop: HomeProps) {
   const products = ids.flatMap(id => items.get(id) || []);
   return products.length ? { ...shop, products } : shop;
 }
+
+// A chosen hero item never changes the order of the catalogue or the arrivals rail.
+export function firstPick(shop: HomeProps) {
+  const id = shop.website.homepage?.spotlightId;
+  return shop.products.find((p) => p.id === id) ?? featuredShop(shop).products[0];
+}
+export function spotlight(shop: HomeProps) {
+  const item = firstPick(shop);
+  return item ? { ...shop, products: [item, ...shop.products.filter((p) => p.id !== item.id)] } : shop;
+}

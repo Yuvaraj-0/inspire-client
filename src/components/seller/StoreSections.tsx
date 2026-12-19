@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiProduct, HomeSection, WebsiteDraft } from "@/services/api";
@@ -31,7 +31,7 @@ const visibility = {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+    <details data-editor={title} className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">
         {title}
         <ChevronDown size={16} className="group-open:rotate-180" />
@@ -46,7 +46,9 @@ export function StoreSections({
   edit,
   products,
   upload,
+  manage,
 }: {
+  manage: (product?: ApiProduct) => void;
   draft: WebsiteDraft;
   edit: (changes: Partial<WebsiteDraft>) => void;
   products: ApiProduct[];
@@ -56,6 +58,12 @@ export function StoreSections({
   const home = (patch: Partial<Home>) => edit({ homepage: { ...h, ...patch } });
   const banners = h.promotionalBanners;
   const features = h.featuredProductIds;
+  const [query, search] = useState("");
+  const choices = new Map(products.map((p) => [p.id, p]));
+  const selected = [...new Set([...features, ...choices.keys()])].filter((id) => {
+    const item = choices.get(id);
+    return !item || (item.name + " " + item.category).toLowerCase().includes(query.trim().toLowerCase());
+  });
   const categories = h.featuredCategorySections;
   const available = [...new Set([...products.map((p) => p.category), ...categories.map((c) => c.category)])];
   function move<T>(list: T[], i: number, d: number) {
@@ -119,6 +127,13 @@ export function StoreSections({
         {label}
         <select className="min-w-0" value={value} onChange={(e) => set(e.target.value)}>
           <option value="">{label === "Message link" ? "No link" : "All products"}</option>
+          {value.startsWith("/products/") && !choices.has(value.slice(10)) && (
+            <option value={value}>Unavailable product</option>
+          )}
+          {value.startsWith("/products?") &&
+            !available.includes(new URLSearchParams(value.split("?")[1]).get("category") || "") && (
+              <option value={value}>Unavailable category</option>
+            )}
           <option value="/products">Catalog</option>
           {products.map((p) => (
             <option key={p.id} value={"/products/" + p.id}>
@@ -217,6 +232,14 @@ export function StoreSections({
                   home({ promotionalBanners: move(banners, i, d) }),
                 )}
               </div>
+              <label>
+                Slide image description
+                <Input
+                  maxLength={180}
+                  value={b.alt || ""}
+                  onChange={(e) => change({ alt: e.target.value })}
+                />
+              </label>
               {file("Slide photo", "banners", b.image, (image) => change({ image }))}
               <label>
                 Slide title
@@ -274,24 +297,88 @@ export function StoreSections({
         <p className="text-xs text-slate-600">
           Select products and categories in display order. Leave blank for automatic selection.
         </p>
-        <div className="max-h-60 space-y-2 overflow-y-auto">
-          {[...new Set([...features, ...products.map((p) => p.id)])].map((id) => (
-            <label className="!flex items-center" key={id}>
-              <input
-                type="checkbox"
-                checked={features.includes(id)}
-                disabled={!features.includes(id) && features.length >= 100}
-                onChange={(e) =>
-                  home({
-                    featuredProductIds: e.target.checked
-                      ? [...features, id]
-                      : features.filter((v) => v !== id),
-                  })
-                }
-              />
-              {products.find((p) => p.id === id)?.name || "Unavailable product"}
-            </label>
-          ))}
+        <button
+          type="button"
+          className="rounded-lg bg-indigo-700 px-4 py-3 text-white"
+          onClick={() => manage()}
+        >
+          Add product
+        </button>
+        <p className="text-xs text-slate-600">
+          Product changes go live when saved. Placement and website text change when you publish.
+        </p>
+        <label>
+          Spotlight product
+          <select value={h.spotlightId} onChange={(e) => home({ spotlightId: e.target.value })}>
+            <option value="">Automatic</option>
+            {h.spotlightId && !choices.has(h.spotlightId) && (
+              <option value={h.spotlightId}>Unavailable product</option>
+            )}
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Input
+          type="search"
+          aria-label="Find a product"
+          placeholder="Search products and categories"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <div className="max-h-80 space-y-2 overflow-y-auto">
+          {!selected.length && (
+            <p>{products.length ? "No matching products" : "Add a product to start your collection."}</p>
+          )}
+          {selected.map((id) => {
+            const item = choices.get(id);
+            const index = features.indexOf(id);
+            return (
+              <div key={id} className="border-b pb-2">
+                <label className="!flex items-center [overflow-wrap:anywhere]">
+                  <input
+                    type="checkbox"
+                    checked={index >= 0}
+                    disabled={index < 0 && features.length >= 100}
+                    onChange={(e) =>
+                      home({
+                        featuredProductIds: e.target.checked
+                          ? [...features, id]
+                          : features.filter((v) => v !== id),
+                      })
+                    }
+                  />
+                  {item?.name || "Unavailable product"}
+                </label>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-800">
+                  {item && (
+                    <button
+                      type="button"
+                      aria-label={"Edit product " + item.name}
+                      onClick={() => manage(item)}
+                    >
+                      Edit product
+                    </button>
+                  )}
+                  {index >= 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => home({ featuredProductIds: features.filter((v) => v !== id) })}
+                      >
+                        Remove from section
+                      </button>
+                      {arrows(item?.name || id, index, features.length, (d) =>
+                        home({ featuredProductIds: move(features, index, d) }),
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
         <strong>Collections</strong>
         {available.map((category) => {
@@ -314,6 +401,7 @@ export function StoreSections({
                   }
                 />
                 {category}
+                {!products.some((p) => p.category === category) && " (unavailable)"}
               </label>
               {item && (
                 <>
@@ -325,6 +413,17 @@ export function StoreSections({
                       onChange={(e) => change({ displayName: e.target.value })}
                     />
                   </label>
+                  {arrows(category, categories.indexOf(item), categories.length, (d) =>
+                    home({ featuredCategorySections: move(categories, categories.indexOf(item), d) }),
+                  )}
+                  <label>
+                    Collection image description
+                    <Input
+                      maxLength={180}
+                      value={item.alt || ""}
+                      onChange={(e) => change({ alt: e.target.value })}
+                    />
+                  </label>
                   {file("Collection photo", "categories", item.image, (image) => change({ image }))}
                 </>
               )}
@@ -333,6 +432,14 @@ export function StoreSections({
         })}
       </Group>
       <Group title="Story & social links">
+        <label>
+          Story image description
+          <Input
+            maxLength={180}
+            value={about.alt || ""}
+            onChange={(e) => edit({ about: { ...about, alt: e.target.value } })}
+          />
+        </label>
         {file("Story photo", "about", about.image, (image) => edit({ about: { ...about, image } }))}
         <label>
           Brand story

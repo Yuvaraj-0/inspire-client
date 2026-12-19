@@ -1,3 +1,4 @@
+import { apiEndpoint } from "@/lib/apiEndpoint";
 import { customHost } from "@/lib/domain";
 import { rememberGoogleDestination, takeGoogleDestination } from "@/lib/authDestination";
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
@@ -22,7 +23,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-const API_BASE = import.meta.env.VITE_BASE_URL || "http://localhost:3001";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -70,7 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     const controller = new AbortController();
-    fetch(`${API_BASE}/auth/me`, {
+    fetch(apiEndpoint("/auth/me"), {
       headers: { Authorization: `Bearer ${savedToken}` },
       signal: controller.signal,
     }).then(async (res) => {
@@ -107,7 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const login = async (email: string, password: string) => {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await fetch(apiEndpoint("/auth/login"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -121,7 +121,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const register = async (email: string, password: string) => {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+    const res = await fetch(apiEndpoint("/auth/register"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -136,7 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const loginWithGoogle = (destination: string) => {
     rememberGoogleDestination(destination);
-    window.location.href = API_BASE + "/auth/google" + (import.meta.env.MODE === "storefront" ? "?site=storefront" : "");
+    window.location.href = apiEndpoint("/auth/google") + (import.meta.env.MODE === "storefront" ? "?site=storefront" : "");
   };
 
   const handleGoogleCallback = async () => {
@@ -145,7 +145,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     window.history.replaceState(window.history.state, "", window.location.pathname);
     if (!callbackToken || params.has("error")) return false;
     try {
-      const res = await fetch(`${API_BASE}/auth/me`, {
+      const res = await fetch(apiEndpoint("/auth/me"), {
         headers: { Authorization: `Bearer ${callbackToken}` },
       });
       if (!res.ok) return false;

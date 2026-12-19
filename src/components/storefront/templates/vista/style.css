@@ -1,0 +1,198 @@
+.sf[data-template="vista"] .sf-head {
+  min-height: 64px;
+}
+.sf[data-template="vista"] .sf-header,
+.sf[data-template="vista"] .sf-footer {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.sf[data-template="vista"] .sf-head nav {
+  flex: 1;
+}
+.sf[data-template="vista"] .vista-logo {
+  min-width: 0;
+  max-width: 40%;
+  text-transform: uppercase;
+}
+.sf[data-template="vista"] .sf-mark {
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.sf[data-template="vista"] .sf-main:has(.sf-hero),
+.sf[data-template="vista"] .sf-footer {
+  width: 100%;
+}
+.sf[data-template="vista"] .sf-main > .sf-hero ~ *,
+.sf[data-template="vista"] .sf-footer {
+  padding-inline: 4cqw;
+}
+.sf[data-template="vista"] .sf-hero {
+  display: block;
+  background: var(--ink);
+  color: var(--paper);
+}
+.sf[data-template="vista"] .vista-stage {
+  display: flex;
+  position: relative;
+  min-height: min(80svh, 860px);
+  align-items: end;
+}
+.sf[data-template="vista"] .sf-hero .sf-cover {
+  position: absolute;
+  inset: 0;
+}
+.sf[data-template="vista"] .sf-cover:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(45deg, #000c, transparent 70%);
+}
+.sf[data-template="vista"] .sf-copy {
+  align-self: end;
+  max-width: 63%;
+  padding: 72px 4cqw 6cqw;
+  color: white;
+}
+.sf[data-template="vista"] .sf-copy h1 {
+  font-size: clamp(36px, 5cqw, 86px);
+  letter-spacing: -0.06em;
+}
+.sf[data-template="vista"] .sf-button {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0;
+}
+.sf[data-template="vista"] .sf-spotlight {
+  position: absolute;
+  inset: auto 4cqw 5cqw auto;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 12px;
+  width: 24cqw;
+  max-width: 360px;
+  box-shadow: 0 0 0 10px #ffffff45;
+  border-radius: 0;
+}
+.sf[data-template="vista"] .sf-spotlight > div:first-child {
+  width: 100%;
+  aspect-ratio: 1.15;
+  border-radius: 0;
+}
+.sf[data-template="vista"] .sf-spot-controls {
+  justify-content: space-between;
+  padding-top: 10px;
+}
+.sf[data-template="vista"] .sf-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding-block: 3cqw;
+}
+.sf[data-template="vista"] .sf-categories strong {
+  grid-column: 1/-1;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.sf[data-template="vista"] .sf-categories a {
+  display: block;
+  padding: 0;
+  max-width: 100%;
+  border: 0;
+  font: bold clamp(18px, 2.6cqw, 46px) var(--font-heading);
+}
+.sf[data-template="vista"] .sf-categories a span {
+  display: block;
+  aspect-ratio: 2;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.sf[data-template="vista"] .sf-grid .sf-image {
+  aspect-ratio: 1.6;
+}
+.sf[data-template="vista"] .vista-index {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1fr);
+  gap: 4cqw;
+}
+.sf[data-template="vista"] .vista-index .sf-row {
+  display: block;
+}
+.sf[data-template="vista"] .vista-index .sf-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sf[data-template="vista"] .vista-index .sf-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sf[data-template="vista"] .sf-product {
+  grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
+}
+.sf[data-template="vista"] .sf-gallery .sf-photo {
+  aspect-ratio: 1.4;
+}
+.sf[data-template="vista"] .sf-buy {
+  border-left: 1px solid var(--line);
+  padding-left: 3cqw;
+}
+.sf[data-template="vista"] .sf-buy header {
+  display: flex;
+  justify-content: space-between;
+}
+.sf[data-template="vista"] .sf-summary {
+  padding: 22px;
+  border: 1px solid;
+}
+.sf-drawer[data-template="vista"] header {
+  display: grid;
+}
+.sf-drawer[data-template="vista"] .sf-actions {
+  display: none;
+}
+.sf-drawer[data-template="vista"] .sf-mobile-links a {
+  text-transform: uppercase;
+  letter-spacing: -0.05em;
+}
+@container shop (max-width:860px) {
+  .sf[data-template="vista"] .vista-stage {
+    min-height: 55svh;
+  }
+  .sf[data-template="vista"] .sf-copy {
+    max-width: 100%;
+    padding: 70px 20px 32px;
+  }
+  .sf[data-template="vista"] .sf-spotlight {
+    position: static;
+    width: 100%;
+    max-width: none;
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    box-shadow: none;
+    background: var(--tint);
+    color: var(--on-tint);
+  }
+  .sf[data-template="vista"] .sf-spotlight > div:first-child {
+    aspect-ratio: 1.6;
+  }
+  .sf[data-template="vista"] .sf-spot-controls {
+    padding: 0;
+  }
+  .sf[data-template="vista"] .vista-index {
+    display: block;
+  }
+  .sf[data-template="vista"] .vista-index .sf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .sf[data-template="vista"] .sf-product {
+    grid-template-columns: 100%;
+  }
+  .sf[data-template="vista"] .sf-buy {
+    border: 0;
+    padding: 0;
+  }
+  .sf[data-template="vista"] .vista-logo {
+    flex: 1;
+  }
+}

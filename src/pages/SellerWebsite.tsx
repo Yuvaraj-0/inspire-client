@@ -1,3 +1,5 @@
+import { destinationResolver } from "@/lib/storefrontLinks";
+import { WebsiteCopy, CatalogueDialog } from "@/components/seller/WebsiteTools";
 import { WebsiteBrand } from "@/components/seller/WebsiteBrand";
 import { StoreSections } from "@/components/seller/StoreSections";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +36,36 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const [busy, setBusy] = useState("");
   const [pendingLogo, setPendingLogo] = useState<string>();
   const previewStore = pendingLogo === undefined ? store : { ...store, logo: pendingLogo };
+  const [active, setActive] = useState("");
+  const [catalogue, manage] = useState<ApiProduct | "new">();
+  const tools = {
+    hero: "Banner", copy: "Labels", "Homepage sections": "Order",
+    "Featured selection": "Products & collections", "Slides & promotions": "Slides",
+    about: "About and contact", "Story & social links": "Story & links",
+    "FAQs & policies": "Policies", "Search & sharing": "SEO", style: "Style"
+  };
+  function focusSection(key: string, item?: string) {
+    if (busy) return;
+    const product = item && products.find(p=>p.id===item);
+    if (product) {manage(product); return;}
+    const group = ({featuredProducts:"Featured selection",categories:"Featured selection",newArrivals:"Featured selection",contact:"about",promotionalBanners:"Slides & promotions"} as Record<string,string>)[key] || key;
+    setActive(group);
+    setShowPreview(false);
+    requestAnimationFrame(()=>{
+      const panel = settings.current?.querySelector<HTMLElement>('[data-editor="'+group+'"]');
+      if(!panel) return;
+      if(panel instanceof HTMLDetailsElement) panel.open=true;
+      panel.tabIndex=-1;
+      panel.style.scrollMarginTop=(toolbar.current?.offsetHeight || 100)+14+"px";
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:"start"});
+    });
+  }
+  function refreshProducts() {
+    void cache.invalidateQueries({queryKey:["seller"],predicate:q=>["products","overview"].includes(String(q.queryKey[2]))});
+    void cache.invalidateQueries({queryKey:["public-store",store.slug]});
+    void cache.invalidateQueries({queryKey:["public-product"]});
+  }
   const [showPreview, setShowPreview] = useState(false);
   // A local choice can temporarily become locked while billing is open in another tab.
   const pendingTemplate = useRef<string>();
@@ -79,6 +111,12 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const identity=useData<Brand>("/branding",undefined,premium);
   const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:false} };
 
+  const resolve = destinationResolver(products, website);
+  const missingLink = [hero.buttonLink,announcement.link,...draft.homepage.promotionalBanners.map(b=>b.buttonLink)]
+    .some(link=>link && !resolve(link));
+  const selectedProducts = [draft.homepage.spotlightId,...draft.homepage.featuredProductIds];
+  const missingSelection = selectedProducts.some(id=>id && !products.some(p=>p.id===id)) ||
+    draft.homepage.featuredCategorySections.some(item=>!products.some(p=>p.category===item.category));
   function clearFile(key: Banner) {
     const current = files.current[key];
     if (current) URL.revokeObjectURL(current.local);
@@ -156,6 +194,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
       backgroundColor:"", textColor:"", headingFont:"", bodyFont:"" } });
   }
   return <section className="sd-site space-y-5 text-slate-950">
+    {catalogue && <CatalogueDialog product={catalogue==="new"?undefined:catalogue} close={()=>manage(undefined)} refresh={refreshProducts}/>}
     <WebsiteBrand store={store} preview={setPendingLogo} disabled={!!busy}
       primary={branding.primaryColor || template.primaryColor}/>
     <div ref={toolbar} data-editor-toolbar className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 bg-background/95 px-1 py-3 backdrop-blur">
@@ -171,6 +210,16 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
         <Button variant="outline" className="rounded-lg" disabled={!!busy || !dirty || conflict} onClick={() => save(false)}><Save/>Save draft</Button>
         <Button className="rounded-lg" disabled={!!busy || conflict || pendingLogo !== undefined} title={pendingLogo !== undefined ? "Save or cancel your logo change first" : undefined} onClick={() => save(true)}><Send/>Publish</Button>
       </div>
+      {missingSelection && <button type="button" className="text-sm text-amber-900 underline" onClick={()=>focusSection("featuredProducts")}>
+        A product or collection is unavailable. Review selections.
+      </button>}
+      {missingLink && <div role="status" className="w-full text-sm text-amber-900">
+        A linked item or page is unavailable. Review the banner and slides or{" "}
+        <button type="button" disabled={!!busy} className="underline" onClick={()=>edit({
+          hero:{...hero,buttonLink:resolve(hero.buttonLink)},announcement:{...announcement,link:resolve(announcement.link)},
+          homepage:{...draft.homepage,promotionalBanners:draft.homepage.promotionalBanners.map(b=>({...b,buttonLink:resolve(b.buttonLink)}))}
+        })}>clear unavailable links</button>.
+      </div>}
       {(error || conflict) && <div role="alert" className="w-full text-sm text-red-800">{error || "Reload the current settings before saving."} {conflict &&
         <button className="underline" onClick={() => { if (confirm("Discard local edits and reload?")) {
           bannerKeys.forEach(clearFile); setDraft(saved.draft); setTimeout(() => location.reload(), 0);
@@ -192,7 +241,15 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       <fieldset ref={settings} style={{scrollMarginTop:168}} disabled={!!busy} className={(showPreview ? "hidden lg:block " : "") +
         "min-w-0 space-y-4 text-sm [&_input]:rounded-lg [&_input]:bg-white [&_label]:grid [&_label]:gap-1.5 [&_select]:rounded-lg [&_select]:border [&_select]:p-2 [&_select]:bg-white [&_textarea]:rounded-lg [&_textarea]:bg-white"}>
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-2xl border bg-white p-4">
+          <strong className="text-base">Edit sections</strong>
+          <p className="my-2 text-xs leading-5 text-slate-600">Choose a section or select it in the preview. Select a product to edit its listing.</p>
+          <div className="flex flex-wrap gap-1">{Object.entries(tools).map(([key,label])=>
+            <button key={key} type="button" className="rounded-lg border px-2 py-2 text-xs aria-pressed:bg-indigo-700 aria-pressed:text-white" aria-pressed={active===key} onClick={()=>focusSection(key)}>{label}</button>)}</div>
+          {!products.length && <button type="button" className="mt-3 underline" onClick={()=>manage("new")}>Add your first product</button>}
+        </div>
+        <WebsiteCopy draft={draft} edit={edit}/>
+        <div data-editor="style" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between"><strong className="text-base">{template.name}</strong>
             <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs capitalize text-indigo-800">{saved.plan} plan</span></div>
           <p className="text-xs leading-5 text-slate-600">Switch designs to keep your custom colors and fonts, or reset them to {template.name} defaults.</p>
@@ -216,17 +273,23 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
               </select>
             </label>)}</div>
         </div>
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div data-editor="hero" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <strong className="block text-base">Homepage banner</strong>
           <label className="!flex items-center"><input type="checkbox" checked={hero.enabled}
             onChange={e => edit({hero:{...hero,enabled:e.target.checked}})}/>Show banner</label>
           <label>Headline<Input maxLength={150} placeholder="The latest collection" value={hero.heading}
             onChange={e => edit({hero:{...hero,heading:e.target.value}})}/></label>
           <label>Description<Textarea maxLength={500} value={hero.subheading} onChange={e => edit({hero:{...hero,subheading:e.target.value}})}/></label>
+          <label>Banner image description<Input maxLength={180} value={hero.alt || ""} onChange={e=>edit({hero:{...hero,alt:e.target.value}})}/></label>
           <label>Button text<Input maxLength={60} placeholder="Shop all products" value={hero.buttonText}
             onChange={e => edit({hero:{...hero,buttonText:e.target.value}})}/></label>
           <label>Button destination<select value={hero.buttonLink} onChange={e => edit({hero:{...hero,buttonLink:e.target.value}})}>
             <option value="">All products</option>
+            {about.enabled && <option value="/about">About</option>}
+            {contact.enabled && <option value="/contact">Contact</option>}
+            {draft.faq.enabled && <option value="/faq">FAQ</option>}
+            {hero.buttonLink.startsWith("/products/") && !products.some(p=>hero.buttonLink==="/products/"+p.id) && <option value={hero.buttonLink}>Unavailable product</option>}
+            {hero.buttonLink.startsWith("/products?") && !products.some(p=>hero.buttonLink==="/products?category="+encodeURIComponent(p.category)) && <option value={hero.buttonLink}>Unavailable category</option>}
             {products.map(p => <option key={p.id} value={"/products/"+p.id}>{p.name}</option>)}
             {[...new Set(products.map(p=>p.category))].map(c => <option key={c} value={"/products?category="+encodeURIComponent(c)}>Category · {c}</option>)}
           </select></label>
@@ -242,7 +305,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           <label>Announcement<Input maxLength={200} value={announcement.text} placeholder="Optional message above the header"
             onChange={e => edit({announcement:{...announcement,text:e.target.value,enabled:!!e.target.value.trim()}})}/></label>
         </div>
-        <details className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <details data-editor="about" className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">About & contact<ChevronDown size={16} className="group-open:rotate-180"/></summary>
           <label>About heading<Input maxLength={150} value={about.heading} onChange={e => edit({about:{...about,heading:e.target.value}})}/></label>
           <label>About your store<Textarea maxLength={2000} value={about.description} onChange={e => edit({about:{...about,description:e.target.value}})}/></label>
@@ -252,7 +315,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           <label>Business address<Textarea maxLength={600} value={contact.address} onChange={e => edit({contact:{...contact,address:e.target.value}})}/></label>
           <label className="!flex items-center"><input type="checkbox" checked={contact.enabled} onChange={e => edit({contact:{...contact,enabled:e.target.checked}})}/>Show Contact page</label>
         </details>
-        <StoreSections draft={draft} edit={edit} products={products} upload={(file,folder,done)=>{
+        <StoreSections manage={p=>manage(p??"new")} draft={draft} edit={edit} products={products} upload={(file,folder,done)=>{
           if (busy) return;
           const local=URL.createObjectURL(file);
           selections.current.set(local,{file,folder});
@@ -260,7 +323,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
         }}/>
       </fieldset>
       <div className={(showPreview ? "" : "hidden lg:block ")+"min-w-0 self-start lg:sticky lg:top-24"}>
-        <Preview store={previewStore} website={website} products={products}/>
+        <Preview selectSection={focusSection} store={previewStore} website={website} products={products}/>
       </div>
     </div>
   </section>;

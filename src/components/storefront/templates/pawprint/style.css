@@ -1,0 +1,177 @@
+.sf[data-template="pawprint"] {
+  --shape: 36px;
+}
+.sf[data-template="pawprint"] .sf-main:has(.sf-hero) {
+  width: 100%;
+}
+.sf[data-template="pawprint"] .sf-header {
+  background: none;
+  border: none;
+  backdrop-filter: none;
+  padding: 14px 0;
+}
+.sf[data-template="pawprint"] .sf-head {
+  background: var(--tint);
+  color: var(--on-tint);
+  padding: 4px 2cqw;
+  border-radius: 22px;
+  min-height: 68px;
+}
+.sf[data-template="pawprint"] .sf-head nav {
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sf[data-template="pawprint"] .sf-hero {
+  display: flex;
+  min-height: min(84svh, 820px);
+  justify-content: center;
+  align-items: center;
+  padding: 132px 12px 80px;
+  border-radius: 0;
+  background: var(--brand);
+}
+.sf[data-template="pawprint"] .sf-main > .sf-hero:first-child {
+  margin-top: -96px;
+}
+.sf[data-template="pawprint"] .sf-hero .sf-cover {
+  position: absolute;
+  inset: 0;
+}
+.sf[data-template="pawprint"] .sf-hero > .sf-reel {
+  inset: auto 16px 16px auto;
+}
+.sf[data-template="pawprint"] .paw-sign {
+  border-radius: 28px;
+  background: var(--tint);
+  color: var(--on-tint);
+  position: relative;
+  max-width: min(90%, 460px);
+}
+.sf[data-template="pawprint"] .sf-copy {
+  padding: clamp(20px, 3cqw, 54px);
+  text-align: center !important;
+}
+.sf[data-template="pawprint"] .sf-copy h1 {
+  font-size: clamp(36px, 4.6cqw, 68px);
+  line-height: 0.99;
+  letter-spacing: -0.065em;
+  font-weight: 900;
+}
+.sf[data-template="pawprint"] .sf-hero .sf-button {
+  border: 4px solid var(--tint);
+  min-height: 88px;
+  min-width: 94px;
+  max-width: 100%;
+  padding: 15px;
+  line-height: 1.2;
+  margin-bottom: -74px;
+  border-radius: 75px;
+}
+.sf[data-template="pawprint"] .sf-button svg {
+  display: none;
+}
+.sf[data-template="pawprint"] .sf-main > .sf-hero ~ * {
+  padding-inline: 4cqw;
+}
+.sf[data-template="pawprint"] .sf-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: 40px;
+  gap: 18px;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.sf[data-template="pawprint"] .sf-categories strong {
+  grid-column: 1/-1;
+  margin: auto;
+  font: bold clamp(24px, 3cqw, 48px) var(--font-heading);
+}
+.sf[data-template="pawprint"] .sf-categories a {
+  display: grid;
+  max-width: 100%;
+  padding: 10px 10px 22px;
+  background: var(--tint);
+  color: var(--on-tint);
+  border: none;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.sf[data-template="pawprint"] .sf-categories a span {
+  width: 100%;
+  aspect-ratio: 1.1;
+  border-radius: 30px;
+}
+.sf[data-template="pawprint"] .paw-product {
+  padding: 12px;
+  background: var(--shade);
+  border-radius: 26px;
+}
+.sf[data-template="pawprint"] .sf-item h3 {
+  margin-top: 14px;
+  font-weight: 800;
+}
+.sf[data-template="pawprint"] .sf-image {
+  aspect-ratio: 1;
+}
+.sf[data-template="pawprint"] .paw-tabs,
+.sf[data-template="pawprint"] .paw-panel {
+  padding: clamp(16px, 2.5cqw, 44px);
+  background: var(--tint);
+  color: var(--on-tint);
+  border-radius: 26px;
+  margin-bottom: 26px;
+}
+.sf[data-template="pawprint"] .sf-catalog .sf-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sf[data-template="pawprint"] .sf-bag li {
+  background: var(--shade);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+.sf-drawer[data-template="pawprint"] .sf-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sf-drawer[data-template="pawprint"] .sf-directory a {
+  background: var(--tint);
+  color: var(--on-tint);
+  padding: 8px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.sf-drawer[data-template="pawprint"] .sf-directory img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+@container shop (max-width:720px) {
+  .sf[data-template="pawprint"] .sf-categories,
+  .sf[data-template="pawprint"] .sf-catalog .sf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sf[data-template="pawprint"] .sf-categories a {
+    font-size: 16px;
+    border-radius: 22px;
+  }
+  .sf[data-template="pawprint"] .sf-hero {
+    padding: 115px 12px 90px;
+  }
+  .sf[data-template="pawprint"] .sf-hero .sf-copy h1 {
+    font-size: clamp(29px, 9cqw, 46px);
+  }
+  .sf[data-template="pawprint"] .sf-hero .sf-button {
+    min-height: 66px;
+  }
+  .sf[data-template="pawprint"] .sf-head {
+    padding-inline: 14px;
+  }
+  .sf[data-template="pawprint"] .sf-main > .sf-hero:first-child {
+    margin-top: -88px;
+  }
+}
