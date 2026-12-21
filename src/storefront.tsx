@@ -25,9 +25,10 @@ export function OpenStore() {
   const [invalid, setInvalid] = useState(false);
   return <main className="min-h-[100svh] grid place-items-center bg-[#f4f4ef] text-[#212e29] p-5">
     <section className="w-full max-w-md">
-      <div className="mb-12 flex gap-2.5 items-center font-bold tracking-tight text-xl">
+      <div className="flex gap-2.5 items-center font-bold tracking-tight text-xl">
         <img src="/techvstore.svg" width="36" height="36" alt="" />TechVStore
       </div>
+      <p className="mt-4 mb-10 text-[#53655c]">Shop independent stores and track your orders, or set up a storefront to sell your own products.</p>
       <h1 className="font-heading text-4xl tracking-tight font-bold">Open a store</h1>
       <p className="mt-3 mb-7 text-[#53655c]">Enter the store code from the link your seller shared with you.</p>
       <form onSubmit={event => {
@@ -49,6 +50,9 @@ export function OpenStore() {
         <a className="hover:underline" href="https://techvstore-dashboard.vercel.app/signin">Seller sign in</a>
         <a className="inline-flex items-center gap-1 hover:underline" href="https://techvstore-dashboard.vercel.app/signup">Create a store <ArrowRight size={15}/></a>
       </nav>
+      <footer className="mt-8 text-sm text-[#53655c]">
+        <a className="underline underline-offset-4" href="/privacy">Privacy policy</a>
+      </footer>
     </section>
   </main>;
 }

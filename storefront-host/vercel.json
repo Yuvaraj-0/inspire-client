@@ -16,6 +16,11 @@
   ],
   "rewrites": [
     {
+      "source": "/privacy",
+      "has": [{ "type": "host", "value": "techvstore.vercel.app" }],
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
