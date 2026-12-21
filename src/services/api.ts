@@ -256,7 +256,8 @@ export interface StoreTemplate extends BrandStyle {
 export type HomeSection = "hero" | "categories" | "featuredProducts" | "newArrivals" | "promotionalBanners" | "about" | "contact";
 export type PolicyKey = "shippingPolicy" | "returnPolicy" | "privacyPolicy" | "termsAndConditions";
 export interface WebsiteDraft {
-  labels: Record<"home"|"products"|"about"|"contact"|"featured"|"categories"|"arrivals"|"footer"|"contactHeading"|"viewAll"|"storyLink", string>;
+  labels: Record<"home"|"products"|"about"|"contact"|"featured"|"categories"|"arrivals"|"footer"|"contactHeading"|"viewAll"|"storyLink", string>
+    & Partial<Record<import("@/lib/storefrontCopy").CopyKey, string>>;
   accents: Record<string, { caption: string; benefits: string[] }>;
   homepage: {
     autoplay: boolean; slideSeconds: number; customOrder: boolean;
@@ -282,6 +283,7 @@ export interface WebsiteDraft {
   contact: { enabled: boolean; email: string; phone: string; address: string; workingHours: string; mapLink: string };
 }
 export interface SellerWebsite {
+  templateAccess?: Record<Plan, string[]>;
   revision: number; lastPublishedAt: string | null; usingFallback: boolean; plan: Plan;
   catalog: StoreTemplate[]; retainedTemplate?: string; publishedTemplate: string;
   templates: StoreTemplate[]; fonts: string[]; draft: WebsiteDraft;

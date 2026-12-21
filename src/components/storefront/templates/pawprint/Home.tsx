@@ -105,7 +105,7 @@ export function Detail(c: DetailProps) {
           {c.options}
           {c.buy}
         </div>
-        {c.description && <Accordion title="Product information">{c.description}</Accordion>}
+        {c.description && <Accordion title={c.labels?.details || "Product information"}>{c.description}</Accordion>}
         {c.specs}
       </div>
     </div>

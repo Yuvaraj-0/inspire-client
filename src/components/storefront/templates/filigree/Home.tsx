@@ -32,7 +32,7 @@ export function Header(c: Chrome) {
   return (
     <div className="sf-head sf-width">
       {c.brand}
-      {c.directory && <Disclosure label="Collections">{c.directory}</Disclosure>}
+      {c.directory && <Disclosure label={c.website.labels?.menu || "Collections"}>{c.directory}</Disclosure>}
       {c.nav}
       {c.tools}
       {c.menu}

@@ -132,7 +132,7 @@ export function StoreFrame({
     <div className="sf-actions">
       <Link
         to={root + "/products?search="}
-        aria-label="Search products"
+        aria-label={copy?.search || "Search products"}
         aria-haspopup={overlaySearch && !preview ? "dialog" : undefined}
         onClick={(e) => {
           if (overlaySearch && !preview && !e.metaKey && !e.ctrlKey) {
@@ -146,7 +146,7 @@ export function StoreFrame({
       {account}
       <Link
         className="sf-cart"
-        aria-label={"Cart (" + count + ")"}
+        aria-label={(copy?.cartLink || "Cart") + " (" + count + ")"}
         data-count={count}
         aria-haspopup={drawer && pathname !== root + "/cart" ? "dialog" : undefined}
         to={root + "/cart"}
@@ -158,7 +158,7 @@ export function StoreFrame({
         }}
       >
         <ShoppingBag size={18} />
-        Cart ({count})
+        {copy?.cartLink || "Cart"} ({count})
       </Link>
     </div>
   );
@@ -229,7 +229,7 @@ export function StoreFrame({
   const close = () => open(undefined);
   return (
     <div className="sf" data-template={id} data-layout={website.template.layout} style={style}>
-      <DesignContext.Provider value={{ layout, id, preview, quick: quickView ? open : undefined }}>
+      <DesignContext.Provider value={{ layout, id, preview, labels: copy, quick: quickView ? open : undefined }}>
         {failed && (
           <div role="alert">
             Could not load storefront design. <button onClick={() => location.reload()}>Reload</button>
@@ -260,12 +260,12 @@ export function StoreFrame({
         )}
         {!preview && panel === "search" && <SearchPanel shop={shop} close={close} />}
         {!preview && panel === "cart" && (
-          <Panel title="Shopping bag" kind="bag" close={close}>
+          <Panel title={copy?.cartTitle || "Shopping bag"} kind="bag" close={close}>
             {cart}
           </Panel>
         )}
         {!preview && panel && typeof panel === "object" && (
-          <Panel title="Quick view" kind="quick" close={close}>
+          <Panel title={copy?.quickView || "Quick view"} kind="quick" close={close}>
             {quickView?.(panel)}
           </Panel>
         )}
@@ -378,7 +378,7 @@ function CardPhoto({ product }: { product: ApiProduct }) {
 }
 
 export function ProductGrid({ products, root }: { products: ApiProduct[]; root: string }) {
-  const { layout, quick, preview } = useDesign();
+  const { layout, quick, preview, labels } = useDesign();
   if (!layout) return null;
   const { Card } = layout;
   return (
@@ -407,10 +407,10 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
                   aria-haspopup="dialog"
                   type="button"
                   disabled={preview}
-                  aria-label={label + " · " + product.name}
+                  aria-label={(labels?.quickView || label) + " · " + product.name}
                   onClick={() => quick?.({ product, color })}
                 >
-                  {label}
+                  {labels?.quickView || label}
                   <ArrowUpRight size={16} />
                 </button>
               )}

@@ -47,10 +47,37 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
   await editor.getByLabel("Page content", { exact: true }).fill("Delivery by courier");
   await editor.getByText("Search & sharing", { exact: true }).click();
   await editor.getByLabel("Site title").fill("Indigo studio");
+  await button(editor, "Page text").click();
+  const editPage = editor.getByRole("combobox", { name: "Edit page", exact: true });
+  const preview = editor.locator(".tg-preview");
+  const writes = [];
+  function watch(request) {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) writes.push(new URL(request.url()).pathname);
+  }
+  editor.on("request", watch);
+  for (const [page, label, value] of [
+    ["products", "Catalogue heading", "Denim collection"],
+    ["product", "Note on every product", "Cut and sewn in Chennai"],
+    ["faq", "FAQ heading", "Good to know"],
+    ["cart", "Cart heading", "Your selection"],
+    ["checkout", "Checkout message", "We dispatch on Mondays"],
+  ]) {
+    await editPage.selectOption(page);
+    await editor.getByLabel(label, { exact: true }).fill(value);
+    if (viewport.width < 1024) await button(editor, "Preview").click();
+    await expect(preview.getByLabel("Preview page")).toHaveValue(page);
+    await expect(preview.locator(".sf-main")).toContainText(value);
+    if (viewport.width < 1024) await button(editor, "Edit").click();
+  }
+  assert.deepEqual(writes, []);
+  editor.off("request", watch);
+  await editor.getByLabel("After the order", { exact: true }).fill("Thank you for supporting our workshop");
+  await editPage.selectOption("home");
   await button(editor, "Save draft").click();
   await editor.getByText("Draft saved privately").waitFor();
   const before = await call("/api/public/studio/website");
   assert.equal(before.faq, null);
+  assert.equal(before.labels.checkoutNote, "");
   assert.equal(before.homepage.promotionalBanners.length, 0);
   await button(editor, "Publish").click();
   await editor.getByText("Published to your storefront").waitFor();
@@ -66,11 +93,13 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
     "/s/studio/products/" + insertedId,
   );
   await shopper.getByRole("link", { name: "FAQs", exact: true }).click();
+  await shopper.getByRole("heading", { name: "Good to know" }).waitFor();
   await shopper.getByText("Where do you ship?").click();
   await shopper.getByText("Across India").waitFor();
   await shopper.getByRole("link", { name: "Shipping", exact: true }).click();
   await shopper.getByText("Delivery by courier").waitFor();
   await shopper.goto(root + "/products");
+  await shopper.getByRole("heading", { name: "Denim collection" }).waitFor();
   await button(shopper, "Refine").click();
   const panel = shopper.getByRole("dialog", { name: "Refine products" });
   await panel.getByLabel("Size").selectOption("L");
@@ -93,7 +122,14 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
   // preserving a private banner while its live variant price changes.
   await call("/api/billing/development-plan", token, { plan: "basic" });
   await editor.reload();
-  await button(editor, "Relay").click();
+  await button(editor, "Studio").click();
+  await button(editor.locator('[data-design="relay"]'), "View demo").click();
+  const demo = editor.getByRole("dialog", { name: "Relay demo" });
+  await expect(demo.locator(".sf-copy h1")).toHaveText("Turn up the everyday");
+  await button(demo, "Apply template").click();
+  await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("A closer look");
+  await button(editor, "All").click();
+  await button(editor, "Edit banner").click();
   await editor.getByLabel("Headline", { exact: true }).fill("Summer studio");
   await editor.getByLabel("Button text", { exact: true }).fill("Shop summer");
   await button(editor, "Labels").click();
@@ -127,6 +163,10 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
   await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Summer studio");
   await button(editor, "Save draft").click();
   await editor.getByText("Draft saved privately").waitFor();
+  const saved = (await call("/api/seller/website", token)).draft;
+  assert.equal(saved.template, "relay");
+  assert.equal(saved.hero.heading, "Summer studio");
+  assert.doesNotMatch(JSON.stringify(saved), /sample-|Voltpoint|Turn up the everyday/);
   assert.equal((await call("/api/public/studio/website")).hero.heading, "A closer look");
   await editor.reload();
   await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Summer studio");
@@ -143,11 +183,15 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
   await guest.locator('[data-template="relay"] .sf-copy h1', { hasText: "Summer studio" }).waitFor();
   await guest.getByText("Hand sewn", { exact: true }).waitFor();
   await guest.locator(".sf-categories a").first().click();
+  await guest.getByRole("heading", { name: "Denim collection" }).waitFor();
   await guest.locator(".sf-item h3").first().click();
   await guest.reload();
+  await guest.getByText("Cut and sewn in Chennai").waitFor();
   await guest.getByLabel("Color").selectOption("Navy");
   await button(guest, "Add to cart").click();
+  await guest.getByRole("heading", { name: "Your selection" }).waitFor();
   await guest.getByRole("link", { name: "Checkout", exact: true }).click();
+  await guest.getByText("We dispatch on Mondays").waitFor();
   for (const [label, value] of [
     ["Full name", "Test buyer"],
     ["Email address", "fixture@example.test"],
@@ -160,6 +204,7 @@ module.exports = async function studio({ viewport, call, newContext, mongoose, w
     await guest.getByLabel(label).fill(value);
   await button(guest, "Place order").click();
   await guest.getByRole("heading", { name: "Order confirmed" }).waitFor();
+  await guest.getByText("Thank you for supporting our workshop").waitFor();
   console.log(
     "PASS template switching, catalogue edits, private banner, publish and guest order",
     viewport.width,

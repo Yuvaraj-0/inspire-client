@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ApiProduct, WebsiteDraft } from "@/services/api";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { copyFields, copyPages, isPolicyPage, type CopyKey, type CopyPage } from "@/lib/storefrontCopy";
 import ProductEditor from "./ProductEditor";
 
 const fields = {
@@ -64,6 +66,49 @@ export function WebsiteCopy({
           />
         </label>
       ))}
+    </details>
+  );
+}
+
+export function PageCopy({ draft, edit, page, select, focus }: {
+  draft: WebsiteDraft;
+  edit: (v: Partial<WebsiteDraft>) => void;
+  page: CopyPage;
+  select: (page: CopyPage) => void;
+  focus: (section: string) => void;
+}) {
+  const links = {
+    home: ["hero", "Edit homepage banner"],
+    products: ["Featured selection", "Manage products & collections"],
+    product: ["Featured selection", "Edit individual products"],
+    about: ["about", "Edit About page"],
+    contact: ["about", "Edit contact information"],
+    faq: ["FAQs & policies", "Edit questions & policies"],
+  } as const;
+  const link = isPolicyPage(page) ? ["FAQs & policies", "Edit policy title and content"] :
+    page === "cart" || page === "checkout" ? null : links[page];
+  return (
+    <details data-editor="pageCopy" className="space-y-4 rounded-2xl border bg-white p-5">
+      <summary className="cursor-pointer text-base font-semibold">Page text & buttons</summary>
+      <label>
+        Edit page
+        <select value={page} onChange={e => select(e.target.value as CopyPage)}>
+          {Object.entries(copyPages).map(([value, title]) => <option value={value} key={value}>{title}</option>)}
+        </select>
+      </label>
+      <p className="text-xs leading-5 text-slate-600">
+        {isPolicyPage(page) ? "Enable this policy in FAQs & policies to show it in your store footer." :
+          "Leave blank for the template default. Some labels appear only on certain designs."}
+      </p>
+      {link && <button type="button" className="font-medium text-indigo-700 underline" onClick={() => focus(link[0])}>{link[1]}</button>}
+      {!isPolicyPage(page) && Object.entries(copyFields[page]).map(([key, [name, hint, limit = 50]]) => {
+        const Field = limit > 50 ? Textarea : Input;
+        return <label key={key}>
+          {name}
+          <Field maxLength={limit} placeholder={hint} value={draft.labels[key as CopyKey] ?? ""}
+            onChange={e => edit({ labels: { ...draft.labels, [key]: e.target.value } })}/>
+        </label>;
+      })}
     </details>
   );
 }

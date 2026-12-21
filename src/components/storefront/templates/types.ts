@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode, type ComponentType } from "react";
-import type { ApiProduct } from "@/services/api";
+import type { ApiProduct, PublicWebsite } from "@/services/api";
 import type { HomeProps } from "./registry";
 
 export type Chrome = HomeProps & {
@@ -34,6 +34,7 @@ export type ListingProps = {
   shop: HomeProps;
 };
 export type DetailProps = {
+  labels?: PublicWebsite["labels"];
   product: ApiProduct;
   gallery: ReactNode;
   name: ReactNode;
@@ -53,6 +54,7 @@ export type GalleryProps = {
   position: number;
 };
 export type CartProps = {
+  labels?: PublicWebsite["labels"];
   heading: ReactNode;
   items: ReactNode;
   lines: {
@@ -84,6 +86,7 @@ export const DesignContext = createContext<{
   layout?: Layout;
   id?: string;
   preview: boolean;
+  labels?: PublicWebsite["labels"];
   quick?: (q: Quick) => void;
 }>({
   preview: true,

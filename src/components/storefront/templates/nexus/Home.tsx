@@ -33,7 +33,7 @@ export default function Home(shop: HomeProps) {
               <button key={category} aria-pressed={category === choice} onClick={() => select(category)}>
                 {homepage?.featuredCategorySections.find((c) => c.category === category)?.displayName ||
                   category ||
-                  "All"}
+                  shop.website.labels?.allCategories || "All"}
                 <small>{category ? counts.get(category) : shop.products.length}</small>
               </button>
             ))}
@@ -52,7 +52,7 @@ export function Header(c: Chrome) {
     <div className="sf-head sf-width">
       {c.menu}
       {c.brand}
-      {c.directory && <Disclosure label="Explore">{c.directory}</Disclosure>}
+      {c.directory && <Disclosure label={c.website.labels?.menu || "Explore"}>{c.directory}</Disclosure>}
       {c.nav}
       {c.tools}
     </div>
@@ -65,7 +65,7 @@ export function Mobile(c: Chrome) {
       {c.nav}
       {c.directory && (
         <>
-          <h3>Browse by type</h3>
+          <h3>{c.website.labels?.browse || "Browse by type"}</h3>
           {c.directory}
         </>
       )}
@@ -77,7 +77,7 @@ export function Footer(c: Chrome) {
     <>
       {c.mark}
       {c.nav}
-      <Link to={c.root + "/products?search="}>Find a product ↗</Link>
+      <Link to={c.root + "/products?search="}>{c.website.labels?.search || "Find a product"} ↗</Link>
       <BackTop />
       {c.legal}
     </>
@@ -163,7 +163,7 @@ export function Detail(c: DetailProps) {
         <div className="nx-data">
           <Facts product={c.product} />
           {c.specs}
-          {c.description && <Accordion title="Description">{c.description}</Accordion>}
+          {c.description && <Accordion title={c.labels?.details || "Description"}>{c.description}</Accordion>}
         </div>
         {c.options}
         <div className="nx-buy">
@@ -202,7 +202,7 @@ export function Bag(c: CartProps) {
         <aside>
           <details>
             <summary>
-              Order details · {c.count} {c.count === 1 ? "unit" : "units"}
+              {c.labels?.summaryTitle || "Order details"} · {c.count} {c.count === 1 ? "unit" : "units"}
             </summary>
             {c.lines.map((l, i) => (
               <p key={l.key}>

@@ -59,6 +59,25 @@
 .sf-row { justify-content:space-between; gap:16px; margin-bottom:26px; }
 .sf-row :is(h1,h2),.sf-info h1 { font-size:clamp(28px,3.1cqw,50px); font-weight:600; line-height:1.15; letter-spacing:-.05em; }
 .sf-row a { flex-shrink:0; }
+.sf .sf-page-note {
+  margin: 10px 0 18px;
+  max-width: 65ch;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sf :is(.sf-buy, .sf-cart-wrap, .sf-info, .sf-row, .co-page, .co-confirm) {
+  overflow-wrap: anywhere;
+}
+.sf .sf-row a { max-width: 50%; }
+.sf :is(.sf-purchase, .sf-checkout-actions) :is(.sf-add, .sf-direct, a) {
+  white-space: normal;
+  height: auto;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .sf-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:36px 22px; }
 .sf-image { aspect-ratio:4/5; border-radius:calc(var(--curve) * .6); }
 .sf-image span { position:absolute; right:15px; bottom:15px; padding:10px; border-radius:50%; background:var(--paper); }

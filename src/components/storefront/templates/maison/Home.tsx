@@ -42,7 +42,7 @@ export function Header(c: Chrome) {
   return (
     <div className="sf-width sf-head">
       {c.menu}
-      {c.directory && <Disclosure label="Index">{c.directory}</Disclosure>}
+      {c.directory && <Disclosure label={c.website.labels?.menu || "Index"}>{c.directory}</Disclosure>}
       {c.brand}
       {c.nav}
       {c.tools}
@@ -56,7 +56,7 @@ export function Mobile(c: Chrome) {
         <Cover shop={c} />
       </div>
       {c.mark}
-      <Accordion title="Collection index">{c.directory}</Accordion>
+      <Accordion title={c.website.labels?.menu || "Collection index"}>{c.directory}</Accordion>
       {c.nav}
     </>
   );
@@ -100,7 +100,7 @@ export function Listing(c: ListingProps) {
       {c.heading}
       <div className={"ma-index" + (list ? " ma-list" : "")}>
         <aside className="sf-sidebar">
-          <h2>Collection index</h2>
+          <h2>{c.shop.website.labels?.browse || "Collection index"}</h2>
           {c.tabs}
           {c.sort}
         </aside>
@@ -138,7 +138,7 @@ export function Detail(c: DetailProps) {
             {c.price}
             {c.wish}
           </div>
-          {c.description && <Accordion title="Product information">{c.description}</Accordion>}
+          {c.description && <Accordion title={c.labels?.details || "Product information"}>{c.description}</Accordion>}
           {c.specs}
         </div>
         <div className="ma-order">
@@ -184,7 +184,7 @@ export function Bag(c: CartProps) {
           </tbody>
         </table>
         <aside className="sf-summary">
-          <small className="sf-overline">Order summary</small>
+          <small className="sf-overline">{c.labels?.summaryTitle || "Order summary"}</small>
           {c.summary}
           {c.actions}
         </aside>

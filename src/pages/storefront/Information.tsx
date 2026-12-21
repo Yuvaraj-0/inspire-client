@@ -11,7 +11,7 @@ export function FurtherLinks({ shop }: { shop: HomeProps }) {
   const root = "/s/" + shop.store.slug;
   return (
     <div className="sf-width sf-further">
-      {faq?.enabled && faq.items.length > 0 && <Link to={root + "/faq"}>FAQs</Link>}
+      {faq?.enabled && faq.items.length > 0 && <Link to={root + "/faq"}>{shop.website.labels?.faqLink || "FAQs"}</Link>}
       {pages.map(
         ([key, path, title]) =>
           policies?.[key]?.enabled &&
@@ -34,13 +34,14 @@ export function FurtherLinks({ shop }: { shop: HomeProps }) {
   );
 }
 
-export function StoreDetails() {
+export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
   const {
     root,
     store,
-    website: { about, contact, faq, policies },
+    website: { about, contact, faq, policies, labels },
   } = useShop();
-  const path = useLocation().pathname.split("/").filter(Boolean).pop();
+  const { pathname } = useLocation();
+  const path = previewPath || pathname.split("/").filter(Boolean).pop();
   const page = pages.find(([, slug]) => slug === path);
   const policy = page && policies?.[page[0]];
   return (
@@ -55,13 +56,13 @@ export function StoreDetails() {
           {about.image && <img src={about.image} alt={about.alt || ""} />}
           {about.brandStory && (
             <div>
-              <h2>Our story</h2>
+              <h2>{labels?.storyTitle || "Our story"}</h2>
               <p>{about.brandStory}</p>
             </div>
           )}
           {about.mission && (
             <div>
-              <h2>Our mission</h2>
+              <h2>{labels?.missionTitle || "Our mission"}</h2>
               <p>{about.mission}</p>
             </div>
           )}
@@ -70,7 +71,8 @@ export function StoreDetails() {
         contact?.enabled &&
         (contact.phone || contact.email || contact.address || contact.mapLink || contact.workingHours) ? (
         <div className="sf-contact-page">
-          <h1>Contact us</h1>
+          <h1>{labels?.contactTitle || "Contact us"}</h1>
+          {labels?.contactIntro && <p className="sf-page-note">{labels.contactIntro}</p>}
           <div>
             {contact.email && (
               <a href={"mailto:" + contact.email}>
@@ -86,14 +88,15 @@ export function StoreDetails() {
             {contact.workingHours && <p>{contact.workingHours}</p>}
             {contact.mapLink && (
               <a href={contact.mapLink} rel="noreferrer" target="_blank">
-                View map <ArrowUpRight />
+                {labels?.mapLink || "View map"} <ArrowUpRight />
               </a>
             )}
           </div>
         </div>
       ) : path === "faq" && faq?.enabled && faq.items.length ? (
         <>
-          <h1>Frequently asked questions</h1>
+          <h1>{labels?.faqTitle || "Frequently asked questions"}</h1>
+          {labels?.faqIntro && <p className="sf-page-note">{labels.faqIntro}</p>}
           {faq.items.map((item, i) => (
             <details key={i}>
               <summary>
@@ -109,14 +112,21 @@ export function StoreDetails() {
           <h1>{policy.heading || page?.[2]}</h1>
           <p>{policy.content}</p>
         </>
+      ) : previewPath ? (
+        <p className="sf-page-note">
+          {page ? `Enable ${page[2]} and add the policy text in FAQs & policies to preview it here.` :
+            path === "faq" ? "Enable the FAQ page and add a question in FAQs & policies." :
+            path === "contact" ? "Add your contact details and select Show Contact page in About & contact." :
+            "Add your store description and select Show About page in About & contact."}
+        </p>
       ) : (
         <>
           <h1>Page unavailable</h1>
-          <Link to={root}>Back to store</Link>
+          <Link to={root}>{labels?.backToShop || "Back to store"}</Link>
         </>
       )}
       <Link className="sf-continue" to={root + "/products"}>
-        Explore products →
+        {labels?.explore || "Explore products"} →
       </Link>
     </section>
   );

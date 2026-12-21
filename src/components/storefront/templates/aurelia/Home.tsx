@@ -25,7 +25,7 @@ export default function Home(shop: HomeProps) {
       )}
       <Shelf shop={featured} />
       {featured.products.length > 1 && (
-        <Feature shop={featured} product={featured.products[2] || featured.products[0]} caption="In detail" />
+        <Feature shop={featured} product={featured.products[2] || featured.products[0]} caption={shop.website.labels?.spotlight || "In detail"} />
       )}
       <Story shop={shop} />
       {shop.website.contact?.enabled &&
@@ -35,8 +35,8 @@ export default function Home(shop: HomeProps) {
           shop.website.contact.mapLink) && (
           <section className="au-concierge">
             <Diamond strokeWidth={1} aria-hidden />
-            <h2>Personal assistance</h2>
-            <Link to={"/s/" + shop.store.slug + "/contact"}>Contact the boutique ↗</Link>
+            <h2>{shop.website.labels?.care || "Personal assistance"}</h2>
+            <Link to={"/s/" + shop.store.slug + "/contact"}>{shop.website.labels?.contactHeading || "Contact the boutique"} ↗</Link>
           </section>
         )}
     </HomeSections>
@@ -53,7 +53,7 @@ export function Header(c: Chrome) {
       </div>
       <div className="sf-nav-belt">
         {c.nav}
-        {c.directory && <Disclosure label="Collections">{c.directory}</Disclosure>}
+        {c.directory && <Disclosure label={c.website.labels?.menu || "Collections"}>{c.directory}</Disclosure>}
       </div>
     </>
   );
@@ -66,7 +66,7 @@ export function Mobile(c: Chrome) {
         <Cover shop={c} />
       </div>
       {c.nav}
-      <Accordion title="Collections">{c.directory}</Accordion>
+      <Accordion title={c.website.labels?.menu || "Collections"}>{c.directory}</Accordion>
     </>
   );
 }
@@ -125,7 +125,7 @@ export function Detail(c: DetailProps) {
         </div>
         {c.options}
         {c.buy}
-        {c.description && <Accordion title="About this piece">{c.description}</Accordion>}
+        {c.description && <Accordion title={c.labels?.details || "About this piece"}>{c.description}</Accordion>}
         {c.specs}
         {c.wish}
       </article>
@@ -157,7 +157,7 @@ export function Bag(c: CartProps) {
         ))}
       </div>
       <aside className="sf-summary">
-        <small className="sf-overline">Order summary</small>
+        <small className="sf-overline">{c.labels?.summaryTitle || "Order summary"}</small>
         {c.summary}
         {c.actions}
       </aside>

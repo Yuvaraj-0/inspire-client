@@ -230,8 +230,29 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     assert.equal(await editor.locator("[data-design] .tg-buttons button.tg-primary").count(), count);
   };
   await checkAccess(1);
+  const studio = ["relay", "haven", "filigree", "confetti", "pawprint", "vista", "halftone"];
+  const checkStudio = async (included) => {
+    await btn("Studio").click();
+    await editor.locator(".tg-studio-grid").waitFor();
+    assert.deepEqual(await editor.locator("[data-design]").evaluateAll(cards => cards.map(c => c.dataset.design)), studio);
+    assert.equal(await editor.locator("[data-design] .tg-buttons button.tg-primary").count(), included);
+  };
+  await checkStudio(0);
+  const demo = editor.getByRole("dialog");
+  await btn("View demo", card("relay")).click();
+  await expect(demo.locator(".sf-copy h1")).toHaveText("Turn up the everyday");
+  assert.equal(await btn("Apply template", demo).count(), 0);
+  await btn("My store", demo).click();
+  await expect(demo.locator(".sf-copy h1")).toHaveText(heading);
+  await btn("Close demo", demo).click();
+  await btn("Free").click();
+  assert.equal(await editor.locator("[data-design]").count(), 1);
+  await btn("Basic").click();
+  assert.deepEqual(await editor.locator("[data-design]").evaluateAll(cards => cards.map(c => c.dataset.design)),
+    ["orbit", "eclipse", "prism", "relay", "haven", "filigree"]);
+  assert.equal(await editor.getByRole("link", { name: "Upgrade", exact: true }).count(), 5);
   await btn("Premium").click();
-  assert.equal(await editor.locator("[data-design]").count(), 11);
+  await checkAccess(1);
   await editor.getByLabel("Search templates").fill("lumiere");
   assert.equal(await editor.locator("[data-design]").count(), 1);
   await editor.getByLabel("Headline").fill("Private changes");
@@ -245,6 +266,13 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
   await modal.locator(".sf-copy h1", { hasText: "Private changes" }).waitFor();
   assert.equal(await btn("Apply template", modal).count(), 0);
   assert.equal(await modal.getByRole("link", { name: "View plans" }).getAttribute("target"), "_blank");
+  for (const [page, selector] of [
+    ["products", ".sf-catalog"], ["product", ".sf-add"], ["cart", ".sf-cart-wrap"],
+    ["checkout", ".co-page"], ["home", ".sf-copy"],
+  ]) {
+    await modal.getByLabel("Preview page").selectOption(page);
+    await modal.locator(selector).first().waitFor();
+  }
   for (const [device, size] of [
     ["Mobile", 390],
     ["Tablet", 768],
@@ -295,6 +323,19 @@ module.exports = async ({ api, web, call, newContext, viewport, mongoose }) => {
     await editor.reload();
     await btn("Prism").waitFor();
     await checkAccess(count);
+    await checkStudio(plan === "basic" ? 3 : 7);
+    const id = plan === "basic" ? "relay" : "vista";
+    await btn("View demo", card(id)).click();
+    await btn("Apply template", modal).click();
+    await expect(editor.locator(".tg-preview [data-template=" + id + "] .sf-copy h1")).toHaveText(heading);
+    await btn("Edit products").click();
+    await btn("Edit product Field Jacket").waitFor();
+    await btn("Edit page text").click();
+    await editor.getByLabel("Catalogue heading", { exact: true }).waitFor();
+    await btn("Edit banner").click();
+    assert.equal(await editor.getByLabel("Headline", { exact: true }).inputValue(), heading);
+    await btn("All").click();
+    await btn("Orbit").click();
   }
   await editor.locator(".tg-preview .sf-copy h1").waitFor();
   await capture(editor, "templates-editor");

@@ -45,6 +45,10 @@ export function OpenStore() {
         </div>
         {invalid && <p role="alert" className="text-red-800 mt-2">Use 3–30 letters, numbers or hyphens.</p>}
       </form>
+      <nav aria-label="Seller access" className="mt-8 flex flex-wrap items-center gap-5 border-t border-[#d9dfd9] pt-5 text-sm font-medium text-[#214736]">
+        <a className="hover:underline" href="https://techvstore-dashboard.vercel.app/signin">Seller sign in</a>
+        <a className="inline-flex items-center gap-1 hover:underline" href="https://techvstore-dashboard.vercel.app/signup">Create a store <ArrowRight size={15}/></a>
+      </nav>
     </section>
   </main>;
 }

@@ -24,7 +24,7 @@ function HeroContent({
   spot?: boolean;
 }) {
   const { hero } = website;
-  label ||= website.accents?.[website.template.id]?.caption;
+  label = website.accents?.[website.template.id]?.caption || label;
   if (!hero?.enabled) return null;
   const root = "/s/" + store.slug;
   const cover = products.find(imageOf);
@@ -54,7 +54,7 @@ function HeroContent({
         <ProductImage src={banner || (cover && imageOf(cover))} mobile={hero.mobileImage} alt={hero.alt} hero />
         {spot && !banner && cover && (
           <Link className="sf-spot" to={root + "/products/" + cover.id}>
-            View product <ArrowUpRight size={17} />
+            {website.labels?.featureLink || "View product"} <ArrowUpRight size={17} />
           </Link>
         )}
       </div>
@@ -172,7 +172,7 @@ export function Shelf({
       ) : (
         <div className="sf-empty">
           <Icon size={42} strokeWidth={1.2} />
-          <p>No products are available yet.</p>
+          <p>{website.labels?.emptyCatalog || "No products are available yet."}</p>
         </div>
       )}
     </section>

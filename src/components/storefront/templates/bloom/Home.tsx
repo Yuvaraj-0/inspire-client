@@ -41,7 +41,7 @@ export default function Home(shop: HomeProps) {
       <Shelf shop={featured} slider />
       {!!rated.length && (
         <section className="bl-love">
-          <h2>Customer favourites</h2>
+          <h2>{shop.website.labels?.favourites || "Customer favourites"}</h2>
           {rated.map((p) => {
             const rating = shop.website.ratings![p.id];
             return (
@@ -67,22 +67,22 @@ export function Header(c: Chrome) {
         {c.menu}
         {c.brand}
         {c.nav}
-        {c.directory && <Disclosure label="Collections">{c.directory}</Disclosure>}
+        {c.directory && <Disclosure label={c.website.labels?.menu || "Collections"}>{c.directory}</Disclosure>}
         {c.tools}
       </div>
       {!preview && (
         <nav aria-label="Shopping shortcuts" className="bl-dock">
           <Link to={c.root}>
             <House size={18} />
-            Home
+            {c.website.labels?.home || "Home"}
           </Link>
           <Link to={c.root + "/products"}>
             <Flower2 size={18} />
-            Browse
+            {c.website.labels?.products || "Browse"}
           </Link>
           <Link to={c.root + "/cart"}>
             <ShoppingBag size={18} />
-            Bag
+            {c.website.labels?.cartLink || "Bag"}
           </Link>
         </nav>
       )}
@@ -168,7 +168,7 @@ export function Detail(c: DetailProps) {
         </div>
         {c.options}
         {c.buy}
-        {c.description && <Accordion title="Product details">{c.description}</Accordion>}
+        {c.description && <Accordion title={c.labels?.details || "Product details"}>{c.description}</Accordion>}
         {c.specs}
       </section>
     </div>

@@ -27,14 +27,14 @@ export default function Home(shop: HomeProps) {
       {!!shop.products.length && (
         <section className="te-index">
           <Sprout size={44} strokeWidth={1} aria-hidden />
-          <h2>Browse the collections</h2>
+          <h2>{shop.website.labels?.browse || "Browse the collections"}</h2>
           <Categories shop={shop} photos />
         </section>
       )}
       <Shelf shop={featured} />
       {about?.enabled && about.mission && (
         <section className="te-mission">
-          <small className="sf-overline">Our mission</small>
+          <small className="sf-overline">{shop.website.labels?.missionTitle || "Our mission"}</small>
           <p>{about.mission}</p>
         </section>
       )}
@@ -47,7 +47,7 @@ export function Header(c: Chrome) {
       {c.menu}
       {c.brand}
       {c.nav}
-      {c.directory && <Disclosure label="Collections">{c.directory}</Disclosure>}
+      {c.directory && <Disclosure label={c.website.labels?.menu || "Collections"}>{c.directory}</Disclosure>}
       {c.tools}
     </div>
   );
@@ -58,7 +58,7 @@ export function Mobile(c: Chrome) {
       {c.mark}
       {c.website.about?.enabled && c.website.about.description && <p>{c.website.about.description}</p>}
       {c.nav}
-      {c.directory && <Accordion title="Collection index">{c.directory}</Accordion>}
+      {c.directory && <Accordion title={c.website.labels?.menu || "Collection index"}>{c.directory}</Accordion>}
     </>
   );
 }
@@ -68,7 +68,7 @@ export function Footer(c: Chrome) {
       <section>
         {c.mark}
         {c.website.about?.enabled && (
-          <Accordion title={c.website.about.heading || "Our story"}>
+          <Accordion title={c.website.about.heading || c.website.labels?.storyTitle || "Our story"}>
             {c.website.about.brandStory || c.website.about.description}
           </Accordion>
         )}

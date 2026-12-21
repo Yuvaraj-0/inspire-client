@@ -118,7 +118,7 @@ function Assistance({ shop }: { shop: HomeProps }) {
   return (
     <Link className="sf-assist" to={"/s/" + shop.store.slug + "/contact"}>
       <div>
-        <small>Customer care</small>
+        <small>{shop.website.labels?.care || "Customer care"}</small>
         <h2>{shop.website.labels?.contactHeading || "Get in touch"}</h2>
       </div>
       <span>
@@ -193,7 +193,7 @@ export function HomeSections({
       })}
       {rated && rated.length > 0 && (
         <section className="sf-rated sf-section">
-          <h2>Customer favourites</h2>
+          <h2>{website.labels?.favourites || "Customer favourites"}</h2>
           {rated.map((p) => (
             <Link key={p.id} to={"/s/" + shop.store.slug + "/products/" + p.id}>
               {p.name}

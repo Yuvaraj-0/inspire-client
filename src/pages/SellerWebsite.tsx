@@ -1,5 +1,6 @@
 import { destinationResolver } from "@/lib/storefrontLinks";
-import { WebsiteCopy, CatalogueDialog } from "@/components/seller/WebsiteTools";
+import { WebsiteCopy, PageCopy, CatalogueDialog } from "@/components/seller/WebsiteTools";
+import type { CopyPage } from "@/lib/storefrontCopy";
 import { WebsiteBrand } from "@/components/seller/WebsiteBrand";
 import { StoreSections } from "@/components/seller/StoreSections";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { readable } from "@/components/storefront/templates/presentation";
 import { useData } from "@/premium/api";
 import type { Brand } from "@/premium/Identity";
 import { Preview, TemplateGallery } from "@/components/storefront/templates/TemplateGallery";
+import { studioDesign } from "@/components/storefront/templates/studioCollection";
 
 const colorFields = { primaryColor:"Buttons", secondaryColor:"Accent", backgroundColor:"Background", textColor:"Text" } as const;
 const fonts = { headingFont:"Headings", bodyFont:"Body text" } as const;
@@ -37,9 +39,10 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const [pendingLogo, setPendingLogo] = useState<string>();
   const previewStore = pendingLogo === undefined ? store : { ...store, logo: pendingLogo };
   const [active, setActive] = useState("");
+  const [page, selectPage] = useState<CopyPage>("home");
   const [catalogue, manage] = useState<ApiProduct | "new">();
   const tools = {
-    hero: "Banner", copy: "Labels", "Homepage sections": "Order",
+    pageCopy: "Page text", hero: "Banner", copy: "Labels", "Homepage sections": "Order",
     "Featured selection": "Products & collections", "Slides & promotions": "Slides",
     about: "About and contact", "Story & social links": "Story & links",
     "FAQs & policies": "Policies", "Search & sharing": "SEO", style: "Style"
@@ -49,6 +52,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     const product = item && products.find(p=>p.id===item);
     if (product) {manage(product); return;}
     const group = ({featuredProducts:"Featured selection",categories:"Featured selection",newArrivals:"Featured selection",contact:"about",promotionalBanners:"Slides & promotions"} as Record<string,string>)[key] || key;
+    if (["hero", "Homepage sections", "Slides & promotions"].includes(group)) selectPage("home");
     setActive(group);
     setShowPreview(false);
     requestAnimationFrame(()=>{
@@ -76,6 +80,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const files = useRef<Partial<Record<Banner, Selected>>>({});
   const { branding, hero, announcement, about, contact } = draft;
   const template = saved.templates.find(t => t.id === draft.template)!;
+  const studio = studioDesign(template.id);
   const dirty = draft !== saved.draft;
   useEffect(() => {
     if (!dirty && pendingLogo === undefined) return;
@@ -109,7 +114,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const ink = branding.textColor || template.textColor;
   const premium=saved.plan==="premium";
   const identity=useData<Brand>("/branding",undefined,premium);
-  const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:false} };
+  const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:saved.plan!=="free"} };
 
   const resolve = destinationResolver(products, website);
   const missingLink = [hero.buttonLink,announcement.link,...draft.homepage.promotionalBanners.map(b=>b.buttonLink)]
@@ -234,6 +239,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           }
           if(customize) {
             setShowPreview(false);
+            selectPage("home");
             requestAnimationFrame(()=>settings.current?.scrollIntoView({block:"start"}));
           }
         }}/>
@@ -242,12 +248,21 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
       <fieldset ref={settings} style={{scrollMarginTop:168}} disabled={!!busy} className={(showPreview ? "hidden lg:block " : "") +
         "min-w-0 space-y-4 text-sm [&_input]:rounded-lg [&_input]:bg-white [&_label]:grid [&_label]:gap-1.5 [&_select]:rounded-lg [&_select]:border [&_select]:p-2 [&_select]:bg-white [&_textarea]:rounded-lg [&_textarea]:bg-white"}>
         <div className="rounded-2xl border bg-white p-4">
-          <strong className="text-base">Edit sections</strong>
+          <strong className="text-base">{studio ? "Customize " + template.name : "Edit sections"}</strong>
+          {studio && <div className="mt-3 rounded-xl bg-indigo-50 p-3 text-indigo-950">
+            <p className="text-sm">Your products are live when saved. Publish to update the design and text.</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-indigo-700">
+              <button type="button" onClick={() => focusSection("hero")}>Edit banner</button>
+              <button type="button" onClick={() => { selectPage("products"); focusSection("Featured selection"); }}>Edit products</button>
+              <button type="button" onClick={() => focusSection("pageCopy")}>Edit page text</button>
+            </div>
+          </div>}
           <p className="my-2 text-xs leading-5 text-slate-600">Choose a section or select it in the preview. Select a product to edit its listing.</p>
           <div className="flex flex-wrap gap-1">{Object.entries(tools).map(([key,label])=>
             <button key={key} type="button" className="rounded-lg border px-2 py-2 text-xs aria-pressed:bg-indigo-700 aria-pressed:text-white" aria-pressed={active===key} onClick={()=>focusSection(key)}>{label}</button>)}</div>
           {!products.length && <button type="button" className="mt-3 underline" onClick={()=>manage("new")}>Add your first product</button>}
         </div>
+        <PageCopy draft={draft} edit={edit} page={page} select={selectPage} focus={focusSection}/>
         <WebsiteCopy draft={draft} edit={edit}/>
         <div data-editor="style" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between"><strong className="text-base">{template.name}</strong>
@@ -304,6 +319,17 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           <p className="text-xs text-slate-600">PNG, JPEG or WebP up to 5 MB. Leave both empty to use a product photo.</p>
           <label>Announcement<Input maxLength={200} value={announcement.text} placeholder="Optional message above the header"
             onChange={e => edit({announcement:{...announcement,text:e.target.value,enabled:!!e.target.value.trim()}})}/></label>
+          {announcement.text && <>
+            <label className="!flex items-center"><input type="checkbox" checked={announcement.enabled}
+              onChange={e => edit({announcement:{...announcement,enabled:e.target.checked}})}/>Show announcement</label>
+            <div className="grid grid-cols-2 gap-3">
+              <label>Bar color<input type="color" value={announcement.backgroundColor || branding.primaryColor || template.primaryColor}
+                onChange={e=>edit({announcement:{...announcement,backgroundColor:e.target.value}})}/></label>
+              <label>Message color<input type="color" value={announcement.textColor || "#ffffff"}
+                onChange={e=>edit({announcement:{...announcement,textColor:e.target.value}})}/></label>
+            </div>
+            <button type="button" className="text-xs underline" onClick={()=>edit({announcement:{...announcement,backgroundColor:"",textColor:""}})}>Use theme colors</button>
+          </>}
         </div>
         <details data-editor="about" className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">About & contact<ChevronDown size={16} className="group-open:rotate-180"/></summary>
@@ -323,7 +349,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
         }}/>
       </fieldset>
       <div className={(showPreview ? "" : "hidden lg:block ")+"min-w-0 self-start lg:sticky lg:top-24"}>
-        <Preview selectSection={focusSection} store={previewStore} website={website} products={products}/>
+        <Preview page={page} selectPage={selectPage} selectSection={focusSection} store={previewStore} website={website} products={products}/>
       </div>
     </div>
   </section>;

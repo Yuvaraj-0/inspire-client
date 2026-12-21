@@ -33,7 +33,7 @@ export default function Home(shop: HomeProps) {
           <Feature
             shop={featured}
             product={featured.products[featured.products.length - 1]}
-            caption="In focus"
+            caption={shop.website.labels?.spotlight || "In focus"}
           />
         </div>
       )}
@@ -57,7 +57,7 @@ export function Mobile(c: Chrome) {
       <div className="ve-lanes">{c.nav}</div>
       {c.directory && (
         <details>
-          <summary>Shop by category</summary>
+          <summary>{c.website.labels?.menu || "Shop by category"}</summary>
           {c.directory}
         </details>
       )}
@@ -68,7 +68,7 @@ export function Footer(c: Chrome) {
   return (
     <>
       {c.mark}
-      <Link to={c.root + "/products"}>Shop the line ↗</Link>
+      <Link to={c.root + "/products"}>{c.website.labels?.viewAll || "Shop the line"} ↗</Link>
       {c.nav}
       {c.legal}
       <BackTop />

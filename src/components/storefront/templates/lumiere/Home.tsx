@@ -44,14 +44,14 @@ export default function Home(shop: HomeProps) {
               >
                 {i === 0 ? "Next chapter ↓" : "All chapters ↓"}
               </a>
-              <Feature shop={featured} product={p} caption={"Chapter " + numberOf(i) + " / " + p.category} />
+              <Feature shop={featured} product={p} caption={(shop.website.labels?.spotlight || "Chapter") + " " + numberOf(i) + " / " + p.category} />
             </section>
           ))}
       </div>
       <Story shop={shop} />
       {!!shop.products.length && (
         <div className="lu-chapters" id="chapter-index">
-          <h2>Chapters</h2>
+          <h2>{shop.website.labels?.browse || "Chapters"}</h2>
           {shop.website.homepage?.featuredCategorySections.length ? (
             <Categories shop={shop} photos />
           ) : (
@@ -83,7 +83,7 @@ export function Mobile(c: Chrome) {
         {c.nav}
         {c.directory && (
           <details>
-            <summary>Collections</summary>
+            <summary>{c.website.labels?.menu || "Collections"}</summary>
             {c.directory}
           </details>
         )}

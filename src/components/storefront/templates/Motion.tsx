@@ -41,7 +41,7 @@ export function HeroStage({
           alt: p.name,
           heading: p.name,
           description: p.category,
-          buttonText: "View product",
+          buttonText: website.labels?.featureLink || "View product",
           buttonLink: "/products/" + p.id,
         }));
   const count = slides.length + 1;

@@ -68,6 +68,7 @@ interface Shop {
   clear: (requestId: string) => void;
 }
 const ShopContext = createContext<Shop | null>(null);
+export const ShopProvider = ShopContext.Provider;
 export function useShop() {
   const shop = useContext(ShopContext);
   if (!shop) throw new Error("Store context is required");
@@ -178,6 +179,7 @@ export function Catalog() {
 export function AllProducts() {
   const shop = useShop();
   const { products, root } = shop;
+  const labels = shop.website.labels;
   const [params, setParams] = useSearchParams();
   const search = params.get("search") || "";
   const category = params.get("category")?.trim().toLowerCase() || "";
@@ -210,7 +212,8 @@ export function AllProducts() {
         shop={shop}
         heading={
           <div className="sf-row">
-            <h1>All products</h1>
+            <div><h1>{labels?.catalogTitle || "All products"}</h1>
+              {labels?.catalogIntro && <p className="sf-page-note">{labels.catalogIntro}</p>}</div>
             <span>
               {visible.length} {visible.length === 1 ? "product" : "products"}
             </span>
@@ -219,7 +222,7 @@ export function AllProducts() {
         query={
           <input
             type="search"
-            placeholder="Search products"
+            placeholder={labels?.search || "Search products"}
             aria-label="Search products"
             value={search}
             autoFocus={params.has("search")}
@@ -228,7 +231,7 @@ export function AllProducts() {
         }
         select={
           <select aria-label="Category" value={category} onChange={(e) => change("category", e.target.value)}>
-            <option value="">All categories</option>
+            <option value="">{labels?.allCategories || "All categories"}</option>
             {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -239,7 +242,7 @@ export function AllProducts() {
             <div className="sf-list-tabs" role="group" aria-label="Categories">
               {["", ...categories].map((c) => (
                 <button key={c} aria-pressed={category === c} onClick={() => change("category", c)}>
-                  {c || "All categories"}
+                  {c || labels?.allCategories || "All categories"}
                 </button>
               ))}
             </div>
@@ -259,7 +262,7 @@ export function AllProducts() {
               <ProductGrid root={root} products={visible.slice(0, displayLimit(params))} />
             ) : (
               <div className="sf-empty">
-                <p>{products.length ? "No matching products." : "No products are available yet."}</p>
+                <p>{products.length ? labels?.noResults || "No matching products." : labels?.emptyCatalog || "No products are available yet."}</p>
                 {(search || category) && <button onClick={() => setParams({})}>Clear filters</button>}
               </div>
             )}

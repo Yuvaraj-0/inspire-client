@@ -27,7 +27,7 @@ function Deck({ shop, slot, set }: { shop: HomeProps; slot: number; set: (n: num
     <aside className="ec-deck">
       <div>
         <small>
-          Spotlight &nbsp; {numberOf(i)} / {numberOf(n - 1)}
+          {shop.website.labels?.spotlight || "Spotlight"} &nbsp; {numberOf(i)} / {numberOf(n - 1)}
         </small>
         {n > 1 && (
           <span>
@@ -97,7 +97,7 @@ export function Header(c: Chrome) {
       {c.menu}
       {c.brand}
       <div className="ec-links">
-        <Disclosure label="Browse">
+        <Disclosure label={c.website.labels?.menu || "Browse"}>
           {c.nav}
           {c.directory}
         </Disclosure>
@@ -109,9 +109,9 @@ export function Header(c: Chrome) {
 export function Mobile(c: Chrome) {
   return (
     <>
-      <small className="sf-overline">Explore the store</small>
+      <small className="sf-overline">{c.website.labels?.browse || "Explore the store"}</small>
       {c.nav}
-      {c.directory && <Accordion title="All categories">{c.directory}</Accordion>}
+      {c.directory && <Accordion title={c.website.labels?.menu || "All categories"}>{c.directory}</Accordion>}
       {c.mark}
     </>
   );
@@ -124,7 +124,7 @@ export function Footer(c: Chrome) {
         {c.legal}
       </section>
       <section>
-        <small className="sf-overline">Directory</small>
+        <small className="sf-overline">{c.website.labels?.menu || "Directory"}</small>
         {c.nav}
       </section>
       <BackTop />
@@ -190,7 +190,7 @@ export function Detail(c: DetailProps) {
         {c.price}
         {c.options}
         {c.buy}
-        <Accordion title="Overview">{c.description}</Accordion>
+        <Accordion title={c.labels?.details || "Overview"}>{c.description}</Accordion>
         {c.specs}
       </aside>
     </div>

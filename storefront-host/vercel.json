@@ -1,6 +1,13 @@
 {
   "redirects": [
     {
+      "source": "/:page(signin|signup)",
+      "has": [{ "type": "host", "value": "techvstore.vercel.app" }],
+      "missing": [{ "type": "query", "key": "returnTo" }],
+      "destination": "https://techvstore-dashboard.vercel.app/:page",
+      "permanent": false
+    },
+    {
       "source": "/dashboard/:path*",
       "has": [{ "type": "host", "value": "techvstore.vercel.app" }],
       "destination": "https://techvstore-dashboard.vercel.app/dashboard/:path*",

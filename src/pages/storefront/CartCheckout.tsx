@@ -19,9 +19,9 @@ export function EmptyCart() {
   return (
     <div className="sf-empty">
       <Mark size={62} strokeWidth={1} aria-hidden />
-      <p>Your cart is empty.</p>
+      <p>{website.labels?.emptyCart || "Your cart is empty."}</p>
       <Link className="underline" to={root}>
-        Continue shopping
+        {website.labels?.continueShopping || "Continue shopping"}
       </Link>
     </div>
   );
@@ -68,10 +68,11 @@ function WhatsAppOrder() {
 
 export function StoreCart({ compact = false }: { compact?: boolean }) {
   const { root, basket, setQuantity, products, website } = useShop();
-  const { layout } = useDesign();
+  const { layout, preview } = useDesign();
   if (!layout) return <LoadingDesign id={website.template.id} message="Loading cart…" />;
   const { Bag } = layout;
-  const heading = <h1>Your cart</h1>;
+  const heading = <><h1>{website.labels?.cartTitle || "Your cart"}</h1>
+    {website.labels?.cartNote && <p className="sf-page-note">{website.labels.cartNote}</p>}</>;
   const lines = basket.lines.map((line) => {
     const p = products.find((p) => p.id === line.productId);
     const img = p?.variants.find((v) => v.color === line.color)?.images[0] || (p && imageOf(p));
@@ -135,23 +136,23 @@ export function StoreCart({ compact = false }: { compact?: boolean }) {
   const actions = (
     <div className="sf-checkout-actions">
       <Button asChild>
-        <Link to={root + "/checkout"}>Checkout</Link>
+        <Link to={root + "/checkout"}>{website.labels?.checkoutLink || "Checkout"}</Link>
       </Button>
       {compact ? (
         <Link className="underline" to={root + "/cart"}>
-          View cart
+          {website.labels?.viewCart || "View cart"}
         </Link>
       ) : (
-        <WhatsAppOrder />
+        !preview && <WhatsAppOrder />
       )}
       <Link className="underline" to={root}>
-        Continue shopping
+        {website.labels?.continueShopping || "Continue shopping"}
       </Link>
     </div>
   );
   return (
     <div className="sf-detail sf-cart-wrap">
-      {!compact && <Reminders />}
+      {!compact && !preview && <Reminders />}
       <div className="sf-cart-view">
         {!basket.lines.length ? (
           <>
@@ -161,6 +162,7 @@ export function StoreCart({ compact = false }: { compact?: boolean }) {
         ) : (
           <Bag
             heading={heading}
+            labels={website.labels}
             items={items}
             lines={lines}
             summary={summary}

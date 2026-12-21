@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
 import { authDestination, authPage, rememberGoogleDestination, takeGoogleDestination } from "@/lib/authDestination";
 
+it("returns to Studio through registration and Google but rejects other query strings", () => {
+  const target = "/dashboard/website?collection=studio";
+  const page = new URL(authPage("/signup", target), "https://shop.example");
+  rememberGoogleDestination(page.searchParams.get("returnTo")!);
+  expect(takeGoogleDestination()).toBe(target);
+  expect(authDestination(target + "&next=https://example.org")).toBe("/");
+});
+
 it("preserves campaign pages and only a store cart with a valid recovery token", () => {
   const resume = "/s/linen/cart?resume=" + "a".repeat(48);
   for (const target of [resume, "/dashboard/marketing/email", "/dashboard/marketing/whatsapp"]) {

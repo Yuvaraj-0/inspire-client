@@ -11,7 +11,7 @@ import { EmptyState, PageTitle, StatusBadge, UsageBar } from "@/components/selle
 import { Notices } from "@/platform/Notices";
 import SellerSupport from "@/components/seller/SellerSupport";
 import { amount, useOverview, useSellerData } from "@/components/seller/sellerData";
-import { authPage } from "@/lib/authDestination";
+import { authPage, studioDestination } from "@/lib/authDestination";
 import { storeUrl } from "@/lib/domain";
 import { ApiError, getMyStore, type StoreSettings } from "@/services/api";
 import "@/components/seller/dashboard.css";
@@ -188,8 +188,9 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
 
 export default function SellerDashboard() {
   const { user, token, loading, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (loading) return <p role="status">Loading account…</p>;
-  if (!user || !token) return <Navigate to={authPage("/signin", pathname.replace(/\/$/, ""))} replace />;
+  const target = pathname + search === studioDestination ? studioDestination : pathname.replace(/\/$/, "");
+  if (!user || !token) return <Navigate to={authPage("/signin", target)} replace />;
   return <Workspace key={user.id} id={user.id} email={user.email} logout={logout} />;
 }

@@ -6,6 +6,8 @@ import { imageOf, money, minimum } from "./presentation";
 import { ProductImage } from "@/pages/storefront/Theme";
 import type { ApiProduct } from "@/services/api";
 
+import { useDesign } from "./types";
+
 export function Panel({
   title,
   kind,
@@ -63,12 +65,12 @@ export function SearchPanel({ shop, close }: { shop: HomeProps; close: () => voi
     .filter((p) => (p.name + " " + p.category).toLowerCase().includes(q.toLowerCase().trim()))
     .slice(0, 6);
   return (
-    <Panel title="Search products" kind="search" close={close}>
+    <Panel title={shop.website.labels?.search || "Search products"} kind="search" close={close}>
       <label className="sf-search-input">
         <Search size={18} />
         <input
           type="search"
-          placeholder="Product or collection"
+          placeholder={shop.website.labels?.search || "Product or collection"}
           aria-label="Product or collection"
           value={q}
           onChange={(e) => set(e.target.value)}
@@ -83,7 +85,7 @@ export function SearchPanel({ shop, close }: { shop: HomeProps; close: () => voi
           <b>{money(minimum(p))}</b>
         </Link>
       ))}
-      {!matches.length && <p>No matching products.</p>}
+      {!matches.length && <p>{shop.website.labels?.noResults || "No matching products."}</p>}
       <Link className="sf-text-link" to={root + "?search=" + encodeURIComponent(q)}>
         All results <ArrowRight size={16} />
       </Link>
@@ -181,6 +183,7 @@ export function Cover({ shop }: { shop: HomeProps }) {
   );
 }
 export function HeroText({ heading, description, dot }: { heading: string; description?: string; dot?: boolean }) {
+  const { labels } = useDesign();
   const title = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLParagraphElement>(null);
   const [clipped, setClipped] = useState(false);
@@ -206,7 +209,7 @@ export function HeroText({ heading, description, dot }: { heading: string; descr
           {description && <p ref={summary}>{description}</p>}
           {clipped && (
             <button type="button" className="sf-read-more" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-              Read more
+              {labels?.readMore || "Read more"}
             </button>
           )}
         </div>
@@ -223,7 +226,7 @@ export function HeroText({ heading, description, dot }: { heading: string; descr
 
 export function Copy({ shop, label, children }: { shop: HomeProps; label?: string; children?: ReactNode }) {
   const { hero } = shop.website;
-  label ||= shop.website.accents?.[shop.website.template.id]?.caption;
+  label = shop.website.accents?.[shop.website.template.id]?.caption || label;
   if (!hero?.enabled) return null;
   return (
     <div className="sf-copy" style={{ textAlign: hero.textAlignment }}>

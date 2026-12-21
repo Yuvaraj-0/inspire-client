@@ -1,5 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from "react";
 import { storeUrl } from "@/lib/domain";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   Check,
@@ -14,28 +15,31 @@ import {
   Monitor,
   Search,
   Smartphone,
+  Sparkles,
   Tablet,
   X,
 } from "lucide-react";
-import type { ApiProduct, PublicWebsite, SellerWebsite, StoreSettings, StoreTemplate } from "@/services/api";
+import type { ApiProduct, SellerWebsite, StoreTemplate, Plan } from "@/services/api";
+import type { CopyPage } from "@/lib/storefrontCopy";
+import { PagePicker, PagePreview, type PreviewProps as Props } from "./PagePreview";
 
-import { StoreFrame, StoreHome } from "@/pages/storefront/Theme";
+import { StoreFrame } from "@/pages/storefront/Theme";
 import { design } from "./registry";
+import { sampleShop, studioDesign } from "./studioCollection";
 import { Banner } from "@/premium/Campaign";
 import type { Campaign } from "@/premium/campaignData";
 import { useData } from "@/premium/api";
 import "./gallery.css";
 
-type Props = { store: StoreSettings; website: PublicWebsite; products: ApiProduct[] };
 const devices = [
   ["Desktop", 1200, Monitor],
   ["Tablet", 768, Tablet],
   ["Mobile", 390, Smartphone],
 ] as const;
-function Plans() {
+function Plans({ upgrade = false }: { upgrade?: boolean }) {
   return (
     <a className="tg-primary" href="/dashboard/billing" target="_blank" rel="noreferrer">
-      View plans <ArrowUpRight size={15} />
+      {upgrade ? "Upgrade" : "View plans"} <ArrowUpRight size={15} />
     </a>
   );
 }
@@ -64,9 +68,12 @@ function Screen({
   width,
   mini = false,
   selectSection,
-}: { width: number; mini?: boolean; selectSection?: SelectSection } & Props) {
+  page = "home",
+  product = products[0],
+}: { width: number; mini?: boolean; selectSection?: SelectSection; page?: CopyPage; product?: ApiProduct } & Props) {
   const holder = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState(0);
+  useLayoutEffect(() => { if (holder.current) holder.current.scrollTop = 0; }, [page, product?.id]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSpace(entry.contentRect.width));
     observer.observe(holder.current!);
@@ -98,10 +105,13 @@ function Screen({
             return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
           });
         if (hit(".sf-header,.sf-footer,.sf-legal")) return selectSection("copy");
-        if (hit(".sf-further")) return selectSection("Story & social links");
         if (hit(".sf-notice")) return selectSection("hero");
-        const product = hit("[data-item]");
-        if (product) return selectSection("featuredProducts", product.dataset.item);
+        if (hit(".sf-further")) return selectSection("Story & social links");
+        if (page === "product" && hit(".sf-buy h1,.sf-description,.sf-gallery"))
+          return selectSection("featuredProducts", product?.id);
+        const item = hit("[data-item]");
+        if (item) return selectSection("featuredProducts", item.dataset.item);
+        if (page !== "home") return selectSection("pageCopy");
         const spotlight = hit(".sf-feature, .sf-spot-controls a, .sf-film a");
         if (spotlight)
           return selectSection("featuredProducts", spotlight.getAttribute("href")?.split("/products/")[1]);
@@ -136,6 +146,7 @@ function Screen({
           }
         >
           <StoreFrame
+            count={(page === "cart" || page === "checkout") && product ? 1 : 0}
             products={products}
             store={store}
             website={view}
@@ -143,7 +154,7 @@ function Screen({
               !mini && website.features?.premiumTools && <PreviewBanners slug={store.slug} width={width} />
             }
           >
-            <StoreHome store={store} website={view} products={products} />
+            <PagePreview page={page} product={product} store={store} website={view} products={products} />
           </StoreFrame>
         </div>
       )}
@@ -229,15 +240,29 @@ function Comparison({ catalog, close, ...props }: Props & { catalog: StoreTempla
     </dialog>
   );
 }
+function PreviewSource({ sample, change }: { sample: boolean; change: (sample: boolean) => void }) {
+  return <div className="tg-tools tg-source" role="group" aria-label="Preview content">
+    <button type="button" aria-pressed={sample} onClick={() => change(true)}>Sample store</button>
+    <button type="button" aria-pressed={!sample} onClick={() => change(false)}>My store</button>
+  </div>;
+}
+
 function Demo({
   close,
   apply,
   start,
+  initialPage = "home",
+  startWithSample = false,
+  product,
   ...props
-}: Props & { close: () => void; apply?: ((id: string) => void) | null; start: number }) {
+}: Props & { close: () => void; apply?: ((id: string, customize?: boolean) => void) | null; start: number; initialPage?: CopyPage;
+  startWithSample?: boolean; product?: ApiProduct }) {
   const dialog = usePreviewDialog();
   const [width, set] = useState(start);
+  const [page, select] = useState(initialPage);
   const t = props.website.template;
+  const [sample, setSample] = useState(startWithSample);
+  const example = sample && sampleShop(t);
 
   return (
     <dialog ref={dialog} className="tg-modal" aria-label={t.name + " demo"} onCancel={close}>
@@ -245,20 +270,24 @@ function Demo({
         <strong>
           {t.name} · {design(t.id).tier}
         </strong>
+        {apply !== null && studioDesign(t.id) && <PreviewSource sample={sample} change={setSample}/>}
+        <PagePicker page={page} select={select}/>
         <Controls width={width} set={set} />
         <button type="button" aria-label="Close demo" onClick={close}>
           <X size={20} />
         </button>
       </header>
-      <Screen {...props} width={width} />
+      <Screen key={example ? "sample" : "store"} {...(example || props)} width={width} page={page}
+        product={example ? example.products[0] : product}/>
       <footer>
-        <span>Preview only · Your live store is unchanged</span>
+        <span>{example ? "Sample images and products stay in this preview. Applying keeps your content." :
+          "Preview only · Your live store is unchanged"}</span>
         <button onClick={close}>Cancel preview</button>
         {apply === null ? null : apply ? (
           <button
             className="tg-primary"
             onClick={() => {
-              apply(t.id);
+              apply(t.id, true);
               close();
             }}
           >
@@ -271,13 +300,18 @@ function Demo({
     </dialog>
   );
 }
-export function Preview({ selectSection, ...props }: Props & { selectSection?: SelectSection }) {
+export function Preview({ selectSection, page, selectPage, ...props }: Props & {
+  selectSection: SelectSection; page: CopyPage; selectPage: (page: CopyPage) => void;
+}) {
   const [width, set] = useState(() => (matchMedia("(max-width:680px)").matches ? 390 : 1200));
   const [large, show] = useState(false);
+  const [productId, selectProduct] = useState("");
+  const product = props.products.find(item => item.id === productId) || props.products[0];
   return (
     <section className="tg-preview">
       <header>
         <strong>Live preview</strong>
+        <PagePicker page={page} select={selectPage}/>
         <Controls width={width} set={set} />
         <button
           type="button"
@@ -288,11 +322,23 @@ export function Preview({ selectSection, ...props }: Props & { selectSection?: S
           <Maximize size={17} />
         </button>
       </header>
-      <Screen {...props} selectSection={selectSection} width={width} />
+      {["product", "cart", "checkout"].includes(page) && (
+        <div className="tg-sample">
+          {product ? <>
+            <label>Preview item
+              <select className="tg-picker" value={product.id} onChange={e => selectProduct(e.target.value)}>
+                {props.products.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => selectSection("featuredProducts", product.id)}>Edit product</button>
+          </> : <button type="button" onClick={() => selectSection("featuredProducts")}>Add a product</button>}
+        </div>
+      )}
+      <Screen {...props} page={page} product={product} selectSection={selectSection} width={width} />
       <a href={storeUrl(props.store)} target="_blank" rel="noreferrer">
         Live store <ArrowUpRight size={16} />
       </a>
-      {large && <Demo {...props} start={width} close={() => show(false)} apply={null} />}
+      {large && <Demo {...props} initialPage={page} product={product} start={width} close={() => show(false)} apply={null} />}
     </section>
   );
 }
@@ -323,19 +369,46 @@ export function TemplateGallery({
   ...props
 }: Props & { saved: SellerWebsite; busy: boolean; apply: (id: string, customize?: boolean) => void }) {
   const [search, find] = useState("");
+  const [params, setParams] = useSearchParams();
   const [tier, filter] = useState("All");
+  const [sample, setSample] = useState(true);
   const [compare, setCompare] = useState(false);
   const [demo, show] = useState<StoreTemplate>();
   const row = useRef<HTMLDivElement>(null);
   const catalog = saved.catalog || saved.templates;
+  const studio = catalog.filter(t => studioDesign(t.id));
+  const inStudio = params.get("collection") === "studio" && studio.length > 0;
+  const active = inStudio ? "Studio" : tier;
+  const changeFilter = (name: string) => {
+    filter(name === "Studio" ? "All" : name);
+    if (inStudio !== (name === "Studio")) {
+      const next = new URLSearchParams(params);
+      if (name === "Studio") next.set("collection", "studio");
+      else next.delete("collection");
+      setParams(next, { replace: true, preventScrollReset: true });
+      find("");
+    }
+    row.current?.scrollTo(0, 0);
+  };
+  const included = (name: string, t: StoreTemplate) => {
+    if (name === "All") return true;
+    if (name === "Studio") return !!studioDesign(t.id);
+    const ids = saved.templateAccess?.[name.toLowerCase() as Plan];
+    if (ids) return ids.includes(t.id);
+    // Keep the gallery readable during a rolling API update. Only saved.templates grants access.
+    return name === "Premium" || design(t.id).tier === "Free" || design(t.id).tier === name;
+  };
+  const query = search.trim().toLowerCase();
+  const term = query.match(/(?:^|\/)(wh-\d{4})(?=$|[/?#])/)?.[1] || query;
   const matches = catalog.filter((t) => {
     const meta = design(t.id);
+    const reference = studioDesign(t.id)?.reference;
     return (
-      (tier === "All" || meta.tier === tier) &&
-      [t.name.normalize("NFD").replace(/\p{M}/gu, ""), t.name, meta.industry]
+      included(active, t) &&
+      [t.name.normalize("NFD").replace(/\p{M}/gu, ""), t.name, meta.industry, reference, reference && "Studio"]
         .join(" ")
         .toLowerCase()
-        .includes(search.trim().toLowerCase())
+        .includes(term)
     );
   });
   const allowed = (t: StoreTemplate) => saved.templates.some((x) => x.id === t.id);
@@ -356,7 +429,8 @@ export function TemplateGallery({
             Template gallery
           </h3>
           <p>
-            Selected · <b>{props.website.template.name}</b> &nbsp; Live ·{" "}
+            <span className="capitalize">{saved.plan}</span> · {saved.templates.length} of {catalog.length} included
+            <br/>Selected · <b>{props.website.template.name}</b> &nbsp; Live ·{" "}
             {catalog.find((t) => t.id === saved.publishedTemplate)?.name || "Orbit"}
           </p>
         </div>
@@ -365,7 +439,7 @@ export function TemplateGallery({
           <input
             type="search"
             aria-label="Search templates"
-            placeholder="Search by name or industry"
+            placeholder="Search designs, industry or ID"
             value={search}
             onChange={(e) => {
               find(e.target.value);
@@ -382,16 +456,16 @@ export function TemplateGallery({
       )}
       <div className="tg-bar">
         <div className="tg-tools">
-          {["All", "Free", "Basic", "Premium"].map((name) => (
+          {["All", ...(studio.length ? ["Studio"] : []), "Free", "Basic", "Premium"].map((name) => (
             <button
               key={name}
-              aria-pressed={tier === name}
-              onClick={() => {
-                filter(name);
-                row.current?.scrollTo(0, 0);
-              }}
+              aria-label={name}
+              className={name === "Studio" ? "tg-studio-tab" : undefined}
+              aria-pressed={active === name}
+              onClick={() => changeFilter(name)}
             >
-              {name}
+              {name === "Studio" && <Sparkles size={15} aria-hidden/>}
+              {name} {name !== "All" && <span className="tg-count">{catalog.filter(t => included(name, t)).length}</span>}
             </button>
           ))}
         </div>
@@ -401,7 +475,7 @@ export function TemplateGallery({
           </button>
         )}
         {compare && <Comparison {...props} catalog={catalog} close={() => setCompare(false)} />}
-        {matches.length > 1 && (
+        {!inStudio && matches.length > 1 && (
           <div className="tg-pager">
             <button aria-label="Previous templates" onClick={() => browse(-1)}>
               <ChevronLeft />
@@ -412,21 +486,33 @@ export function TemplateGallery({
           </div>
         )}
       </div>
-      <div className="tg-row" ref={row}>
+      {inStudio && <div className="tg-studio-heading">
+        <div>
+          <h4>Studio collection</h4>
+          <p>{studio.filter(t => design(t.id).tier === "Basic").length} Basic designs · {studio.filter(t => design(t.id).tier === "Premium").length} Premium exclusives</p>
+          <p>{sample ? "Sample content is for preview only. Your store keeps its own products and text." :
+            "Previewing your current draft. Choose a design to edit it before publishing."}</p>
+        </div>
+        <PreviewSource sample={sample} change={setSample}/>
+      </div>}
+      <div className={inStudio ? "tg-row tg-studio-grid" : "tg-row"} ref={row}>
         {matches.map((t) => {
           const chosen = t.id === props.website.template.id;
           const locked = !allowed(t);
           const meta = design(t.id);
+          const example = inStudio && sample && sampleShop(t);
+          const previewOnly = locked || inStudio;
           return (
-            <article key={t.id} data-design={t.id} data-selected={chosen}>
+            <article key={t.id} data-design={t.id} data-plan={meta.tier} data-selected={chosen}>
               <div className="tg-hover">
-                <Thumbnail {...props} website={{ ...props.website, template: t }} />
+                <Thumbnail {...(example || { ...props, website: { ...props.website, template: t } })}/>
                 <button
                   className="tg-thumb"
-                  aria-label={locked ? "Preview " + t.name : t.name}
-                  aria-pressed={chosen}
+                  aria-label={previewOnly ? "Preview " + t.name : t.name}
+                  aria-pressed={previewOnly ? undefined : chosen}
+                  aria-haspopup={previewOnly ? "dialog" : undefined}
                   disabled={busy}
-                  onClick={() => (locked ? show(t) : apply(t.id))}
+                  onClick={() => (previewOnly ? show(t) : apply(t.id))}
                 />
               </div>
               <div className="tg-caption">
@@ -456,7 +542,7 @@ export function TemplateGallery({
                   <Eye size={15} aria-hidden /> View demo
                 </button>
                 {locked ? (
-                  <Plans />
+                  <Plans upgrade />
                 ) : (
                   <button className="tg-primary" disabled={busy} onClick={() => apply(t.id, true)}>
                     {chosen ? "Customize" : "Use template"}
@@ -472,6 +558,7 @@ export function TemplateGallery({
         <Demo
           {...props}
           website={{ ...props.website, template: demo }}
+          startWithSample={inStudio && sample}
           start={matchMedia("(max-width:680px)").matches ? 390 : 1200}
           close={() => show(undefined)}
           apply={allowed(demo) && !busy ? apply : undefined}

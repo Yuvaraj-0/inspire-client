@@ -31,7 +31,7 @@ export function Header(c: Chrome) {
       {c.menu}
       {c.brand}
       {c.nav}
-      {c.directory && <Disclosure label="Browse">{c.directory}</Disclosure>}
+      {c.directory && <Disclosure label={c.website.labels?.menu || "Browse"}>{c.directory}</Disclosure>}
       {c.tools}
     </div>
   );
@@ -135,7 +135,7 @@ export function Bag(c: CartProps) {
       <div className="studio-cart">
         <section>{c.items}</section>
         <aside className="sf-summary">
-          <strong>Summary · {c.count}</strong>
+          <strong>{c.labels?.summaryTitle || "Summary"} · {c.count}</strong>
           {c.summary}
           {c.actions}
         </aside>

@@ -24,6 +24,7 @@ export function ProductOptions({
 }) {
   const { layout } = useDesign();
   const { root, basket, setQuantity, website } = useShop();
+  const labels = website.labels;
   const navigate = useNavigate();
   const moved = useMoveWish(product.id);
   const firstColor =
@@ -163,6 +164,7 @@ export function ProductOptions({
   }
   const buy = (
     <div className="sf-purchase">
+      {labels?.productNote && <p className="sf-page-note">{labels.productNote}</p>}
       <div className="sf-count">
         <div role="group" aria-label="Quantity">
           <button aria-label="Decrease amount" disabled={units === 1} onClick={() => setUnits(units - 1)}>
@@ -185,18 +187,18 @@ export function ProductOptions({
         )}
       </div>
       <Button className="sf-add" disabled={!canAdd} onClick={() => purchase("/cart")}>
-        {canAdd ? "Add to cart" : "Unavailable"}
+        {canAdd ? labels?.addToCart || "Add to cart" : "Unavailable"}
       </Button>
       {!compact && (
         <button className="sf-direct" disabled={!canAdd} onClick={() => purchase("/checkout")}>
-          {basket.lines.length ? "Buy now with cart" : "Buy now"}
+          {basket.lines.length ? labels?.buyWithCart || "Buy now with cart" : labels?.buyNow || "Buy now"}
         </button>
       )}
     </div>
   );
   const specs = (
     <details>
-      <summary className="cursor-pointer py-3">Specifications</summary>
+      <summary className="cursor-pointer py-3">{labels?.specifications || "Specifications"}</summary>
       <dl>
         <dt>Category</dt>
         <dd>{product.category}</dd>
@@ -221,7 +223,7 @@ export function ProductOptions({
           {options}
           {buy}
           <Link className="underline" to={root + "/products/" + product.id}>
-            Full product details
+            {labels?.fullDetails || "Full product details"}
           </Link>
         </section>
       </div>
@@ -229,6 +231,7 @@ export function ProductOptions({
   return (
     <Detail
       product={product}
+      labels={labels}
       name={name}
       price={price}
       wish={<HeartButton id={product.id} />}
@@ -272,7 +275,7 @@ export default function ProductPage() {
   return (
     <>
       <Link className="underline" to={root}>
-        Back to shop
+        {website.labels?.backToShop || "Back to shop"}
       </Link>
       {query.isError ? (
         <p role="alert">
@@ -287,7 +290,7 @@ export default function ProductPage() {
           {!!recent.length && (
             <section className="sf-section">
               <div className="sf-row">
-                <h2>Recently viewed</h2>
+                <h2>{website.labels?.recent || "Recently viewed"}</h2>
               </div>
               <ProductGrid products={recent} root={root} />
             </section>
@@ -296,7 +299,7 @@ export default function ProductPage() {
           {related && related.length > 0 && (
             <section className="sf-section">
               <div className="sf-row">
-                <h2>{website.template.id === "prism" ? "More from the lookbook" : "You might also like"}</h2>
+                <h2>{website.labels?.related || (website.template.id === "prism" ? "More from the lookbook" : "You might also like")}</h2>
               </div>
               <ProductGrid products={related} root={root} />
             </section>

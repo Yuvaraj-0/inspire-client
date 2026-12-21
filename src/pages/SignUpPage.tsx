@@ -11,13 +11,13 @@ import { toast } from "@/hooks/use-toast";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 
 export default function SignUpPage() {
-  const { register, loginWithGoogle } = useAuth(); // ← ADD loginWithGoogle
+  const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const destination = authDestination(params.get("returnTo"));
+  const destination = authDestination(params.get("returnTo") ?? (import.meta.env.MODE === "dashboard" ? "/dashboard" : null));
   const storeHome = destination.startsWith("/s/") ? destination.split("/").slice(0,3).join("/") : "";
   const account = !!storeHome && !destination.endsWith("/checkout");
-  const providers = useQuery({ queryKey:["providers"], queryFn:()=>request<{google:boolean}>("/auth/providers"), enabled:!!storeHome });
+  const providers = useQuery({ queryKey:["providers"], queryFn:()=>request<{google:boolean}>("/auth/providers") });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -136,7 +136,7 @@ export default function SignUpPage() {
               </Button>
             </form>
 
-            {(!storeHome || providers.data?.google) && <>
+            {providers.data?.google && <>
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-border" />

@@ -1,5 +1,5 @@
 import {pay,simulation} from "@/premium/pay";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Banknote, Check, ChevronDown, CircleUserRound, LoaderCircle, MapPin, Package, ShoppingBag } from "lucide-react";
@@ -50,8 +50,9 @@ function restoreDelivery(key: string, email: string) {
 }
 
 function Summary({ quote, confirmed,online }: {online?:string; quote: Pick<CheckoutQuote, "items" | "totalAmount"|"discount">; confirmed?: boolean }) {
+  const { website: { labels } } = useShop();
   return <>
-    <h2><ShoppingBag size={20}/>Order summary</h2>
+    <h2><ShoppingBag size={20}/>{labels?.summaryTitle || "Order summary"}</h2>
     <ul className="co-items">{quote.items.map(item =>
       <li key={lineKey(item)}>
         <div className="co-photo">{item.image ? <img src={item.image} alt=""/> : <Package size={22}/>}</div>
@@ -71,7 +72,7 @@ function Summary({ quote, confirmed,online }: {online?:string; quote: Pick<Check
 
 type Receipt = { signedIn: boolean; confirmation: Confirmation; delivery: Delivery };
 function OrderConfirmed({ receipt }: { receipt: Receipt }) {
-  const { root } = useShop();
+  const { root, website: { labels } } = useShop();
   const { confirmation, delivery } = receipt;
   useEffect(() => { window.scrollTo(0,0); }, []);
   return <section className="co-wrap co-confirm">
@@ -79,16 +80,82 @@ function OrderConfirmed({ receipt }: { receipt: Receipt }) {
       <div className="co-success"><Check size={30} strokeWidth={2.5}/></div>
       <h1>Order confirmed</h1>
       <p>Thank you, {delivery.name.trim()}. Your order has been received.</p>
+      {labels?.thankYou && <p className="sf-page-note">{labels.thankYou}</p>}
       <div className="co-reference">Order number <b>#{confirmation.orderId}</b>
         <span>{confirmation.status}</span>
       </div>
       <h2><MapPin size={19}/>Delivery address</h2>
       <p>{[delivery.address,delivery.landmark,delivery.city,delivery.state,delivery.pincode].filter(v => v.trim()).join(", ")}</p>
-      {confirmation.status && receipt.signedIn && <Link className="sf-button mr-2" to={root+"/account/orders/"+confirmation.orderId+"/track"}>Track order</Link>}
-      <Link className="sf-button" to={root}>Continue shopping <ArrowRight size={17}/></Link>
+      {confirmation.status && receipt.signedIn && <Link className="sf-button mr-2" to={root+"/account/orders/"+confirmation.orderId+"/track"}>{labels?.trackOrder || "Track order"}</Link>}
+      <Link className="sf-button" to={root}>{labels?.continueShopping || "Continue shopping"} <ArrowRight size={17}/></Link>
     </div>
     <aside className="co-panel"><Summary quote={confirmation} online={confirmation.paymentMethod==="cod"?undefined:confirmation.paymentMethod} confirmed/></aside>
   </section>;
+}
+
+function CheckoutHeading() {
+  const { root, website: { labels } } = useShop();
+  return <>
+    <Link to={root + "/cart"} className="co-back"><ArrowLeft size={15}/>{labels?.backToCart || "Back to cart"}</Link>
+    <h1>{labels?.checkoutTitle || "Checkout"}</h1>
+    {labels?.checkoutNote && <p className="sf-page-note">{labels.checkoutNote}</p>}
+  </>;
+}
+
+function DeliveryFields({ field, busy, children }: {
+  field: (key: keyof Delivery, label: string, limit: number, auto: string, multiline?: boolean) => ReactNode;
+  busy: boolean;
+  children?: ReactNode;
+}) {
+  const { website: { labels } } = useShop();
+  return (
+    <fieldset className="co-form" disabled={busy}>
+      <section className="co-panel">
+        <h2><CircleUserRound size={20}/>{labels?.contactDetails || "Contact details"}</h2>
+        {children}
+        {field("name","Full name",120,"name")}
+        <div className="co-pair">
+          {field("email","Email address",254,"email")}
+          {field("phone","Phone number",32,"tel")}
+        </div>
+      </section>
+      <section className="co-panel">
+        <h2><MapPin size={20}/>{labels?.deliveryDetails || "Delivery details"}</h2>
+        {field("address","Delivery address",1000,"street-address",true)}
+        <div className="co-pair co-location">
+          {field("city","City",100,"address-level2")}
+          {field("state","State",100,"address-level1")}
+          {field("pincode","Postal code (PIN)",6,"postal-code")}
+        </div>
+        <details className="co-extra">
+          <summary>Additional details (optional)<ChevronDown size={17}/></summary>
+          <div className="co-pair">
+            {field("phone2","Alternative phone",32,"off")}
+            {field("landmark","Landmark",200,"off")}
+          </div>
+          {field("deliveryInstructions","Delivery instructions",500,"off",true)}
+        </details>
+      </section>
+    </fieldset>
+  );
+}
+
+// Render the same presentation without customer data, quote requests or a submit handler.
+export function CheckoutPreview() {
+  const { basket } = useShop();
+  const items = basket.lines.map(line => ({ ...line, lineAmount: line.price * line.quantity }));
+  return <div className="co-page">
+    <CheckoutHeading/>
+    <div className="co-wrap">
+      <DeliveryFields busy field={(_, label, _limit, _auto, multiline) =>
+        <div className="co-field"><span>{label}</span>{multiline ? <Textarea disabled/> : <Input disabled/>}</div>
+      }/>
+      <aside className="co-panel co-summary">
+        <Summary quote={{ items, totalAmount: items.reduce((sum, item) => sum + item.lineAmount, 0) }}/>
+        <button type="button" className="sf-button" disabled>Place order <ArrowRight size={18}/></button>
+      </aside>
+    </div>
+  </div>;
 }
 
 export default function GuestCheckout() {
@@ -208,8 +275,7 @@ export default function GuestCheckout() {
   if (!lines.length) return <EmptyCart/>;
   const hasErrors = Object.values(errors).some(Boolean);
   return <div className="co-page">
-    <Link to={root + "/cart"} className="co-back"><ArrowLeft size={15}/>Back to cart</Link>
-    <h1>Checkout</h1>
+    <CheckoutHeading/>
     <div className="co-login">
       <CircleUserRound size={19}/>
       {user && !expired ? <span>Signed in as <strong>{user.email}</strong></span> :
@@ -217,9 +283,7 @@ export default function GuestCheckout() {
       {expired && <button type="button" onClick={() => { logout(); setDelivery({...blank}); setExpired(false); setError(""); }}>Sign out and continue as a guest</button>}
     </div>
     <form className="co-wrap" onSubmit={submit} noValidate>
-      <fieldset className="co-form" disabled={busy}>
-        <section className="co-panel">
-          <h2><CircleUserRound size={20}/>Contact details</h2>
+      <DeliveryFields field={field} busy={busy}>
           {!!profile.data?.addresses.length && <div className="co-field">
             <label htmlFor="saved-address">Use a saved address</label>
             <select id="saved-address" className="w-full" value="" onChange={e=>{
@@ -229,30 +293,7 @@ export default function GuestCheckout() {
               <option value="" disabled>Select to fill delivery details</option>
               {profile.data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.address}, {a.city}</option>)}
             </select></div>}
-          {field("name","Full name",120,"name")}
-          <div className="co-pair">
-            {field("email","Email address",254,"email")}
-            {field("phone","Phone number",32,"tel")}
-          </div>
-        </section>
-        <section className="co-panel">
-          <h2><MapPin size={20}/>Delivery details</h2>
-          {field("address","Delivery address",1000,"street-address",true)}
-          <div className="co-pair co-location">
-            {field("city","City",100,"address-level2")}
-            {field("state","State",100,"address-level1")}
-            {field("pincode","Postal code (PIN)",6,"postal-code")}
-          </div>
-          <details className="co-extra">
-            <summary>Additional details (optional)<ChevronDown size={17}/></summary>
-            <div className="co-pair">
-              {field("phone2","Alternative phone",32,"off")}
-              {field("landmark","Landmark",200,"off")}
-            </div>
-            {field("deliveryInstructions","Delivery instructions",500,"off",true)}
-          </details>
-        </section>
-      </fieldset>
+      </DeliveryFields>
       <aside className="co-panel co-summary">
         {premium&&<fieldset className="px-shop px-box" disabled={busy}>
  <label>Coupon code<input value={draft} disabled={!!code} onChange={e=>edit(e.target.value.toUpperCase())}/></label><button type="button" disabled={!draft.trim()&&!code} onClick={()=>{apply(code?"":draft.trim());setError("")}}>{code?"Remove coupon":"Apply coupon"}</button>

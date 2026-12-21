@@ -16,7 +16,7 @@ function Lookbook({ shop }: { shop: HomeProps }) {
   return (
     <section className="pr-book">
       <div>
-        <em>The lookbook</em>
+        <em>{shop.website.labels?.spotlight || "The lookbook"}</em>
         <p>
           Look {numberOf(page)} / {numberOf(shop.products.length - 1)}
         </p>
@@ -37,14 +37,14 @@ export default function Home(shop: HomeProps) {
             <>
               <Cover shop={active} />
               <div className="pr-title">
-                <small className="sf-overline">The collection issue</small>
+                {!active.website.accents?.prism?.caption && <small className="sf-overline">The collection issue</small>}
                 <Copy shop={active} />
                 {inset && (
                   <Link className="pr-inset" to={"/s/" + shop.store.slug + "/products/" + inset.id}>
                     <span className="sf-inset">
                       <ProductImage src={imageOf(inset)} />
                     </span>
-                    View the piece ↗
+                    {shop.website.labels?.featureLink || "View the piece"} ↗
                   </Link>
                 )}
               </div>
@@ -64,7 +64,7 @@ export function Header(c: Chrome) {
     <div className="sf-width sf-head">
       {c.menu}
       <div className="pr-contents">
-        <Disclosure label="Contents">
+        <Disclosure label={c.website.labels?.menu || "Contents"}>
           {c.nav}
           {c.directory}
         </Disclosure>
@@ -156,7 +156,7 @@ export function Detail(c: DetailProps) {
         </div>
         {c.options}
         {c.buy}
-        <Accordion title="About this piece">{c.description}</Accordion>
+        <Accordion title={c.labels?.details || "About this piece"}>{c.description}</Accordion>
       </section>
     </div>
   );
