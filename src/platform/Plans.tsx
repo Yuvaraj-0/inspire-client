@@ -9,7 +9,7 @@ type Offer = {
   name: string; id: string; tier: "free" | "basic" | "premium";
   price: number; productLimit: number; listed: boolean; providerId: string; effectiveId?: string;
 };
-export type Catalog = { items: Offer[]; revision: number; mode: string; ready: boolean };
+export type Catalog = { items: Offer[]; revision: number; mode: string; ready: boolean; automaticTestPlans: boolean };
 type Draft = { item: Offer; create: boolean; revision: number };
 const basicDesigns = Object.values(registry).filter(design => design.tier !== "Premium").length;
 const builtIn = ["free", "basic", "premium"];
@@ -37,15 +37,17 @@ export default function Plans() {
     const name = String(form.get("name")).trim();
     setBusy(true); setIssue("");
     try {
-      await platform("/plans", proof, {
+      const result = await platform<{ testPlanLinked?: boolean }>("/plans", proof, {
         id: item.id || form.get("id"), name, create, revision,
         price: Number(form.get("price")), productLimit: Number(form.get("productLimit")),
         tier: create ? form.get("tier") : item.tier,
-        providerId: form.get("providerId") || "", reason: form.get("reason"),
+        ...(form.has("providerId") && { providerId: form.get("providerId") }),
+        reason: form.get("reason"),
         listed: builtIn.includes(item.id) || form.has("listed"),
       });
       setDraft(undefined);
-      setSaved(name + (create ? " added" : " updated") + " · Recorded in the audit log");
+      setSaved(name + (create ? " added" : " updated") +
+        (result.testPlanLinked ? " · Razorpay test plan linked" : "") + " · Recorded in the audit log");
       void planChanged(cache);
       retry();
     } catch (err) {
@@ -78,12 +80,16 @@ export default function Plans() {
           {free && <option value="free">Free</option>}
           <option value="basic">Basic · {basicDesigns} templates</option><option value="premium">Premium · All {Object.keys(registry).length} templates and own domain</option>
         </select></label>
-        {!free && <label>Razorpay plan ID (optional)<input name="providerId" defaultValue={item.providerId}
+        {!free && !data.automaticTestPlans && <label>Razorpay plan ID (optional)<input name="providerId" defaultValue={item.providerId}
           placeholder={item.effectiveId || "plan_…"} maxLength={85}/></label>}
       </div>
       {!builtIn.includes(item.id) && <label className="pc-toggle"><input type="checkbox" name="listed" defaultChecked={item.listed}/>List for new sellers</label>}
       <p>Plan codes and benefit groups stay fixed after creation. Quota changes apply immediately. Existing subscriptions keep their renewal price.</p>
-      {!free && <p>Link a matching monthly INR plan for checkout. Without an ID, only the original Basic and Premium prices can use the server defaults. Other prices allow manual assignment and local testing.</p>}
+      {!free && (data.automaticTestPlans
+        ? <p>{data.ready
+          ? "New plans and price changes automatically link a matching monthly Razorpay test plan. No live payment is taken."
+          : "Configure Razorpay test billing before adding a paid plan or changing its price."}</p>
+        : <p>Link a matching monthly INR plan for checkout. Without an ID, only the original Basic and Premium prices can use the server defaults.</p>)}
       <label>Reason for change<input name="reason" placeholder="Why are you changing this offer?" required minLength={5} maxLength={240}/></label>
       {issue && <p role="alert">{issue}</p>}
       <div className="pc-actions"><button className="go" disabled={busy}>{busy ? "Saving…" : draft.create ? "Create plan" : "Save changes"}</button>
@@ -95,7 +101,9 @@ export default function Plans() {
       <h2>{p.name}</h2>
       <div><strong>{money(p.price * 100)}</strong> / month</div>
       <p>{p.productLimit.toLocaleString("en-IN")} products</p>
-      <p>{p.tier === "free" ? "No payment required" : p.effectiveId && data.ready ? "Razorpay · " + data.mode : "Manual access only"}</p>
+      <p>{p.tier === "free" ? "No payment required" : p.effectiveId && data.ready
+        ? data.mode === "sandbox" ? "Razorpay test plan linked" : "Razorpay · " + data.mode
+        : "Manual access only"}</p>
       <button aria-label={"Edit " + p.name} onClick={() => open(p)}><Pencil size={15}/>Edit plan</button>
     </article>)}</div>}
   </div>;

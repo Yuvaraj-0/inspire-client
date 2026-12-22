@@ -63,25 +63,31 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
   console.log('PASS owner plan changes, seller billing and restoring automatic access');
   await visit('Billing plans');
   await button('Add plan').click();
+  assert.equal(await page.locator('input[name=providerId]').count(), 0);
   await page.getByLabel('Plan name').fill('Studio');
   await page.getByLabel('Monthly price (₹)').fill('849');
   await page.getByLabel('Product limit').fill('725');
   await page.getByLabel('Included benefits').selectOption('premium');
   await page.getByLabel('Reason for change').fill('Studio plan release');
   await button('Create plan').click();
-  await page.getByText(/Studio added/).waitFor();
+  await page.getByText(/Studio added · Razorpay test plan linked/).waitFor();
   await button('Edit Studio').click();
   await page.getByLabel('Product limit').fill('750');
   await page.getByLabel('Reason for change').fill('New product allowance');
   await button('Save changes').click();
   await page.getByText(/Studio updated/).waitFor();
+  await button('Edit Studio').click();
+  await page.getByLabel('Monthly price (₹)').fill('899');
+  await page.getByLabel('Reason for change').fill('Test automatic price link');
+  await button('Save changes').click();
+  await page.getByText(/Studio updated · Razorpay test plan linked/).waitFor();
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 920 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     if (process.env.STYLE_CAPTURE) await page.screenshot({ path: process.env.STYLE_CAPTURE + '/prices-' + width + '.jpg', fullPage: true });
   }
   await billing.reload();
-  await billing.getByRole('article', { name: 'Studio' }).getByText('₹849').waitFor();
+  await billing.getByRole('article', { name: 'Studio' }).locator('.bp-price').getByText('₹899', { exact: true }).waitFor();
   await visit('Sellers & stores');
   await button('Change plan').click();
   const choose = page.getByRole('dialog');
