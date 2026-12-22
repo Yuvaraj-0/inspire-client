@@ -7,7 +7,7 @@ export function apiEndpoint(path: string) {
     return "https://inspire-server-staging-hjn5.onrender.com" + path;
   }
   if (import.meta.env.MODE === "storefront" && window.location.origin === "https://techvstore.vercel.app" &&
-      (path.startsWith("/api/public/") || path.startsWith("/auth/")) && path !== "/auth/google") {
+      (path === "/api/billing/plans" || path.startsWith("/api/public/") || path.startsWith("/auth/")) && path !== "/auth/google") {
     return "/api/storefront?path=" + encodeURIComponent(path);
   }
   return base + path;

@@ -2,7 +2,8 @@
 // direct, origin-checked Render requests. No seller or platform APIs here.
 const site = 'https://techvstore.vercel.app';
 const upstream = 'https://inspire-server-staging-hjn5.onrender.com';
-const account = new Map([
+const allowed = new Map([
+  ['/api/billing/plans', 'GET'],
   ['/auth/providers', 'GET'], ['/auth/me', 'GET'], ['/auth/email/config', 'GET'],
   ['/auth/login', 'POST'], ['/auth/register', 'POST'],
   ['/auth/email/request', 'POST'], ['/auth/email/confirm', 'POST'],
@@ -32,7 +33,7 @@ export default {
     const pathname = path.split('?', 1)[0];
     const shop = /^\/api\/public\/[a-z0-9-]{3,30}(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(pathname);
     if (path.includes('#') || path.length > 4096 ||
-        (shop ? !['GET','POST','PUT','PATCH','DELETE'].includes(method) : account.get(pathname) !== method)) {
+        (shop ? !['GET','POST','PUT','PATCH','DELETE'].includes(method) : allowed.get(pathname) !== method)) {
       return error(404, 'Store route not found');
     }
     const target = new URL(path, upstream);
@@ -42,7 +43,7 @@ export default {
     // forwarding headers, or client-supplied destinations cross this boundary.
     const pass = new Headers({accept:'application/json'});
     const auth = headers.get('authorization');
-    if (auth?.startsWith('Bearer ')) pass.set('authorization', auth);
+    if (pathname !== '/api/billing/plans' && auth?.startsWith('Bearer ')) pass.set('authorization', auth);
     const type = headers.get('content-type');
     if (request.body && !/^(?:application\/json|multipart\/form-data)(?:;|$)/i.test(type || '')) {
       return error(415, 'Unsupported request format');
