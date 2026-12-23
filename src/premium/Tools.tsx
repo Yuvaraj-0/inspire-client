@@ -7,7 +7,7 @@ import { PageTitle } from "@/components/seller/DashboardUI";
 import Moderate from "./Reviews";
 import CampaignEditor, { DesignShelf } from "./CampaignEditor";
 import Coupons from "./Coupons";
-import Payments from "./Payments";
+import Payments, { PausedRazorpay } from "./Payments";
 import Customers from "./Customers";
 import { Domain, Branding, PausedDomain } from "./Identity";
 import { Recovery } from "./Recovery";
@@ -79,6 +79,7 @@ export default function Tools() {
               <Crown size={36} />
               <h3>Unlock {title} with Premium</h3>
               {path === "settings/domain" && <PausedDomain />}
+              {path === "payments" && <PausedRazorpay />}
               <p>{subtitle}</p>
               <div>
                 <Link className="primary" to="/dashboard/billing">

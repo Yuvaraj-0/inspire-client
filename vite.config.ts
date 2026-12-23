@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { cpSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
+import { platformDocuments } from "./information/publicPages";
 
 // Only the release branch's Vercel preview should use the isolated staging database.
 const releasePreview =
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger(), mode === "storefront" && {
+  plugins: [react(), mode === "development" && componentTagger(), mode === "storefront" && platformDocuments(), mode === "storefront" && {
     name: "vercel-host",
     writeBundle({ dir }: { dir?: string }) {
       if (dir) cpSync(path.resolve(__dirname, mode + "-host"), dir, { recursive: true });

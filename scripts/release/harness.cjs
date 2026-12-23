@@ -14,7 +14,7 @@ const api = 'http://127.0.0.1:31287', web = 'http://localhost:' + webPort;
 
 // Share one headless process. Cookies, storage and permissions stay isolated in fresh contexts.
 let browser;
-async function run(test, width, { photoUploads = true, developmentPlans = false, localImages = false, domainProvider = false } = {}) {
+async function run(test, width, { photoUploads = true, developmentPlans = false, localImages = false, domainProvider = false, partner = false } = {}) {
   assert.ok(path.isAbsolute(process.env.RELEASE_DIST || ''), 'Supply an absolute path to the production fixture build');
   const port = Number(process.env.RELEASE_TEST_PORT);
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'Supply a disposable MongoDB port');
@@ -27,6 +27,9 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
     await mongoose.connect(db);
     await fs.writeFile(stateFile, '{}');
     const env = {
+      ...(partner && { API_ORIGIN: api, RAZORPAY_PARTNER_MODE: 'test', RAZORPAY_PARTNER_CLIENT_ID: 'fixture',
+        RAZORPAY_PARTNER_CLIENT_SECRET: 'partner-fixture-only', RAZORPAY_PARTNER_WEBHOOK_SECRET: randomUUID(),
+        RAZORPAY_PARTNER_TOKEN_KEY: require('node:crypto').randomBytes(32).toString('base64') }),
       ...(developmentPlans && { NODE_ENV: 'development', DEV_PLAN_SWITCHING: 'true' }),
       ...(domainProvider && { FIXTURE_DOMAIN: 'true', DODOMAIN_SECRET_KEY: 'dd_sk_fixture',
         STOREFRONT_VERCEL_TOKEN: 'fixture', STOREFRONT_VERCEL_PROJECT: 'fixture' }),
@@ -93,6 +96,10 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
 }
 
 (async () => {
+  if (process.env.PARTNER_ONLY === '1') {
+    for (const width of [320, 1280]) await run(require('./partner.cjs'), width, { developmentPlans: true, partner: true });
+    return;
+  }
   if (process.env.DOMAIN_CONNECT_ONLY === '1') {
     for (const width of [320, 1280]) {
       await run(require('./domain-connect.cjs'), width, { developmentPlans:true, domainProvider:true });
@@ -192,6 +199,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
   await run(require('./billing-cards.cjs'), 1440, { developmentPlans: true });
   await run(require('./billing.cjs'), 390);
   await run(require('./development-plans.cjs'), 390, { developmentPlans: true });
+  await run(require('./partner.cjs'), 390, { developmentPlans: true, partner: true });
   for(const width of [320,1440])await run(require('./premium.cjs'),width,{developmentPlans:true})
 })().finally(() => browser?.close()).catch(error => {
   const frame = error.stack?.match(/(?:scripts\/release\/)[\w-]+\.cjs:\d+:\d+/)?.[0];

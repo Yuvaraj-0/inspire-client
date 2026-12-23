@@ -9,6 +9,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { registry } from "@/components/storefront/templates/registry";
 import { authPage } from "@/lib/authDestination";
 import { apiEndpoint } from "@/lib/apiEndpoint";
+import { informationPages } from "@/lib/platformPages";
 import StoreIllustration from "./StoreIllustration";
 import haven from "./haven.webp";
 import relay from "./relay.webp";
@@ -59,7 +60,7 @@ async function loadPlans(signal: AbortSignal): Promise<PublicPlan[]> {
 }
 
 function Brand() {
-  return <a className="tv-brand" href="#top"><img src="/techvstore.svg" width="38" height="38" alt="" />TechVStore</a>;
+  return <a className="tv-brand" href="/"><img src="/techvstore.svg" width="38" height="38" alt="" />TechVStore</a>;
 }
 
 function StoreFinder() {
@@ -93,15 +94,15 @@ function StoreFinder() {
   );
 }
 
-function Header() {
+function Header({ pricingOnly }: { pricingOnly: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="tv-header" onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
       <div className="tv-wrap">
         <Brand />
         <nav aria-label="Main" id="tv-nav" data-open={open}>
-          <a onClick={() => setOpen(false)} href="#features">Features</a>
-          <a onClick={() => setOpen(false)} href="#templates">Templates</a>
+          <a onClick={() => setOpen(false)} href={pricingOnly ? "/#features" : "#features"}>Features</a>
+          <a onClick={() => setOpen(false)} href={pricingOnly ? "/#templates" : "#templates"}>Templates</a>
           <a onClick={() => setOpen(false)} href="#pricing">Pricing</a>
           <StoreFinder />
         </nav>
@@ -167,12 +168,14 @@ function Templates({ plans }: { plans: PublicPlan[] }) {
   );
 }
 
-function Pricing({ plans, failed, retry }: { plans: PublicPlan[]; failed: boolean; retry: () => void }) {
+function Pricing({ plans, failed, retry, standalone }: { plans: PublicPlan[]; failed: boolean; retry: () => void; standalone: boolean }) {
   return (
     <section id="pricing" tabIndex={-1} className="tv-section tv-wrap" aria-labelledby="tv-plans-heading">
       <p className="tv-kicker">Pricing</p>
-      <h2 id="tv-plans-heading">Start free. Grow at your pace.</h2>
-      <p className="tv-intro">Every store starts free. Upgrade in your dashboard whenever you’re ready.</p>
+      {standalone ? <h1 id="tv-plans-heading">Plans for your store</h1> :
+        <h2 id="tv-plans-heading">Start free. Grow at your pace.</h2>}
+      <p className="tv-intro">{standalone ? "Monthly prices in Indian rupees, per store. Start on the free plan and upgrade from your dashboard." :
+        "Every store starts free. Upgrade in your dashboard whenever you’re ready."}</p>
       {!plans.length && <div className="tv-pricing-state" role="status">
         {failed ? <>
           <p>We couldn’t load current prices.</p>
@@ -195,11 +198,17 @@ function Pricing({ plans, failed, retry }: { plans: PublicPlan[]; failed: boolea
           </article>
         ))}
       </div>
+      {standalone && <div className="tv-billing-info">
+        <h2>How billing works</h2>
+        <p>Review the plan, recurring amount and billing cycle before you confirm. A checkout marked as a test does not collect money. Live customer payments through Razorpay Partner are currently disabled.</p>
+        <p>First-time subscribers can request a full refund within 7 days of the first subscription payment. Each store sets its own product prices, delivery charges and return policy.</p>
+        <a href="/refunds">Cancellation and refunds</a> · <a href="/contact">Contact support</a>
+      </div>}
     </section>
   );
 }
 
-export default function LandingPage() {
+export default function LandingPage({ pricingOnly = false }: { pricingOnly?: boolean }) {
   // Poll for remote edits as well as invalidating on changes from another local tab.
   const pricing = useQuery({
     queryKey: ["public-plans"],
@@ -212,16 +221,17 @@ export default function LandingPage() {
   const plans = pricing.isError ? [] : pricing.data ?? [];
   useEffect(() => {
     const original = document.title;
-    document.title = "TechVStore — Start your online store for free";
+    document.title = pricingOnly ? "Plans and pricing | TechVStore" : "TechVStore — Start your online store for free";
     const section = document.getElementById(window.location.hash.slice(1));
     if (section) section.scrollIntoView();
     return () => { document.title = original; };
-  }, []);
+  }, [pricingOnly]);
 
   return (
     <div id="top" className="tv-home">
-      <Header />
+      <Header pricingOnly={pricingOnly} />
       <main>
+        {!pricingOnly && <>
         <section className="tv-hero">
           <div className="tv-wrap">
             <div className="tv-pitch">
@@ -256,17 +266,35 @@ export default function LandingPage() {
           </div>
         </section>
         <Templates plans={plans} />
-        <Pricing plans={plans} failed={pricing.isError} retry={() => void pricing.refetch()} />
+        </>}
+        <Pricing standalone={pricingOnly} plans={plans} failed={pricing.isError} retry={() => void pricing.refetch()} />
       </main>
       <footer>
-        <div className="tv-wrap">
-          <Brand />
-          <nav aria-label="Footer">
-            <StoreFinder />
+        <nav className="tv-wrap tv-directory" aria-label="Footer">
+          <div className="tv-directory-brand">
+            <Brand />
+            <p>Online stores for independent sellers.</p>
+          </div>
+          <div>
+            <strong>TechVStore</strong>
+            <a href="/about">{informationPages.about}</a>
+            <a href="/pricing">Plans and pricing</a>
             <a href={signin}>Store login</a>
-            <a href="/privacy">Privacy policy</a>
-          </nav>
-        </div>
+          </div>
+          <div>
+            <strong>Support</strong>
+            <a href="/contact">{informationPages.contact}</a>
+            <StoreFinder />
+            <a href="/shipping">{informationPages.shipping}</a>
+            <a href="/refunds">{informationPages.refunds}</a>
+          </div>
+          <div>
+            <strong>Policies</strong>
+            <a href="/terms">{informationPages.terms}</a>
+            <a href="/privacy">{informationPages.privacy}</a>
+            <a href="/seller-agreement">{informationPages["seller-agreement"]}</a>
+          </div>
+        </nav>
       </footer>
     </div>
   );

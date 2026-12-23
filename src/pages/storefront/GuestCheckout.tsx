@@ -67,7 +67,7 @@ function Summary({ quote, confirmed,online }: {online?:string; quote: Pick<Check
       </li>)}</ul>
     {quote.discount&&<div><p>Subtotal {money(quote.discount.subtotal)}</p><p>{quote.discount.code} −{money(quote.discount.amount)}</p><p>Delivery ₹0</p></div>}
     <div className="co-total"><span>Total</span><strong>{money(quote.totalAmount)}</strong></div>
-    {online?<p>{online==="simulation"?simulation:"Razorpay test checkout"}</p>:<div className="co-payment"><Banknote size={23}/><div><strong>Cash on delivery</strong>
+    {online?<p>{online==="simulation"?simulation:online==="razorpay"?(confirmed?"Paid via Razorpay":"Pay securely via Razorpay"):"Razorpay test checkout"}</p>:<div className="co-payment"><Banknote size={23}/><div><strong>Cash on delivery</strong>
       <small>{confirmed ? "Pay " + money(quote.totalAmount) + " on delivery." : "Pay when you receive your order."}</small>
     </div></div>}
   </>;
@@ -254,7 +254,7 @@ export default function GuestCheckout() {
     try {
       const destination = pin ? { ...delivery, deliveryPin: pin } : delivery;
       const confirmation = online
-        ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome)
+        ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome, online)
         : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon);
       setReceipt({ confirmation, delivery, signedIn: !!user });
       clear(basket.requestId);
@@ -320,14 +320,14 @@ export default function GuestCheckout() {
       <aside className="co-panel co-summary">
         {premium&&<fieldset className="px-shop px-box" disabled={busy}>
  <label>Coupon code<input value={draft} disabled={!!code} onChange={e=>edit(e.target.value.toUpperCase())}/></label><button type="button" disabled={!draft.trim()&&!code} onClick={()=>{apply(code?"":draft.trim());setError("")}}>{code?"Remove coupon":"Apply coupon"}</button>
- {website.features?.online&&<><label>Payment method<select value={payment?"online":"cod"} onChange={e=>{choosePayment(e.target.value==="online");setError("")}}><option value="cod">Cash on delivery</option><option value="online">{website.features.online==="simulation"?"Online payment simulation":"Razorpay test checkout"}</option></select></label>
+ {website.features?.online&&<><label>Payment method<select value={payment?"online":"cod"} onChange={e=>{choosePayment(e.target.value==="online");setError("")}}><option value="cod">Cash on delivery</option><option value="online">{website.features.online==="simulation"?"Online payment simulation":website.features.online==="razorpay"?"UPI, cards or net banking via Razorpay":"Razorpay test checkout"}</option></select></label>
  {online==="simulation"&&<label>Simulation result<select value={outcome} onChange={e=>simulate(e.target.value)}>{["successful","failed","cancelled","pending"].map(v=><option key={v}>{v}</option>)}</select></label>}</>}</fieldset>}
  {quote.isError ? <div role="alert">{quote.error.message}
           <button className="co-retry" type="button" onClick={() => quote.refetch()}>Retry</button></div> :
           quote.data ? <Summary quote={quote.data} online={online||undefined}/> : <p role="status">Checking prices and stock…</p>}
         {(error || hasErrors) && <p role="alert" className="co-error">{error || "Check the highlighted fields before placing your order."}</p>}
         <button type="submit" className="sf-button" disabled={busy || locating || expired || !quote.data || quote.isFetching || quote.isError}>
-          {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>Place order <ArrowRight size={18}/></>}
+          {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>{online==="razorpay"?"Pay with Razorpay":"Place order"} <ArrowRight size={18}/></>}
         </button>
       </aside>
     </form>

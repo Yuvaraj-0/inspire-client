@@ -19,13 +19,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function renderHome() {
+function renderHome(pricingOnly = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<LandingPage pricingOnly={pricingOnly} />} />
           <Route path="/s/techie" element={<h1>Techie store</h1>} />
         </Routes>
       </MemoryRouter>
@@ -67,6 +67,25 @@ it("refreshes edits and new offers in place, then drops hidden plans on tab retu
     "href", "/signup?returnTo=/dashboard/billing");
   fireEvent(window, new Event("visibilitychange"));
   await waitFor(() => expect(screen.queryByText("Studio")).toBeNull());
+});
+
+it("links to each public information page from the home footer", async () => {
+  renderHome();
+  await screen.findByText("₹0");
+  const footer = screen.getByRole("contentinfo");
+  for (const name of ["about", "contact", "privacy", "terms", "shipping", "refunds", "seller-agreement", "pricing"]) {
+    expect(footer.querySelector('a[href="/' + name + '"]')).toBeVisible();
+  }
+});
+
+it("displays the current catalog and refund terms directly on the standalone pricing page", async () => {
+  load.mockImplementationOnce(async () => Response.json({ plans: [plans[0], { ...plans[1], price: 421 }] }));
+  renderHome(true);
+  expect(await screen.findByText("₹421")).toBeVisible();
+  expect(screen.queryByText("₹299")).toBeNull();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Plans for your store");
+  expect(screen.getByText(/within 7 days/)).toBeVisible();
+  expect(screen.getByText(/through Razorpay Partner are currently disabled/)).toBeVisible();
 });
 
 it("never substitutes hardcoded prices when the catalog is unavailable", async () => {

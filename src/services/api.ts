@@ -291,7 +291,7 @@ export interface SellerWebsite {
 }
 export type PublicWebsite = Partial<Pick<WebsiteDraft, "labels" | "accents" | "homepage" | "socialLinks" | "seo">> & {
   faq?: WebsiteDraft["faq"] | null; policies?: Partial<WebsiteDraft["policies"]>;
-  customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
+  customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|"razorpay"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
   { [K in "hero" | "announcement" | "about" | "contact"]: WebsiteDraft[K] | null };
 export interface StoreLine { productId: string; color: string; size: string; quantity: number }
 export interface Delivery {
@@ -303,7 +303,7 @@ export interface CheckoutQuote {
   items: (StoreLine & { name: string; image?: string; price: number; lineAmount: number })[];
 }
 export interface Confirmation extends Pick<CheckoutQuote, "items" | "totalAmount" | "discount"> {
-  orderId: string; paymentMethod: "cod"|"simulation"|"razorpay_test"; status: ApiOrder["status"];
+  orderId: string; paymentMethod: "cod"|"simulation"|"razorpay_test"|"razorpay"; status: ApiOrder["status"];
 }
 
 const publicPath = (slug: string) => "/api/public/" + encodeURIComponent(slug);

@@ -1,9 +1,9 @@
 {
   "rewrites": [
     {
-      "source": "/privacy",
+      "source": "/:page(about|contact|terms|privacy|refunds|shipping|seller-agreement)",
       "has": [{ "type": "host", "value": "techvstore.vercel.app" }],
-      "destination": "/privacy.html"
+      "destination": "/:page.html"
     },
     {
       "source": "/((?!api/).*)",

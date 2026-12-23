@@ -162,6 +162,10 @@ export default function SignUpPage() {
               Continue with Google
             </Button></>}
 
+            {import.meta.env.MODE === "storefront" && <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+              Read our <a className="underline" href="/terms">terms</a> and <a className="underline" href="/privacy">privacy policy</a>.
+              {!destination.startsWith("/s/") && <> Opening a store? See the <a className="underline" href="/seller-agreement">seller agreement</a>.</>}
+            </p>}
             <div className="mt-6 text-center">
               <p className="text-sm text-muted-foreground font-body">
                 Already have an account?{" "}

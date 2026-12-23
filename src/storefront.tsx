@@ -31,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
           {storeRoutes()}
           {!customHost && <>
             <Route path="/" element={<Suspense fallback={null}><LandingPage/></Suspense>}/>
+            <Route path="/pricing" element={<Suspense fallback={<p role="status">Loading plans…</p>}><LandingPage pricingOnly/></Suspense>}/>
             <Route element={<AuthProvider><Toaster/><Sonner/><Outlet/></AuthProvider>}>
               {dashboardRoutes()}
               <Route path="/signin" element={<SignIn/>}/>
