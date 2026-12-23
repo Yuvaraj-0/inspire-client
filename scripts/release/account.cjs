@@ -112,7 +112,7 @@ module.exports = async function accounts({ web, api, call, newContext, viewport,
   await admin.goto(web + "/dashboard/orders");
   await login(admin, owner);
   await button("View details", admin).click();
-  await admin.getByText("Shipping information", { exact: true }).click();
+  await admin.getByText("Shipping information", { exact: true }).waitFor();
   await admin.getByLabel("Courier company").fill("Local Express");
   await admin.getByLabel("Tracking number").fill("LIN12345");
   await admin.getByLabel("Courier tracking URL").fill("https://example.test/LIN12345");

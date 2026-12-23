@@ -7,7 +7,7 @@ import { Session, platform, usePlatform, money, title } from "./data";
 
 type Offer = {
   name: string; id: string; tier: "free" | "basic" | "premium";
-  price: number; productLimit: number; listed: boolean; providerId: string; effectiveId?: string;
+  price: number; productLimit: number | null; listed: boolean; providerId: string; effectiveId?: string;
 };
 export type Catalog = { items: Offer[]; revision: number; mode: string; ready: boolean; automaticTestPlans: boolean };
 type Draft = { item: Offer; create: boolean; revision: number };
@@ -39,7 +39,7 @@ export default function Plans() {
     try {
       const result = await platform<{ testPlanLinked?: boolean }>("/plans", proof, {
         id: item.id || form.get("id"), name, create, revision,
-        price: Number(form.get("price")), productLimit: Number(form.get("productLimit")),
+        price: Number(form.get("price")), productLimit: item.id === "premium" ? null : Number(form.get("productLimit")),
         tier: create ? form.get("tier") : item.tier,
         ...(form.has("providerId") && { providerId: form.get("providerId") }),
         reason: form.get("reason"),
@@ -75,7 +75,8 @@ export default function Plans() {
           onChange={e => { e.target.dataset.manual = "yes"; }} readOnly={!draft.create} placeholder="studio"/></label>
         <label>Monthly price (₹)<input name="price" type="number" min={free ? 0 : 1} max={1000000}
           defaultValue={item.price} readOnly={free} required/></label>
-        <label>Product limit<input name="productLimit" type="number" min={1} max={100000} required defaultValue={item.productLimit}/></label>
+        <label>Product limit{item.id === "premium" ? <input readOnly value="Unlimited"/> :
+          <input name="productLimit" type="number" min={1} max={100000} required defaultValue={item.productLimit ?? 100}/>}</label>
         <label>Included benefits<select name="tier" defaultValue={item.tier} disabled={!draft.create}>
           {free && <option value="free">Free</option>}
           <option value="basic">Basic · {basicDesigns} templates</option><option value="premium">Premium · All {Object.keys(registry).length} templates and own domain</option>
@@ -100,7 +101,7 @@ export default function Plans() {
         <small>{p.listed ? "Listed" : "Hidden"}</small></div>
       <h2>{p.name}</h2>
       <div><strong>{money(p.price * 100)}</strong> / month</div>
-      <p>{p.productLimit.toLocaleString("en-IN")} products</p>
+      <p>{p.productLimit?.toLocaleString("en-IN") ?? "Unlimited"} products</p>
       <p>{p.tier === "free" ? "No payment required" : p.effectiveId && data.ready
         ? data.mode === "sandbox" ? "Razorpay test plan linked" : "Razorpay · " + data.mode
         : "Manual access only"}</p>

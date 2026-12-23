@@ -50,7 +50,7 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   assert.equal(await btn('Connect domain').count(), 0);
   await link('View plans').click();
   await btn('Try Premium for free').click();
-  await page.getByText('1 of 500 products').waitFor();
+  await page.getByText('1 listed · Unlimited products').waitFor();
   await open('/s/flora/account/settings');
   for (const label of ['Email', 'WhatsApp']) {
     const input = page.getByLabel(label + ' offers (preview only)', { exact: true });

@@ -114,7 +114,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const ink = branding.textColor || template.textColor;
   const premium=saved.plan==="premium";
   const identity=useData<Brand>("/branding",undefined,premium);
-  const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:saved.plan!=="free"} };
+  const website = { ...draft, template, identity:premium?identity.data:undefined, features:{premiumTools:premium,whatsappOrdering:!!store.whatsapp} };
 
   const resolve = destinationResolver(products, website);
   const missingLink = [hero.buttonLink,announcement.link,...draft.homepage.promotionalBanners.map(b=>b.buttonLink)]

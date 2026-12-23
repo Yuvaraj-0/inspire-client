@@ -7,7 +7,7 @@ import LandingPage from "@/pages/landing/LandingPage";
 const plans = [
   { id: "free", tier: "free", name: "Free", price: 0, productLimit: 10, templateCount: 1 },
   { id: "basic", tier: "basic", name: "Basic", price: 299, productLimit: 100, templateCount: 6 },
-  { id: "premium", tier: "premium", name: "Premium", price: 699, productLimit: 500, templateCount: 17 },
+  { id: "premium", tier: "premium", name: "Premium", price: 699, productLimit: null, templateCount: 17 },
 ];
 const load = vi.fn();
 beforeEach(() => {
@@ -46,6 +46,9 @@ it("keeps seller login and free registration on the landing page origin", async 
   expect(screen.getByText("₹299")).toBeVisible();
   expect(screen.getByText("₹699")).toBeVisible();
   expect(screen.getByText("6 storefront templates")).toBeVisible();
+  expect(screen.getByText("Unlimited products")).toBeVisible();
+  expect(screen.getByText("Unlimited customer accounts")).toBeVisible();
+  expect(screen.getAllByText("WhatsApp ordering")).toHaveLength(3);
   expect(screen.getByText("17 storefront templates")).toBeVisible();
 });
 

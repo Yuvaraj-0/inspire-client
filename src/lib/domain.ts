@@ -36,6 +36,7 @@ export function customStoreUrl(host: string | undefined, slug: string, path: str
   const query = new URLSearchParams(search);
   if (query.has("resume") || query.has("unsubscribe")) return null;
   const target = new URL("https://" + host);
+  if (page === "/checkout" && query.get("via") === "whatsapp") target.searchParams.set("via", "whatsapp");
   target.pathname = page;
   for (const key of ["search", "category", "sort", "size", "color", "min", "max", "stock", "rating", "layout", "limit"]) {
     const value = query.get(key);

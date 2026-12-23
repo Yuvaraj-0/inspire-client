@@ -42,7 +42,7 @@ module.exports = async function dashboard({ web, call, newContext, viewport }) {
   await button("Try Basic for free").click();
   await page.getByText("2 of 100 products").waitFor();
   await button("Try Premium for free").click();
-  await page.getByText("2 of 500 products").waitFor();
+  await page.getByText("2 listed · Unlimited products").waitFor();
   const premiumCard = page.getByRole("article", { name: "Premium" });
   await premiumCard.getByRole("button", { name: /Marketing/ }).click();
   await premiumCard.getByText("Discount coupons", { exact: true }).waitFor();

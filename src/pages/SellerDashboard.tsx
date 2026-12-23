@@ -11,7 +11,7 @@ import { EmptyState, PageTitle, StatusBadge, UsageBar } from "@/components/selle
 import { Notices } from "@/platform/Notices";
 import SellerSupport from "@/components/seller/SellerSupport";
 import { amount, useOverview, useSellerData } from "@/components/seller/sellerData";
-import { authPage, studioDestination } from "@/lib/authDestination";
+import { authDestination, authPage } from "@/lib/authDestination";
 import { storeUrl } from "@/lib/domain";
 import { ApiError, getMyStore, type StoreSettings } from "@/services/api";
 import "@/components/seller/dashboard.css";
@@ -75,14 +75,14 @@ export function Overview() {
   const { productCount, limit, orderCount, recentOrders, plan } = q.data;
   return <section>
     <PageTitle title="Overview" subtitle="Your catalog, plan and latest orders at a glance.">
-      <Button asChild>{productCount >= limit ? <Link to="/dashboard/billing">View plans</Link> :
+      <Button asChild>{limit !== null && productCount >= limit ? <Link to="/dashboard/billing">View plans</Link> :
         <Link to="/dashboard/products?new=1"><Package/>Add a product</Link>}</Button>
     </PageTitle>
     <div className="sd-metrics">
       <Link className="sd-panel sd-metric" to="/dashboard/products">
         <span><Package/>Catalog <ArrowUpRight/></span>
-        <strong>{productCount} of {limit} products</strong>
-        <UsageBar count={productCount} limit={limit}/>
+        <strong>{productCount} {limit === null ? "listed · Unlimited products" : `of ${limit} products`}</strong>
+        {limit !== null && <UsageBar count={productCount} limit={limit}/>}
       </Link>
       <Link className="sd-panel sd-metric" to="/dashboard/orders">
         <span><ShoppingBag/>Total orders<ArrowUpRight/></span>
@@ -190,7 +190,7 @@ export default function SellerDashboard() {
   const { user, token, loading, logout } = useAuth();
   const { pathname, search } = useLocation();
   if (loading) return <p role="status">Loading account…</p>;
-  const target = pathname + search === studioDestination ? studioDestination : pathname.replace(/\/$/, "");
+  const target = search && authDestination(pathname + search) !== "/" ? pathname + search : pathname.replace(/\/$/, "");
   if (!user || !token) return <Navigate to={authPage("/signin", target)} replace />;
   return <Workspace key={user.id} id={user.id} email={user.email} logout={logout} />;
 }

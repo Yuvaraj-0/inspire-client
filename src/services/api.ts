@@ -303,6 +303,8 @@ export interface CheckoutQuote {
   items: (StoreLine & { name: string; image?: string; price: number; lineAmount: number })[];
 }
 export interface Confirmation extends Pick<CheckoutQuote, "items" | "totalAmount" | "discount"> {
+  whatsappNumber?: string;
+  guestTrackingKey?: string;
   orderId: string; paymentMethod: "cod"|"simulation"|"razorpay_test"|"razorpay"; status: ApiOrder["status"];
 }
 
@@ -326,25 +328,26 @@ export const checkoutQuote = (slug: string, items: StoreLine[], signal: AbortSig
   });
 export type DeliveryPin = { consent: true; latitude: number; longitude: number; accuracy: number };
 export type OrderDelivery = Delivery & { deliveryPin?: DeliveryPin };
-export const placeGuestOrder = (slug: string, requestId: string, delivery: OrderDelivery, items: StoreLine[], quoteId: string,coupon?:string) =>
+export const placeGuestOrder = (slug: string, requestId: string, delivery: OrderDelivery, items: StoreLine[], quoteId: string,coupon?:string, viaWhatsApp = false) =>
   request<Confirmation>(publicPath(slug) + "/orders", {
-    method: "POST", body: JSON.stringify({ requestId, delivery, items, quoteId,coupon }),
+    method: "POST", body: JSON.stringify({ requestId, delivery, items, quoteId,coupon, ...(viaWhatsApp && { viaWhatsApp }) }),
   });
 
 export type Shipping = { courierName: string; trackingNumber: string; trackingUrl: string; estimatedDeliveryDate: string; customerNote: string };
-export const saveShipment = (id: string, fields: Shipping) => request<SellerOrder>(
-  sellerBase + "/orders/" + id + "/shipping", { method: "PUT", body: JSON.stringify(fields) }
+export const saveShipment = (id: string, fields: Shipping, dispatch = false) => request<SellerOrder>(
+  sellerBase + "/orders/" + id + (dispatch ? "/ship" : "/shipping"), { method: "PUT", body: JSON.stringify(fields) }
 );
 export interface SellerOrder extends Omit<ApiOrder, "userId" | "address"> {
   deliveryPin?: DeliveryPin;
   userId: { email?: string; name?: string } | string | null;
+  viaWhatsApp?: boolean;
   shipping?: Partial<Shipping>;
   customer?: { email?: string };
   address?: Partial<ApiOrder["address"]> & { state?: string; deliveryInstructions?: string };
   paymentMethod?: "cod" | "razorpay"|"simulation"|"razorpay_test";
 }
 export interface SellerOverview {
-  productCount: number; orderCount: number; planName?: string; plan: string; limit: number;
+  productCount: number; orderCount: number; planName?: string; plan: string; limit: number | null;
   recentOrders: Pick<SellerOrder, "id" | "totalAmount" | "status" | "createdAt">[];
 }
 const sellerBase = "/api/seller";
@@ -394,13 +397,13 @@ export const setSellerOrderStatus = (id: string, status: ApiOrder["status"]) => 
 export type Plan = "free" | "basic" | "premium";
 interface PlanFeatures { premiumTools?: boolean; whatsappOrdering: boolean; templateAccess: string[] | "all" }
 export interface PlanOption {
-  id: string; tier?: Plan; checkout?: boolean; name: string; price: number; productLimit: number; features: PlanFeatures;
+  id: string; tier?: Plan; checkout?: boolean; name: string; price: number; productLimit: number | null; features: PlanFeatures;
 }
 export interface BillingState {
   revision?: number; subscriptionPrice?: number; automaticPlan?: string; automaticStatus?: string;
   requestedTier?:string;basicCheckout?:boolean;premiumCheckout?:boolean;developmentSwitching: boolean; features: PlanFeatures; plans: PlanOption[];
   plan: string; status: string; currentPeriodEnd: string | null;
-  limit: number; productCount: number; pending: boolean; whatsappConfigured: boolean;
+  limit: number | null; productCount: number; pending: boolean; whatsappConfigured: boolean;
 }
 export const getBilling = (signal: AbortSignal) => request<BillingState>("/api/billing/me", { signal });
 export const setDevelopmentPlan = (plan: BillingState["plan"]) =>

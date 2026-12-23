@@ -38,13 +38,13 @@ const examples = [
 
 const designs = Object.values(registry);
 const benefits = {
-  free: ["Cash on delivery", "Customer accounts & order tracking", "Email support"],
-  basic: ["Cash on delivery", "WhatsApp ordering", "WhatsApp support"],
-  premium: ["WhatsApp ordering", "Custom domain & branding removal", "Reviews, wishlists & coupons", "Phone support"],
+  free: ["Cash on delivery", "WhatsApp ordering", "Courier tracking", "Customer accounts", "Email support"],
+  basic: ["Cash on delivery", "WhatsApp ordering", "Courier tracking", "WhatsApp support"],
+  premium: ["Unlimited customer accounts", "WhatsApp ordering", "Courier tracking", "Custom domain & branding removal", "Reviews, wishlists & coupons", "Phone support"],
 };
 type PublicPlan = {
   id: string; name: string; tier: keyof typeof benefits;
-  price: number; productLimit: number; templateCount: number;
+  price: number; productLimit: number | null; templateCount: number;
 };
 
 async function loadPlans(signal: AbortSignal): Promise<PublicPlan[]> {
@@ -54,7 +54,7 @@ async function loadPlans(signal: AbortSignal): Promise<PublicPlan[]> {
   if (!Array.isArray(plans) || !plans.length || !plans.every(plan =>
     plan && typeof plan.id === "string" && typeof plan.name === "string" &&
     Object.prototype.hasOwnProperty.call(benefits, plan.tier) && Number.isSafeInteger(plan.price) && plan.price >= 0 &&
-    Number.isSafeInteger(plan.productLimit) && Number.isSafeInteger(plan.templateCount)
+    (Number.isSafeInteger(plan.productLimit) || (plan.id === "premium" && plan.productLimit === null)) && Number.isSafeInteger(plan.templateCount)
   )) throw new Error("Invalid pricing");
   return plans;
 }
@@ -188,7 +188,7 @@ function Pricing({ plans, failed, retry, standalone }: { plans: PublicPlan[]; fa
             <h3>{name}</h3>
             <p><strong>₹{price.toLocaleString("en-IN")}</strong> / month</p>
             <ul>
-              {["Up to " + productLimit.toLocaleString("en-IN") + (productLimit === 1 ? " product" : " products"),
+              {[productLimit === null ? "Unlimited products" : "Up to " + productLimit.toLocaleString("en-IN") + (productLimit === 1 ? " product" : " products"),
                 templateCount + (templateCount === 1 ? " storefront template" : " storefront templates"), ...benefits[tier]].map(feature =>
                 <li key={feature}><Check size={17} aria-hidden="true" />{feature}</li>)}
             </ul>

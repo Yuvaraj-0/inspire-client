@@ -96,6 +96,12 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
 }
 
 (async () => {
+  if (process.env.COURIER_ONLY === '1') {
+    for (const width of [320, 1280]) await run(require('./courier.cjs'), width);
+    await run(require('./development-plans.cjs'), 390, { developmentPlans: true });
+    await run(require('./account.cjs'), 1280, { developmentPlans: true });
+    return;
+  }
   if (process.env.PARTNER_ONLY === '1') {
     for (const width of [320, 1280]) await run(require('./partner.cjs'), width, { developmentPlans: true, partner: true });
     return;
@@ -177,6 +183,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
   await run(require('./platform.cjs'),1440);
   for (const width of [320, 1280]) await run(require("./store-logo.cjs"), width);
   if (process.env.LOGO_ONLY === "1") return;
+  await run(require('./courier.cjs'), 390);
   await run(require('./account.cjs'), 1440, { developmentPlans: true });
   if (process.env.ACCOUNT_ONLY === "1") return;
   await run(require('./seller-session.cjs'), 1280, { developmentPlans: true });

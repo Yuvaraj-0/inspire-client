@@ -20,7 +20,7 @@ export default function SellerProducts() {
   const [category, setCategory] = useState("");
   const editing = products.data?.find(p => p.id === params.get("edit"));
   const open = params.has("new") || !!editing;
-  const full = usage.data && usage.data.productCount >= usage.data.limit;
+  const full = usage.data && usage.data.limit !== null && usage.data.productCount >= usage.data.limit;
   const list = products.data ?? [];
   const categories = [...new Set(list.map(p => p.category))].sort();
   const visible = list.filter(p => (!category || p.category === category) &&
@@ -42,7 +42,7 @@ export default function SellerProducts() {
     finally { setBusy(false); }
   }
   return <section>
-    <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} of {usage.data.limit} products · <span className="capitalize">{usage.data.planName || usage.data.plan}</span> plan</>}>
+    <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} {usage.data.limit === null ? "listed · Unlimited products" : `of ${usage.data.limit} products`} · <span className="capitalize">{usage.data.planName || usage.data.plan}</span> plan</>}>
       {!open && <div className="flex flex-wrap gap-2">
         <CategoryManager onChange={reset}/>
         {full && <Button asChild><Link to="/dashboard/billing">View plans</Link></Button>}

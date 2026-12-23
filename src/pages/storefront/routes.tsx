@@ -9,11 +9,13 @@ import Storefront, { Catalog, AllProducts, StoreDetails } from "./Storefront";
 import StorefrontProduct from "./ProductPage";
 import { StoreCart } from "./CartCheckout";
 import GuestCheckout from "./GuestCheckout";
+const GuestTracking = lazy(() => import("./account/GuestTracking"));
 const CustomerAccount = lazy(() => import("./account/Account"));
 
 export function storeRoutes() {
   return (
     <Route path="/s/:slug" element={<AuthProvider><Sonner/><Storefront /></AuthProvider>}>
+      <Route path="track/:id" element={<Suspense fallback={<p role="status">Loading tracking…</p>}><GuestTracking/></Suspense>}/>
       <Route path="account/wishlist" element={<Wishlist/>}/>
       {customHost ? <Route path="signin" element={<PlatformSignIn/>}/> : <Route path="continue-checkout" element={<ContinueCheckout/>}/>}
       <Route path="account/*" element={customHost ? <PlatformSignIn/> : <Suspense fallback={<p role="status">Loading account…</p>}><CustomerAccount/></Suspense>}/>

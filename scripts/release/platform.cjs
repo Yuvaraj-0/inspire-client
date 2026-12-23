@@ -43,7 +43,7 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
   await billing.locator('input[type=password]').fill(password);
   await billing.getByRole('button', { name: 'Sign In', exact: true }).click();
   await billing.getByRole('heading', { name: 'Free plan' }).waitFor();
-  for (const [plan, limit] of [['Premium', 500], ['Basic', 100], ['Free', 10], ['Automatic', 10]]) {
+  for (const [plan, limit] of [['Premium', 'Unlimited'], ['Basic', 100], ['Free', 10], ['Automatic', 10]]) {
     await page.setViewportSize({ width: plan === 'Basic' ? 320 : 1280, height: 740 });
     await button('Change plan').click();
     const form = page.getByRole('dialog');
@@ -57,7 +57,7 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
     await page.getByRole('cell', { name: '0 / ' + limit, exact: true }).waitFor();
     await billing.reload();
     await billing.getByRole('heading', { name: (plan === 'Automatic' ? 'Free' : plan) + ' plan' }).waitFor();
-    await billing.getByText('0 of ' + limit + ' products', { exact: true }).waitFor();
+    await billing.getByText(plan === 'Premium' ? '0 listed · Unlimited products' : '0 of ' + limit + ' products', { exact: true }).waitFor();
     assert.equal(await billing.getByText(/Plan managed by the platform/).count(), plan === 'Automatic' ? 0 : 1);
   }
   console.log('PASS owner plan changes, seller billing and restoring automatic access');

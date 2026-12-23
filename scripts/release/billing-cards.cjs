@@ -95,14 +95,15 @@ module.exports = async function pricing({ web, newContext, viewport, call }) {
     const rows = card.locator('.bp-feature button');
     await rows.first().waitFor();
     const labels = await rows.evaluateAll((nodes) => nodes.map((b) => b.querySelector('span').textContent));
-    assert.equal(labels.length, [32, 34, 60][index], tier + ' feature count');
+    assert.equal(labels.length, [33, 34, 61][index], tier + ' feature count');
     await card.getByText(labels.length + ' features', { exact: true }).waitFor();
     assert.deepEqual(
       labels.filter((label) => previous.includes(label)),
       previous,
     );
     previous = labels;
-    for (const label of ['WhatsApp ordering', 'WhatsApp support']) assert.equal(labels.includes(label), index > 0);
+    assert.ok(labels.includes("WhatsApp ordering"));
+    assert.equal(labels.includes("WhatsApp support"), index > 0);
     for (const label of ['Discount coupons', 'Online payments', 'Wishlist', 'Direct phone support',
       'Recovery emails', 'Bulk email', 'Bulk WhatsApp'])
       assert.equal(labels.includes(label), tier === 'Premium');
@@ -112,11 +113,11 @@ module.exports = async function pricing({ web, newContext, viewport, call }) {
     assert.equal(await card.locator('.bp-feature[data-state=open]').count(), 0);
     assert.equal(
       await card.locator('.bp-value[data-indicator=value]').nth(1).innerText(),
-      ['10', '100', '500'][index],
+      ['10', '100', 'Unlimited'][index],
     );
     assert.equal(
       await card.locator('.bp-value[data-indicator=value]').nth(2).innerText(),
-      ['1', '3', '10'][index],
+      ['1', '6', '17'][index],
     );
     for (const width of widths) await checkWidth(width);
     for (let i = 0; i < labels.length; i++) {

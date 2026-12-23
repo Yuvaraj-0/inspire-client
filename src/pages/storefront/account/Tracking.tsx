@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Check,
   CircleCheckBig,
@@ -43,12 +44,17 @@ export function Tracking({
   busy,
   failed,
 }: {
-  order: Purchase;
+  order: Pick<Purchase, "status" | "shipping" | "history" | "createdAt" | "updatedAt">;
   refresh: () => void;
   busy: boolean;
   failed: boolean;
 }) {
   const { status, shipping: s, history = [] } = order;
+  const [copyStatus, setCopyStatus] = useState("");
+  const company = s?.courierName?.toLowerCase().replace(/[ .-]/g, "");
+  const carrier = company === "indiapost" || company === "speedpost" ? "https://www.indiapost.gov.in/" :
+    company === "dtdc" ? "https://www.dtdc.com/in/" : undefined;
+  const trackUrl = safe(s?.trackingUrl) ? s?.trackingUrl : carrier;
   const canceled = status === "cancelled";
   const terminal = canceled || status === "delivered";
   const index = stages.findIndex(([step]) => step === (status === "paid" ? "pending" : status));
@@ -114,12 +120,17 @@ export function Tracking({
           <p>{s.courierName}</p>
           {s.trackingNumber && (
             <p>
-              Tracking number · <b>{s.trackingNumber}</b>
+              Tracking number · <b>{s.trackingNumber}</b>{" "}
+              <button className="ca-link" onClick={async () => {
+                try { await navigator.clipboard.writeText(s.trackingNumber!); setCopyStatus("Copied"); }
+                catch { setCopyStatus("Select and copy the number above."); }
+              }}>Copy number</button> <span role="status">{copyStatus}</span>
             </p>
           )}
           {s.customerNote && <p>{s.customerNote}</p>}
-          {!canceled && safe(s.trackingUrl) && (
-            <a className="ca-btn mt-3" href={s.trackingUrl} rel="noopener noreferrer" target="_blank">
+          {!canceled && !s.trackingUrl && carrier && <p>Enter your tracking number on the courier website.</p>}
+          {!canceled && trackUrl && (
+            <a className="ca-btn mt-3" href={trackUrl} rel="noopener noreferrer" target="_blank">
               Track with courier <ExternalLink />
             </a>
           )}

@@ -9,7 +9,7 @@ type Props = { state: BillingState; development: boolean };
 
 export function PlanUsageSummary({ state, development, current }: Props & { current: PlanOption }) {
   const { productCount, limit, features, status, currentPeriodEnd } = state;
-  const left = Math.max(0, limit - productCount);
+  const left = limit === null ? null : Math.max(0, limit - productCount);
   const templates = templateCount(current);
   return (
     <section className="bp-overview sd-panel" aria-label="Current subscription">
@@ -24,11 +24,11 @@ export function PlanUsageSummary({ state, development, current }: Props & { curr
         <div className="bp-quota">
           <div>
             <strong>
-              {productCount} of {limit} products
+              {productCount} {limit === null ? "listed · Unlimited products" : `of ${limit} products`}
             </strong>
-            <span>{left} available</span>
+            {left !== null && <span>{left} available</span>}
           </div>
-          <div
+          {limit !== null && <div
             role="progressbar"
             aria-label="Product usage"
             aria-valuemin={0}
@@ -37,8 +37,8 @@ export function PlanUsageSummary({ state, development, current }: Props & { curr
             aria-valuetext={productCount + " of " + limit + " products"}
           >
             <UsageBar count={productCount} limit={limit} />
-          </div>
-          {!left && <span>Limit reached. Your existing products stay saved.</span>}
+          </div>}
+          {left === 0 && <span>Limit reached. Your existing products stay saved.</span>}
         </div>
         <div className="bp-stats-extra">
           <span>
@@ -106,7 +106,7 @@ export function BillingFAQ({ state, development }: Props) {
     ],
     [
       "How do WhatsApp orders work?",
-      "On Basic or Premium, add a number in Settings so customers can share their cart with you.",
+      "On any plan, add your WhatsApp number in Settings. Buyers place a cash-on-delivery order, then choose whether to send you its details in WhatsApp.",
     ],
     [
       "How do online payments work?",

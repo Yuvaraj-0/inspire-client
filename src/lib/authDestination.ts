@@ -3,7 +3,8 @@ const dashboardPaths = new Set(["/super-admin", "/super-admin/plans", "/dashboar
 export const studioDestination = "/dashboard/website?collection=studio";
 
 export function authDestination(value: string | null) {
-  if (value === studioDestination) return value;
+  if (value === studioDestination || (value && /^\/dashboard\/orders\?order=[a-f0-9]{24}$/.test(value))) return value;
+  if (value && /^\/s\/[a-z0-9-]{3,30}\/checkout\?via=whatsapp$/.test(value)) return value;
   if (value && /^\/s\/[a-z0-9-]{3,30}\/cart\?resume=[a-f0-9]{48}$/.test(value)) return value;
   return value && (dashboardPaths.has(value) || /^\/s\/[a-z0-9-]{3,30}\/(?:checkout|account(?:\/(?:profile|wishlist|addresses|settings|orders(?:\/[a-f0-9]{24}(?:\/track)?)?))?)$/.test(value)) ? value : "/";
 }

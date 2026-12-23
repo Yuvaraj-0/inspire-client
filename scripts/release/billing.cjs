@@ -65,18 +65,13 @@ module.exports = async function verify({ api, web, call, newContext, viewport, s
   await page.getByRole("link", { name: /Brush/ }).click();
   await button("Add to cart").click();
   await button("Order on WhatsApp").waitFor();
-  let target;
-  await page.route("https://wa.me/**", async (route) => {
-    target = route.request().url();
-    await route.fulfill({ contentType: "text/html", body: "Test WhatsApp handoff" });
-  });
   await button("Order on WhatsApp").click();
-  await page.getByText("Test WhatsApp handoff").waitFor();
-  assert.equal(new URL(target).pathname, "/919876543210");
-  assert.match(new URL(target).searchParams.get("text"), /Brush × 1 @ ₹70.00/);
+  await page.getByLabel("Second mobile number").waitFor();
+  await page.getByRole("link", {name:"Use regular checkout"}).click();
+  await button("Place order").waitFor();
   await page.goto(web + "/s/fresh-shop/cart");
   await button("Order on WhatsApp").waitFor();
   await page.getByText("Subtotal ₹70.00").waitFor();
   assert.deepEqual(await call("/api/seller/orders", a.token), []);
-  console.log("PASS mobile/desktop billing return, dismissal, failed payment, resume after refresh, pending stays Free, signed activation and polling, store settings, WhatsApp link and retained cart, no order.");
+  console.log("PASS billing return, dismissal, failed payment, resume, signed activation, store settings and WhatsApp checkout before order confirmation.");
 };

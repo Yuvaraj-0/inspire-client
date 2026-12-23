@@ -2,7 +2,8 @@ import { sessionToken } from "@/lib/sessionToken";
 import {pay,simulation} from "@/premium/pay";
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import WhatsAppReceipt from "./WhatsAppReceipt";
 import { ArrowLeft, ArrowRight, Banknote, Check, ChevronDown, CircleUserRound, LoaderCircle, MapPin, Package, ShoppingBag } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,16 +25,16 @@ const keys = Object.keys(blank) as (keyof Delivery)[];
 const phoneValid = (s: string) => /^\+?[\d ()-]+$/.test(s) && /^\d{7,15}$/.test(s.replace(/\D/g, ""));
 type Errors = Partial<Record<keyof Delivery, string>>;
 
-function validate(values: Delivery) {
+function validate(values: Delivery, whatsapp: boolean) {
   const errors: Errors = {};
   if (!values.name.trim()) errors.name = "Enter your full name.";
   if (!phoneValid(values.phone.trim())) errors.phone = "Enter a valid phone number.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Enter a valid email address.";
+  if ((!whatsapp || values.email.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Enter a valid email address.";
   if (!values.address.trim()) errors.address = "Enter your street address.";
   if (!values.city.trim()) errors.city = "Enter your city.";
   if (!values.state.trim()) errors.state = "Enter your state.";
   if (!/^[1-9]\d{5}$/.test(values.pincode.trim())) errors.pincode = "Enter a six-digit PIN code.";
-  if (values.phone2.trim() && !phoneValid(values.phone2.trim())) errors.phone2 = "Enter a valid alternative number.";
+  if ((whatsapp || values.phone2.trim()) && !phoneValid(values.phone2.trim())) errors.phone2 = "Enter a valid alternative number.";
   for (const key of keys) if (/[<>]/.test(values[key])) errors[key] = "Remove angle brackets.";
   return errors;
 }
@@ -77,6 +78,7 @@ type Receipt = { signedIn: boolean; confirmation: Confirmation; delivery: Delive
 function OrderConfirmed({ receipt }: { receipt: Receipt }) {
   const { root, website: { labels } } = useShop();
   const { confirmation, delivery } = receipt;
+  const guestLink = confirmation.guestTrackingKey && root + "/track/" + confirmation.orderId + "#" + confirmation.guestTrackingKey;
   useEffect(() => { window.scrollTo(0,0); }, []);
   return <section className="co-wrap co-confirm">
     <div className="co-panel">
@@ -87,8 +89,13 @@ function OrderConfirmed({ receipt }: { receipt: Receipt }) {
       <div className="co-reference">Order number <b>#{confirmation.orderId}</b>
         <span>{confirmation.status}</span>
       </div>
+      {confirmation.whatsappNumber && <WhatsAppReceipt confirmation={confirmation} delivery={delivery}/>}
       <h2><MapPin size={19}/>Delivery address</h2>
       <p>{[delivery.address,delivery.landmark,delivery.city,delivery.state,delivery.pincode].filter(v => v.trim()).join(", ")}</p>
+      {guestLink && <>
+        <p className="my-3 text-sm">Bookmark your private tracking page to check this delivery later. Anyone with the link can see shipment updates.</p>
+        <Link className="sf-button mr-2" to={guestLink}>{labels?.trackOrder || "Track order"}</Link>
+      </>}
       {confirmation.status && receipt.signedIn && <Link className="sf-button mr-2" to={root+"/account/orders/"+confirmation.orderId+"/track"}>{labels?.trackOrder || "Track order"}</Link>}
       <Link className="sf-button" to={root}>{labels?.continueShopping || "Continue shopping"} <ArrowRight size={17}/></Link>
     </div>
@@ -105,7 +112,8 @@ function CheckoutHeading() {
   </>;
 }
 
-function DeliveryFields({ field, busy, location, pinControl, children }: {
+function DeliveryFields({ field, busy, location, pinControl, children, whatsapp }: {
+  whatsapp: boolean;
   field: (key: keyof Delivery, label: string, limit: number, auto: string, multiline?: boolean) => ReactNode;
   busy: boolean;
   location?: ReactNode;
@@ -120,9 +128,10 @@ function DeliveryFields({ field, busy, location, pinControl, children }: {
         {children}
         {field("name","Full name",120,"name")}
         <div className="co-pair">
-          {field("email","Email address",254,"email")}
-          {field("phone","Phone number",32,"tel")}
+          {whatsapp ? field("phone","Primary mobile number",32,"tel") : field("email","Email address",254,"email")}
+          {whatsapp ? field("phone2","Second mobile number",32,"off") : field("phone","Phone number",32,"tel")}
         </div>
+        {whatsapp && field("email","Email address (optional)",254,"email")}
       </section>
       <section className="co-panel">
         <h2><MapPin size={20}/>{labels?.deliveryDetails || "Delivery details"}</h2>
@@ -137,7 +146,7 @@ function DeliveryFields({ field, busy, location, pinControl, children }: {
         <details className="co-extra">
           <summary>Additional details (optional)<ChevronDown size={17}/></summary>
           <div className="co-pair">
-            {field("phone2","Alternative phone",32,"off")}
+            {!whatsapp && field("phone2","Alternative phone",32,"off")}
             {field("landmark","Landmark",200,"off")}
           </div>
           {field("deliveryInstructions","Delivery instructions",500,"off",true)}
@@ -154,7 +163,7 @@ export function CheckoutPreview() {
   return <div className="co-page">
     <CheckoutHeading/>
     <div className="co-wrap">
-      <DeliveryFields busy field={(_, label, _limit, _auto, multiline) =>
+      <DeliveryFields whatsapp={false} busy field={(_, label, _limit, _auto, multiline) =>
         <div className="co-field"><span>{label}</span>{multiline ? <Textarea disabled/> : <Input disabled/>}</div>
       }/>
       <aside className="co-panel co-summary">
@@ -167,13 +176,15 @@ export function CheckoutPreview() {
 
 export default function GuestCheckout() {
   const { store, root, basket, clear,website } = useShop();
+  const [params] = useSearchParams();
+  const whatsapp = params.get("via") === "whatsapp";
  const [draft,edit]=useState(""),[code,apply]=useState(""),[payment,choosePayment]=useState(false),[outcome,simulate]=useState("successful")
  const premium=website.features?.premiumTools
- const online=payment?website.features?.online:null
+ const online=payment && !whatsapp?website.features?.online:null
  const coupon=premium?code:""
   const { user, token, logout } = useAuth();
   const key = store.id + ":" + basket.requestId;
-  const [delivery, setDelivery] = useState(() => restoreDelivery(key, user?.email || ""));
+  const [delivery, setDelivery] = useState(() => restoreDelivery(key, whatsapp ? "" : user?.email || ""));
   const [locationRevision, resetLocation] = useState(0);
   const { pin, locating, control } = useDeliveryPin([key, user?.id, locationRevision].join(":"), delivery);
   const profile = useProfile();
@@ -234,7 +245,7 @@ export default function GuestCheckout() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || locating || !quote.data || quote.isFetching || quote.isError) return;
-    const invalid = validate(delivery);
+    const invalid = validate(delivery, whatsapp);
     setErrors(invalid); setError("");
     const first = keys.find(k => invalid[k]);
     if (first) {
@@ -255,7 +266,7 @@ export default function GuestCheckout() {
       const destination = pin ? { ...delivery, deliveryPin: pin } : delivery;
       const confirmation = online
         ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome, online)
-        : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon);
+        : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, whatsapp);
       setReceipt({ confirmation, delivery, signedIn: !!user });
       clear(basket.requestId);
     } catch (err) {
@@ -266,7 +277,7 @@ export default function GuestCheckout() {
   }
 
   function field(name: keyof Delivery, label: string, maxLength: number, autoComplete: string, multiline = false) {
-    const optional = ["phone2","landmark","deliveryInstructions"].includes(name);
+    const optional = (whatsapp ? ["email","landmark","deliveryInstructions"] : ["phone2","landmark","deliveryInstructions"]).includes(name);
     const props = {
       id: "co-"+name, name, value: delivery[name], maxLength, autoComplete, required: !optional,
       "aria-invalid": !!errors[name], "aria-describedby": errors[name] ? "err-"+name : undefined,
@@ -293,11 +304,11 @@ export default function GuestCheckout() {
     <div className="co-login">
       <CircleUserRound size={19}/>
       {user && !expired ? <span>Signed in as <strong>{user.email}</strong></span> :
-        <span>Already have an account? <Link onClick={rememberDelivery} to={authPage("/signin",root+"/checkout")}>Sign in</Link></span>}
+        <span>Already have an account? <Link onClick={rememberDelivery} to={authPage("/signin",root+"/checkout"+(whatsapp ? "?via=whatsapp" : ""))}>Sign in</Link></span>}
       {expired && <button type="button" onClick={() => { logout(); setDelivery({...blank}); setExpired(false); setError(""); }}>Sign out and continue as a guest</button>}
     </div>
     <form className="co-wrap" onSubmit={submit} noValidate>
-      <DeliveryFields field={field} busy={busy} pinControl={control} location={!busy && <DeliveryLocation
+      <DeliveryFields whatsapp={whatsapp} field={field} busy={busy} pinControl={control} location={!busy && <DeliveryLocation
         key={key + ":" + locationRevision}
         hasAddress={!!(delivery.address || delivery.city || delivery.state || delivery.pincode ||
           delivery.landmark || delivery.deliveryInstructions)}
@@ -320,14 +331,19 @@ export default function GuestCheckout() {
       <aside className="co-panel co-summary">
         {premium&&<fieldset className="px-shop px-box" disabled={busy}>
  <label>Coupon code<input value={draft} disabled={!!code} onChange={e=>edit(e.target.value.toUpperCase())}/></label><button type="button" disabled={!draft.trim()&&!code} onClick={()=>{apply(code?"":draft.trim());setError("")}}>{code?"Remove coupon":"Apply coupon"}</button>
- {website.features?.online&&<><label>Payment method<select value={payment?"online":"cod"} onChange={e=>{choosePayment(e.target.value==="online");setError("")}}><option value="cod">Cash on delivery</option><option value="online">{website.features.online==="simulation"?"Online payment simulation":website.features.online==="razorpay"?"UPI, cards or net banking via Razorpay":"Razorpay test checkout"}</option></select></label>
+ {!whatsapp && website.features?.online&&<><label>Payment method<select value={payment?"online":"cod"} onChange={e=>{choosePayment(e.target.value==="online");setError("")}}><option value="cod">Cash on delivery</option><option value="online">{website.features.online==="simulation"?"Online payment simulation":website.features.online==="razorpay"?"UPI, cards or net banking via Razorpay":"Razorpay test checkout"}</option></select></label>
  {online==="simulation"&&<label>Simulation result<select value={outcome} onChange={e=>simulate(e.target.value)}>{["successful","failed","cancelled","pending"].map(v=><option key={v}>{v}</option>)}</select></label>}</>}</fieldset>}
  {quote.isError ? <div role="alert">{quote.error.message}
           <button className="co-retry" type="button" onClick={() => quote.refetch()}>Retry</button></div> :
           quote.data ? <Summary quote={quote.data} online={online||undefined}/> : <p role="status">Checking prices and stock…</p>}
+        {whatsapp && <div className="co-wa">
+          <strong>WhatsApp order · Cash on delivery</strong>
+          <p>Place your order here first. You can then review and send your contact details, address, items and order link to the seller in WhatsApp.</p>
+          <Link className="underline" to={root+"/checkout"}>Use regular checkout</Link>
+        </div>}
         {(error || hasErrors) && <p role="alert" className="co-error">{error || "Check the highlighted fields before placing your order."}</p>}
         <button type="submit" className="sf-button" disabled={busy || locating || expired || !quote.data || quote.isFetching || quote.isError}>
-          {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>{online==="razorpay"?"Pay with Razorpay":"Place order"} <ArrowRight size={18}/></>}
+          {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>{whatsapp ? "Place WhatsApp order" : online==="razorpay"?"Pay with Razorpay":"Place order"} <ArrowRight size={18}/></>}
         </button>
       </aside>
     </form>

@@ -69,3 +69,24 @@
   .co-payment { padding:12px; }
   .co-confirm .sf-button { margin-top:20px; }
 }
+
+.co-wa {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding: clamp(14px, 2cqw, 22px);
+  border: 1px solid var(--line);
+  border-radius: min(var(--curve), 16px);
+  background: color-mix(in srgb, var(--brand) 6%, var(--paper));
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.co-wa > * { min-width: 0; }
+.co-wa summary { cursor: pointer; font-weight: 600; }
+.co-wa details p { padding: 12px; margin-top: 10px; background: var(--paper); }
+.co-wa-actions { display: flex; gap: 10px 18px; flex-wrap: wrap; }
+.co-wa-actions button { display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
+.co-wa-actions button:disabled { opacity: .65; }
+.sf .co-wa .sf-button { margin: 0; }
+.co-reference b { overflow-wrap: anywhere; }

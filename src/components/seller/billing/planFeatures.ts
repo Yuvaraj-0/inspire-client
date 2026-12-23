@@ -68,7 +68,7 @@ export function templateCount(option: PlanOption) {
 }
 
 export function supportLevel(option: PlanOption) {
-  return option.features.premiumTools ? "Phone" : option.features.whatsappOrdering ? "WhatsApp" : "Email";
+  return option.features.premiumTools ? "Phone" : (option.tier || option.id) === "free" ? "Email" : "WhatsApp";
 }
 
 type Rule =
@@ -110,7 +110,7 @@ export const groups: Group[] = [
     id: "products",
     name: "Store & products",
     icon: Package,
-    summary: (plan) => plan.productLimit + " products",
+    summary: (plan) => (plan.productLimit ?? "Unlimited") + " products",
     features: [
       feature("stores", "Stores per account", Store, "Each seller account can manage one store.", "store"),
       feature("limit", "Product limit", Boxes, "", "products"),
@@ -176,6 +176,7 @@ export const groups: Group[] = [
     summary: (plan) => (plan.features.premiumTools ? "Reviews & wishlist" : "Guest & sign-in"),
     features: [
       feature("guest", "Guest checkout", ShoppingBag, "Customers can place orders without creating an account."),
+      feature("unlimited-customers", "Unlimited customers", Users, "Customers can register without a per-store account limit.", "premium"),
       feature("register", "Registration", UserPlus, "Shoppers can create an account to manage their purchases."),
       feature("login", "Customer login", LogIn, "Returning customers can sign in to their account."),
       feature("profile", "Customer profile", UserRound, "Customers can review and edit their profile details."),
@@ -218,14 +219,14 @@ export const groups: Group[] = [
         "shipping",
         "Shipping details",
         Truck,
-        "Add tracking numbers, carrier links and expected delivery dates.",
+        "Enter the courier and tracking number to mark an order shipped. Update delivery manually.",
       ),
       feature("cod", "Cash on delivery", ReceiptText, "Collect payment when you deliver the order."),
       feature(
         "wa",
         "WhatsApp ordering",
         MessageCircle,
-        "Add your WhatsApp number so customers can send you their cart summary.",
+        "Receive confirmed orders with delivery details, product photos and a link to the order.",
         "whatsapp",
       ),
       feature(
@@ -403,8 +404,8 @@ export function resolveFeature(
   if (rule === "products")
     return {
       indicator: "value",
-      text: String(productLimit),
-      brief: `List up to ${productLimit} products. Variants share a product slot.`,
+      text: String(productLimit ?? "Unlimited"),
+      brief: productLimit === null ? "Add products without a plan limit." : `List up to ${productLimit} products. Variants share a product slot.`,
     };
   if (rule === "templates") {
     const allowed = features.templateAccess;
@@ -451,7 +452,7 @@ export function resolveFeature(
     return {
       indicator: "setup",
       text: "Setup required",
-      brief: "Add a valid WhatsApp number in Settings to receive cart summaries.",
+      brief: "Add a valid WhatsApp number in Settings to receive order details.",
     };
   const channel = rule === "chat" ? "whatsapp" : rule === "email" || rule === "phone" ? rule : null;
   if (channel && support?.channels[channel] === null)

@@ -94,6 +94,7 @@ export default function StoreForm({ store, onSaved, onCancel }: Props) {
           {store && slug !== store.slug && <p>{store.customDomain ? "Changing the slug affects old shared links. Your custom domain stays the same." : "Saving a new slug will change your shared store URL."}</p>}
         </div>
         <label className="block space-y-1"><span>WhatsApp number (optional)</span>
+          <span className="block text-xs text-muted-foreground">Receive WhatsApp orders on any plan. Use an Indian mobile number or include the country code.</span>
           <Input type="tel" value={fields.whatsapp} onChange={e => change("whatsapp", e.target.value)} />
         </label>
         {store ? <StoreLogo url={fields.logo} draft={draft} loading={opening} onLoading={setOpening}

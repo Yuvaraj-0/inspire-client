@@ -3,11 +3,10 @@ import { useDesign } from "@/components/storefront/templates/types";
 import { LoadingDesign, ProductImage } from "./Theme";
 import { imageOf } from "@/components/storefront/templates/presentation";
 import { Reminders } from "@/premium/Recovery";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { whatsappCart, whatsappEligibility } from "@/services/api";
+import { whatsappEligibility } from "@/services/api";
 import { lineKey, money, useShop, type CartLine } from "./Storefront";
 
 const subtotal = (lines: CartLine[]) =>
@@ -28,9 +27,8 @@ export function EmptyCart() {
 }
 
 function WhatsAppOrder() {
-  const { store, basket, website } = useShop();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { store, root, website } = useShop();
+  const navigate = useNavigate();
   const eligibility = useQuery({
     queryKey: ["whatsapp", store.id, store.slug],
     initialData: website.features ? { eligible: website.features.whatsappOrdering } : undefined,
@@ -38,32 +36,11 @@ function WhatsAppOrder() {
     retry: false,
     refetchInterval: 60000,
   });
-  async function open() {
-    setBusy(true);
-    setError("");
-    try {
-      const { url } = await whatsappCart(
-        store.slug,
-        basket.lines.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })),
-      );
-      window.location.assign(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open WhatsApp");
-      void eligibility.refetch();
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      {eligibility.data?.eligible && (
-        <Button variant="outline" disabled={busy} onClick={open}>
-          Order on WhatsApp
-        </Button>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </>
-  );
+  return eligibility.data?.eligible ? (
+    <Button variant="outline" onClick={() => navigate(root + "/checkout?via=whatsapp")}>
+      Order on WhatsApp
+    </Button>
+  ) : null;
 }
 
 export function StoreCart({ compact = false }: { compact?: boolean }) {

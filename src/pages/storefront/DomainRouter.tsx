@@ -75,16 +75,17 @@ export function PlatformSignIn() {
   const { data } = useMapping();
   const { search, pathname } = useLocation();
   const requested = new URLSearchParams(search).get("returnTo");
-  const checkout = (requested === "/checkout" || requested === root + "/checkout") && basket.lines.length > 0;
+  const via = requested === "/checkout?via=whatsapp" || requested === root + "/checkout?via=whatsapp" ? "?via=whatsapp" : "";
+  const checkout = (requested === "/checkout"+via || requested === root + "/checkout"+via) && basket.lines.length > 0;
   const account = requested === "/account/wishlist" || requested === root + "/account/wishlist" ? root + "/account/wishlist" :
     pathname.startsWith(root + "/account") ? pathname : root + "/account";
   useEffect(() => {
     if (!data) return;
-    const dest = new URL(checkout ? root + "/continue-checkout" : authPage("/signin", account), data.platform);
+    const dest = new URL(checkout ? root + "/continue-checkout" + via : authPage("/signin", account), data.platform);
     if (checkout) dest.hash = encodeURIComponent(JSON.stringify(basket.lines.map(
       ({ productId, size, color, quantity }) => ({ productId, size, color, quantity }))));
     window.location.replace(dest.href);
-  }, [data, checkout, account, root, basket.lines]);
+  }, [data, checkout, account, root, basket.lines, via]);
   return <p>Opening secure account access…</p>;
 }
 
@@ -92,6 +93,7 @@ export function ContinueCheckout() {
   const { store, basket, mergeItems, root } = useShop();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const checkout = root + "/checkout" + (useLocation().search === "?via=whatsapp" ? "?via=whatsapp" : "");
   const [fragment] = useState(() => location.hash.slice(1));
   const q = useQuery({
     queryKey: ["transfer", store.id, fragment], retry: false, gcTime: 0,
@@ -106,7 +108,7 @@ export function ContinueCheckout() {
     {quote.items.map((item, i) => <p key={i}>{item.name} {item.color} {item.size} × {item.quantity}</p>)}
     <button className="sf-button" onClick={() => {
       mergeItems(quote.items);
-      navigate(user ? root + "/checkout" : authPage("/signin", root + "/checkout"), {replace: true});
+      navigate(user ? checkout : authPage("/signin", checkout), {replace: true});
     }}>Add items and continue</button>
   </section>;
 }
