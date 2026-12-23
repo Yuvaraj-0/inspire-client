@@ -5,7 +5,7 @@ import { getBilling } from "@/services/api";
 import { useSellerData } from "@/components/seller/sellerData";
 import { PageTitle } from "@/components/seller/DashboardUI";
 import Moderate from "./Reviews";
-import CampaignEditor from "./CampaignEditor";
+import CampaignEditor, { DesignShelf } from "./CampaignEditor";
 import Coupons from "./Coupons";
 import Payments from "./Payments";
 import Customers from "./Customers";
@@ -23,8 +23,16 @@ const pages = {
     "Set up reminders for customers who save a cart.",
     Recovery,
   ],
-  "marketing/email": ["Bulk email", "Send offers to your email subscribers.", () => <Broadcasts channel="email" />],
-  "marketing/whatsapp": ["Bulk WhatsApp", "Reach customers who opted in through WhatsApp.", () => <Broadcasts channel="whatsapp" />],
+  "marketing/email": [
+    "Bulk email",
+    "Send offers to your email subscribers.",
+    () => <Broadcasts channel="email" />,
+  ],
+  "marketing/whatsapp": [
+    "Bulk WhatsApp",
+    "Reach customers who opted in through WhatsApp.",
+    () => <Broadcasts channel="whatsapp" />,
+  ],
   customers: ["Customers", "Explore purchase history and customer segments.", Customers],
   payments: ["Payments", "Choose how your customers can pay at checkout.", Payments],
   analytics: ["Analytics", "Track sales, orders and product performance.", Analytics],
@@ -48,7 +56,7 @@ export default function Tools() {
       </PageTitle>
       <div className="px-tools">
         {path.startsWith("marketing/") && (
-          <nav className="px-row">
+          <nav className="px-row cm-marketing" aria-label="Marketing">
             {Object.entries(pages)
               .filter(([key]) => key.startsWith("marketing/"))
               .map(([k, [name]]) => (
@@ -65,17 +73,20 @@ export default function Tools() {
         ) : q.data.features.premiumTools ? (
           <Page key={path} />
         ) : (
-          <section className="px-box px-locked">
-            <Crown size={36} />
-            <h3>Unlock {title} with Premium</h3>
-            {path === "settings/domain" && <PausedDomain/>}
-            <p>{subtitle}</p>
-            <div>
-              <Link className="primary" to="/dashboard/billing">
-                View plans
-              </Link>
-            </div>
-          </section>
+          <>
+            {path === "marketing/campaigns" && <DesignShelf />}
+            <section className="px-box px-locked">
+              <Crown size={36} />
+              <h3>Unlock {title} with Premium</h3>
+              {path === "settings/domain" && <PausedDomain />}
+              <p>{subtitle}</p>
+              <div>
+                <Link className="primary" to="/dashboard/billing">
+                  View plans
+                </Link>
+              </div>
+            </section>
+          </>
         )}
       </div>
     </section>

@@ -176,34 +176,6 @@
   background: #ffe9ed;
   color: #bb1745;
 }
-.px-banner {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  padding: 15px;
-  text-align: center;
-  border-radius: inherit;
-  overflow-wrap: anywhere;
-}
-.sf .px-banner picture,
-.sf .px-banner picture img {
-  position:static;
-  width:auto;
-  height:auto;
-  max-width:100%;
-  object-fit:contain;
-}
-.sf .px-banner picture { max-width:min(100%, 320px); }
-.px-banner img {
-  width: min(190px, 100%);
-  max-height: 150px;
-  object-fit: contain;
-}
-.px-banner a {
-  text-decoration: underline;
-}
 .px-shop progress {
   accent-color: var(--brand);
   max-width: 60%;

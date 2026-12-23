@@ -73,6 +73,14 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
     await page.getByText('1 simulated', { exact: true }).waitFor();
   }
   await link('Marketing').click();
+  await btn('Use Flash sale design').waitFor();
+  await capture('designs');
+  await btn('Use Flash sale design').click();
+  assert.equal(await page.getByRole('combobox', {name:'Format'}).inputValue(), 'Countdown');
+  await btn('Mobile preview').click();
+  await page.getByRole('timer').waitFor();
+  await capture('mobile-preview');
+  await btn('Cancel').click();
   await btn('New campaign').click();
   await fill('Campaign name', 'Summer');
   await fill('Heading', 'Sunshine collection');
@@ -85,6 +93,13 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await capture('campaign');
   await btn('Save campaign').click();
   await btn('Pause').waitFor();
+  await btn('Pause').click();
+  await btn('Publish').waitFor();
+  await btn('Paused').click();
+  await btn('Publish').click();
+  await btn('Published').click();
+  await btn('Pause').waitFor();
+  await capture('saved-campaign');
   await link('Coupons').click();
   await btn('Create coupon').click();
   await fill('Coupon code', 'HELLO');

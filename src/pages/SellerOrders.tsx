@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { ChevronDown, ClipboardList, Save, ShoppingBag } from "lucide-react";
+import { ChevronDown, ClipboardList, MapPin, Save, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageTitle, SearchBox, StatusBadge } from "@/components/seller/DashboardUI";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { amount, useSellerData } from "@/components/seller/sellerData";
-import { saveShipment, type Shipping, sellerOrders, setSellerOrderStatus, type SellerOrder } from "@/services/api";
+import { saveShipment, type Shipping, sellerOrder, sellerOrders, setSellerOrderStatus, type SellerOrder } from "@/services/api";
 
 const statuses = ["pending","paid","processing","shipped","out_for_delivery","delivered","cancelled"] as const;
 function purchaser(order: SellerOrder) {
@@ -47,6 +47,26 @@ function ShipmentForm({order,refresh}: {order:SellerOrder;refresh:()=>Promise<un
   </details>
 }
 
+function DeliveryMap({ id }: { id: string }) {
+  const detail = useSellerData("order:" + id, signal => sellerOrder(id, signal));
+  if (detail.isError) return <p role="alert">Couldn’t check the delivery pin.{" "}
+    <Button variant="outline" onClick={() => detail.refetch()}>Retry</Button></p>;
+  const pin = detail.data?.deliveryPin;
+  if (pin?.consent !== true || !Number.isFinite(pin.latitude) || Math.abs(pin.latitude) > 90 ||
+    !Number.isFinite(pin.longitude) || Math.abs(pin.longitude) > 180 ||
+    !Number.isFinite(pin.accuracy) || pin.accuracy <= 0 || pin.accuracy > 200) return null;
+  const query = encodeURIComponent(pin.latitude + "," + pin.longitude);
+  return <div className="flex flex-wrap items-center gap-2">
+    <Button asChild variant="outline" className="h-auto max-w-full whitespace-normal py-2">
+      <a href={"https://www.google.com/maps/search/?api=1&query=" + query}
+        target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+        <MapPin aria-hidden/>View location on Google Maps
+      </a>
+    </Button>
+    <span className="sd-hint">Customer’s pin · Reported accuracy ±{Math.ceil(pin.accuracy)} m</span>
+  </div>;
+}
+
 function OrderDetail({ order, refresh }: { order: SellerOrder; refresh: () => Promise<unknown> }) {
   const [pending,setPending]=useState(order.status);
   const [busy,setBusy]=useState(false);
@@ -65,6 +85,7 @@ function OrderDetail({ order, refresh }: { order: SellerOrder; refresh: () => Pr
       <p>{[address?.address,address?.landmark,address?.city,address?.state,address?.pincode].filter(Boolean).join(", ") || "Address unavailable"}</p>
       <p>{[address?.phone1,address?.phone2].filter(Boolean).join(" / ") || "Phone unavailable"}</p></div>
     {address?.deliveryInstructions && <p>Delivery instructions · {address.deliveryInstructions}</p>}
+    <DeliveryMap id={order.id}/>
     <ul className="divide-y">{order.items.map((item,i)=><li key={i} className="flex flex-wrap justify-between gap-2 py-2">
       <span>{[item.name, [item.color,item.size].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}</span><span>{item.quantity} × {amount(item.price)}</span></li>)}</ul>
     <div className="flex flex-wrap items-end gap-3">

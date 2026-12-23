@@ -1,10 +1,11 @@
+import { sessionToken } from "@/lib/sessionToken";
 import { destinationResolver } from "@/lib/storefrontLinks";
 import { apiEndpoint } from "@/lib/apiEndpoint";
 import { customHost } from "@/lib/domain";
 
 
 // Multipart uploads let the browser set the boundary.
-function getAuthOnly(token = localStorage.getItem("token")): HeadersInit {
+function getAuthOnly(token = sessionToken()): HeadersInit {
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
   return headers;
@@ -121,7 +122,7 @@ function uploadWithProgress(path:string, method:string, body:FormData, session:s
 }
 
 export async function request<T>(path: string, options?: RequestInit, progress?: Progress): Promise<T> {
-  const session = customHost ? null : localStorage.getItem("token");
+  const session = customHost ? null : sessionToken();
   const res = progress && options?.body instanceof FormData
     ? await uploadWithProgress(path,options.method || "POST",options.body,session,progress)
     : await fetch(apiEndpoint(path), {
@@ -134,7 +135,7 @@ export async function request<T>(path: string, options?: RequestInit, progress?:
   });
   // A slow rejection from an older request must never clear a newer login.
   if (res.status === 401 && /^\/api\/(seller|store|billing|super-admin)(\/|$)/.test(path) &&
-      !options?.signal?.aborted && localStorage.getItem("token") === session) {
+      !options?.signal?.aborted && sessionToken() === session) {
     window.dispatchEvent(new Event("seller-session-expired"));
   }
   if (!res.ok) {
@@ -323,7 +324,9 @@ export const checkoutQuote = (slug: string, items: StoreLine[], signal: AbortSig
   request<CheckoutQuote>(publicPath(slug) + "/checkout/quote", {
     method: "POST", body: JSON.stringify({ items,coupon }), signal,
   });
-export const placeGuestOrder = (slug: string, requestId: string, delivery: Delivery, items: StoreLine[], quoteId: string,coupon?:string) =>
+export type DeliveryPin = { consent: true; latitude: number; longitude: number; accuracy: number };
+export type OrderDelivery = Delivery & { deliveryPin?: DeliveryPin };
+export const placeGuestOrder = (slug: string, requestId: string, delivery: OrderDelivery, items: StoreLine[], quoteId: string,coupon?:string) =>
   request<Confirmation>(publicPath(slug) + "/orders", {
     method: "POST", body: JSON.stringify({ requestId, delivery, items, quoteId,coupon }),
   });
@@ -333,6 +336,7 @@ export const saveShipment = (id: string, fields: Shipping) => request<SellerOrde
   sellerBase + "/orders/" + id + "/shipping", { method: "PUT", body: JSON.stringify(fields) }
 );
 export interface SellerOrder extends Omit<ApiOrder, "userId" | "address"> {
+  deliveryPin?: DeliveryPin;
   userId: { email?: string; name?: string } | string | null;
   shipping?: Partial<Shipping>;
   customer?: { email?: string };
@@ -381,6 +385,8 @@ export const saveSellerProduct = (body: FormData, id?: string, progress?: Progre
 );
 export const deleteSellerProduct = (id: string) => request(sellerBase + "/products/" + id, { method: "DELETE" });
 export const sellerOrders = (signal: AbortSignal) => request<SellerOrder[]>(sellerBase + "/orders", { signal });
+export const sellerOrder = (id: string, signal: AbortSignal) =>
+  request<SellerOrder>(sellerBase + "/orders/" + encodeURIComponent(id), { signal, cache: "no-store" });
 export const setSellerOrderStatus = (id: string, status: ApiOrder["status"]) => request<SellerOrder>(
   sellerBase + "/orders/" + id + "/status", { method: "PUT", body: JSON.stringify({ status }) }
 );

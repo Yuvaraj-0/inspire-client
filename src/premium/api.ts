@@ -1,3 +1,4 @@
+import { sessionToken } from "@/lib/sessionToken";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
@@ -21,7 +22,7 @@ export function useAction(slug?: string) {
   const [busy, set] = useState(false);
   async function send<T = unknown>(path: string, body: unknown = {}, method = "POST", message = "Saved") {
     if (busy) return;
-    if (token !== localStorage.getItem("token")) {
+    if (token !== sessionToken()) {
       toast.error("Session changed. Refresh before continuing.");
       return;
     }

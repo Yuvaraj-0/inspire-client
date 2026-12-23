@@ -1,3 +1,4 @@
+import { sessionToken } from "@/lib/sessionToken";
 import {pay,simulation} from "@/premium/pay";
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +11,8 @@ import { authPage } from "@/lib/authDestination";
 import { ApiError, checkoutQuote, placeGuestOrder, type CheckoutQuote, type Confirmation, type Delivery } from "@/services/api";
 import { useProfile, type Address } from "./account/data";
 import { EmptyCart } from "./CartCheckout";
+import DeliveryLocation from "./DeliveryLocation";
+import { useDeliveryPin } from "./useDeliveryPin";
 import { lineKey, money, useShop } from "./Storefront";
 import "./checkout.css";
 
@@ -102,9 +105,11 @@ function CheckoutHeading() {
   </>;
 }
 
-function DeliveryFields({ field, busy, children }: {
+function DeliveryFields({ field, busy, location, pinControl, children }: {
   field: (key: keyof Delivery, label: string, limit: number, auto: string, multiline?: boolean) => ReactNode;
   busy: boolean;
+  location?: ReactNode;
+  pinControl?: ReactNode;
   children?: ReactNode;
 }) {
   const { website: { labels } } = useShop();
@@ -121,12 +126,14 @@ function DeliveryFields({ field, busy, children }: {
       </section>
       <section className="co-panel">
         <h2><MapPin size={20}/>{labels?.deliveryDetails || "Delivery details"}</h2>
+        {location}
         {field("address","Delivery address",1000,"street-address",true)}
         <div className="co-pair co-location">
           {field("city","City",100,"address-level2")}
           {field("state","State",100,"address-level1")}
           {field("pincode","Postal code (PIN)",6,"postal-code")}
         </div>
+        {pinControl}
         <details className="co-extra">
           <summary>Additional details (optional)<ChevronDown size={17}/></summary>
           <div className="co-pair">
@@ -167,9 +174,12 @@ export default function GuestCheckout() {
   const { user, token, logout } = useAuth();
   const key = store.id + ":" + basket.requestId;
   const [delivery, setDelivery] = useState(() => restoreDelivery(key, user?.email || ""));
+  const [locationRevision, resetLocation] = useState(0);
+  const { pin, locating, control } = useDeliveryPin([key, user?.id, locationRevision].join(":"), delivery);
   const profile = useProfile();
   const filled = useRef(false);
   function choose(a: Address) {
+    resetLocation(n => n + 1);
     setDelivery(old=>({...old, name:a.name,phone:a.phone,phone2:a.phone2,address:a.address,
       city:a.city,state:a.state,pincode:a.pincode,landmark:a.landmark,deliveryInstructions:a.deliveryInstructions}));
     setErrors({}); setError("");
@@ -223,7 +233,7 @@ export default function GuestCheckout() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !quote.data || quote.isFetching || quote.isError) return;
+    if (submitting.current || locating || !quote.data || quote.isFetching || quote.isError) return;
     const invalid = validate(delivery);
     setErrors(invalid); setError("");
     const first = keys.find(k => invalid[k]);
@@ -234,7 +244,7 @@ export default function GuestCheckout() {
       field.focus();
       return;
     }
-    if (localStorage.getItem("token") !== token) {
+    if (sessionToken() !== token) {
       setError("Your session changed. Sign in again or continue as a guest.");
       setExpired(true);
       return;
@@ -242,7 +252,10 @@ export default function GuestCheckout() {
     submitting.current = true;
     setBusy(true);
     try {
-      const confirmation = online?await pay(store.slug,basket.requestId,delivery,lines,quote.data.quoteId,coupon,outcome):await placeGuestOrder(store.slug, basket.requestId, delivery, lines, quote.data.quoteId,coupon);
+      const destination = pin ? { ...delivery, deliveryPin: pin } : delivery;
+      const confirmation = online
+        ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome)
+        : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon);
       setReceipt({ confirmation, delivery, signedIn: !!user });
       clear(basket.requestId);
     } catch (err) {
@@ -258,6 +271,7 @@ export default function GuestCheckout() {
       id: "co-"+name, name, value: delivery[name], maxLength, autoComplete, required: !optional,
       "aria-invalid": !!errors[name], "aria-describedby": errors[name] ? "err-"+name : undefined,
       onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (["city", "state", "pincode"].includes(name)) resetLocation(n => n + 1);
         setDelivery({ ...delivery, [name]: event.target.value });
         setErrors({ ...errors, [name]: undefined });
         setError("");
@@ -283,7 +297,16 @@ export default function GuestCheckout() {
       {expired && <button type="button" onClick={() => { logout(); setDelivery({...blank}); setExpired(false); setError(""); }}>Sign out and continue as a guest</button>}
     </div>
     <form className="co-wrap" onSubmit={submit} noValidate>
-      <DeliveryFields field={field} busy={busy}>
+      <DeliveryFields field={field} busy={busy} pinControl={control} location={!busy && <DeliveryLocation
+        key={key + ":" + locationRevision}
+        hasAddress={!!(delivery.address || delivery.city || delivery.state || delivery.pincode ||
+          delivery.landmark || delivery.deliveryInstructions)}
+        apply={area => {
+          setDelivery(old => ({ ...old, ...area, address:"", landmark:"", deliveryInstructions:"" }));
+          setErrors(old => ({...old, city:undefined, state:undefined, pincode:undefined}));
+          setError("");
+        }}
+      />}>
           {!!profile.data?.addresses.length && <div className="co-field">
             <label htmlFor="saved-address">Use a saved address</label>
             <select id="saved-address" className="w-full" value="" onChange={e=>{
@@ -303,7 +326,7 @@ export default function GuestCheckout() {
           <button className="co-retry" type="button" onClick={() => quote.refetch()}>Retry</button></div> :
           quote.data ? <Summary quote={quote.data} online={online||undefined}/> : <p role="status">Checking prices and stock…</p>}
         {(error || hasErrors) && <p role="alert" className="co-error">{error || "Check the highlighted fields before placing your order."}</p>}
-        <button type="submit" className="sf-button" disabled={busy || expired || !quote.data || quote.isFetching || quote.isError}>
+        <button type="submit" className="sf-button" disabled={busy || locating || expired || !quote.data || quote.isFetching || quote.isError}>
           {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>Place order <ArrowRight size={18}/></>}
         </button>
       </aside>

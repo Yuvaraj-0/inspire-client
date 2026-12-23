@@ -1,12 +1,12 @@
 import { loadCheckout } from "@/lib/checkoutSdk";
-import { ApiError, request, type Confirmation, type Delivery, type StoreLine } from "@/services/api";
+import { ApiError, request, type Confirmation, type OrderDelivery, type StoreLine } from "@/services/api";
 import { base } from "./api";
 type Intent = { mode: string; reference: string; intent: string; amount: number; key?: string };
 export const simulation = "Development payment simulation — No money will be charged.";
 export async function pay(
   slug: string,
   cart: string,
-  delivery: Delivery,
+  delivery: OrderDelivery,
   items: StoreLine[],
   quoteId: string,
   coupon: string,

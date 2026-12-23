@@ -1,3 +1,4 @@
+import { sessionToken } from "@/lib/sessionToken";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { request, type ApiOrder, type CartItemApi, type Delivery, type SellerOrder } from "@/services/api";
@@ -34,7 +35,7 @@ export function useCustomer() {
   const key = ["customer", store.id, user?.id];
   const path = root + "/account";
   function call<T>(url: string, method = "GET", body?: unknown, signal?: AbortSignal) {
-    if (!token || localStorage.getItem("token") !== token)
+    if (!token || sessionToken() !== token)
       return Promise.reject(new Error("Please sign in again."));
     return request<T>("/api/public/" + store.slug + "/account" + url, {
       method,

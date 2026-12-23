@@ -1,6 +1,8 @@
 import { apiEndpoint } from "@/lib/apiEndpoint";
 import { customHost } from "@/lib/domain";
-import { rememberGoogleDestination, takeGoogleDestination } from "@/lib/authDestination";
+import { authDestination, rememberGoogleDestination, takeGoogleDestination } from "@/lib/authDestination";
+import { setPreviewToken } from "@/lib/sessionToken";
+import { Navigate, useLocation } from "react-router-dom";
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 
 export interface AuthUser {
@@ -25,6 +27,85 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  if (import.meta.env.DEV && !customHost && window.location.origin === "http://localhost:8080" &&
+      apiEndpoint("") === "http://localhost:3001") {
+    return <LocalAccess>{children}</LocalAccess>;
+  }
+  return <StandardAuth>{children}</StandardAuth>;
+};
+
+function LocalAccess({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const destination = authDestination(new URLSearchParams(search).get("returnTo"));
+  const entry = /^\/(signin|signup|auth\/callback)\/?$/.test(pathname);
+  const target = entry ? (destination === "/" ? "/dashboard" : destination) : pathname;
+  const workspace = /^\/(super-admin|admin)(\/|$)/.test(target) ? "admin" : "shop";
+  return <PreviewSession key={workspace} workspace={workspace} redirectTo={entry ? target : undefined}>
+    {children}
+  </PreviewSession>;
+}
+
+function PreviewSession({ workspace, redirectTo, children }: {
+  workspace: string; redirectTo?: string; children: ReactNode;
+}) {
+  type Session = { user: AuthUser; token: string };
+  const [state, setState] = useState<Session | "loading" | "offline" | "paused" | "normal">("loading");
+  const [attempt, setAttempt] = useState(0);
+  function reopen() {
+    setState("loading");
+    setAttempt(value => value + 1);
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function start() {
+      const response = await fetch(apiEndpoint("/auth/preview-session"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspace }), cache: "no-store", redirect: "error", signal,
+      });
+      // A normal API has no preview route. Leave its existing login flow intact.
+      if (response.status === 404) {
+        if (!signal.aborted) setState("normal");
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const session: Session = await response.json();
+      if (!session.token || !session.user?.id) throw new Error();
+      if (signal.aborted) return;
+      setPreviewToken(session.token);
+      setState(session);
+      window.addEventListener("seller-session-expired", reopen);
+    }
+    start().catch(() => { if (!signal.aborted) setState("offline"); });
+    return () => {
+      controller.abort();
+      window.removeEventListener("seller-session-expired", reopen);
+      setPreviewToken(null);
+    };
+  }, [workspace, attempt]);
+  if (state === "normal") return <StandardAuth>{children}</StandardAuth>;
+  if (state === "loading") return <main role="status" className="p-8">Opening local preview…</main>;
+  if (state === "paused" || state === "offline") return (
+    <main className="mx-auto max-w-lg space-y-4 p-8 text-center">
+      <p>{state === "paused" ? "Local preview closed." : "Could not open the local preview. Check the preview API."}</p>
+      <button className="rounded-lg bg-indigo-600 px-4 py-2 text-white" onClick={reopen}>
+        {state === "paused" ? "Reopen preview" : "Retry"}
+      </button>
+    </main>
+  );
+  function close() {
+    setPreviewToken(null);
+    window.dispatchEvent(new Event("account-signout"));
+    setState("paused");
+  }
+  return <AuthContext.Provider value={{
+    ...state, isAdmin: state.user.role === "admin", loading: false, sessionExpired: false,
+    logout: close, login: async () => reopen(), register: async () => reopen(),
+    loginWithGoogle: reopen, handleGoogleCallback: async () => false,
+  }}>{redirectTo ? <Navigate replace to={redirectTo}/> : children}</AuthContext.Provider>;
+}
+
+function StandardAuth({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -180,7 +261,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       {loading ? <main role="status" className="p-8 text-center">Loading account…</main> : children}
     </AuthContext.Provider>
   );
-};
+}
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);

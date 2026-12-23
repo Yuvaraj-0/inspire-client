@@ -2,35 +2,116 @@ import { useEffect, useState } from "react";
 import { useRotation } from "@/components/storefront/templates/useRotation";
 import { Link, useLocation } from "react-router-dom";
 import { useData } from "./api";
+import { ArrowRight, Check, Copy, X } from "lucide-react";
+import { CampaignArt } from "./CampaignArt";
+import "./banner.css";
 import type { Campaign } from "./campaignData";
-export function Banner({ c, root, now, close }: { c: Campaign; root?: string; now: number; close?: () => void }) {
-  const seconds = Math.max(0, Math.ceil((Date.parse(c.end) - now) / 1000));
-  const messages = c.heading.split("|");
-  const [slide,setSlide] = useState(0);
-  const rotating = c.type === "Rotating" && messages.length > 1;
-  const rotation = useRotation<HTMLElement>(rotating && !!root, () => setSlide(i => i+1),4.5);
+
+function CopyCode({ code }: { code: string }) {
+  const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(""), 2500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
   return (
-    <aside ref={rotation.ref} className="px-banner" style={{ background: c.background, color: c.color }}>
-      {(c.image || c.mobile) && (
-        <picture>
-          {c.mobile && <source media="(max-width:640px)" srcSet={c.mobile} />}
-          <img alt="" src={c.image || c.mobile} />
-        </picture>
-      )}
-      <div>
-        <strong>{c.type === "Rotating" ? messages[slide % messages.length] : c.heading}</strong>{" "}
-        {c.description} {c.code && <b> · {c.code}</b>}
-        {c.type === "Countdown" && (
-          <p>
-            Ends in {Math.floor(seconds / 3600)}h {Math.floor(seconds / 60) % 60}m {seconds % 60}s
-          </p>
+    <button
+      type="button"
+      className="cm-code"
+      aria-label={"Copy coupon " + code}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setFeedback("Copied");
+        } catch {
+          setFeedback("Copy manually");
+        }
+      }}
+    >
+      {feedback === "Copied" ? <Check size={14} /> : <Copy size={14} />}
+      <span>{code}</span>
+      <span role="status">{feedback}</span>
+    </button>
+  );
+}
+
+export function Banner({
+  c,
+  root,
+  now,
+  close,
+}: {
+  c: Campaign;
+  root?: string;
+  now: number;
+  close?: () => void;
+}) {
+  const seconds = Math.max(0, Math.ceil((Date.parse(c.end) - now) / 1000));
+  const messages = c.heading
+    .split("|")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const [slide, setSlide] = useState(0);
+  const rotating = c.type === "Rotating" && messages.length > 1;
+  const rotation = useRotation<HTMLElement>(rotating, () => setSlide((i) => i + 1), 4.5);
+  const compact = c.type === "Announcement" || c.type === "Rotating";
+  const image = c.image || c.mobile;
+  const countdown = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return (
+    <aside
+      ref={rotation.ref}
+      aria-label="Store promotion"
+      className="px-banner"
+      style={{ backgroundColor: c.background, color: c.color }}
+      data-format={compact ? "strip" : "feature"}
+    >
+      <div className="cm-layout">
+        {image ? (
+          <picture>
+            {c.mobile && <source media="(max-width:640px)" srcSet={c.mobile} />}
+            <img alt="" src={image} />
+          </picture>
+        ) : (
+          !compact && <CampaignArt type={c.type} />
         )}
+        <div className="cm-copy">
+          <strong>{rotating ? messages[slide % messages.length] : c.heading}</strong>
+          {c.description && <span>{c.description}</span>}
+        </div>
+        <div className="cm-links">
+          {c.type === "Countdown" && (
+            <div className="cm-time" role="timer" aria-label="Time remaining">
+              {countdown.map((n, i) => (
+                <span key={i}>
+                  {String(n).padStart(2, "0")}
+                  <small>{["hr", "min", "sec"][i]}</small>
+                </span>
+              ))}
+            </div>
+          )}
+          {c.code && (root ? <CopyCode code={c.code} /> : <span className="cm-code">{c.code}</span>)}
+          {c.button &&
+            (root ? (
+              <Link
+                className="cm-go"
+                style={{ color: c.background, background: c.color }}
+                to={root + c.destination}
+              >
+                {c.button}
+                <ArrowRight size={15} />
+              </Link>
+            ) : (
+              <span className="cm-go" style={{ color: c.background, background: c.color }}>
+                {c.button}
+                <ArrowRight size={15} />
+              </span>
+            ))}
+          {rotation.toggle("promotions")}
+        </div>
       </div>
-      {c.button && (root ? <Link to={root + c.destination}>{c.button} →</Link> : <span>{c.button}</span>)}
-      {rotation.toggle("promotions")}
       {close && c.dismissible && (
-        <button aria-label="Dismiss promotion" onClick={close}>
-          ✕
+        <button type="button" className="cm-dismiss" aria-label="Dismiss promotion" onClick={close}>
+          <X size={16} />
         </button>
       )}
     </aside>

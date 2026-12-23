@@ -1,3 +1,4 @@
+import { sessionToken } from "@/lib/sessionToken";
 import { useState, useEffect, FormEvent } from "react";
 import { Navigate, Link, NavLink, useLocation } from "react-router-dom";
 import {
@@ -144,7 +145,7 @@ function Console() {
     if (!grant) return;
     const lock = () => setGrant(undefined);
     const check = () => {
-      if (localStorage.getItem("token")) platform("/session", grant.proof).catch(lock);
+      if (sessionToken()) platform("/session", grant.proof).catch(lock);
       else lock();
     };
     const timer = setInterval(check, 30000);

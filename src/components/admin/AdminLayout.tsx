@@ -1,3 +1,4 @@
+import { sessionToken } from "@/lib/sessionToken";
 import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -42,7 +43,7 @@ export default function AdminLayout() {
       .then(setMessages)
       .catch(err => console.error("Failed to load messages", err));
 
-    const token = localStorage.getItem("token");
+    const token = sessionToken();
     if (!token) return;
 
     const API_BASE = import.meta.env.VITE_BASE_URL || "http://localhost:3001";
