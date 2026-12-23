@@ -14,7 +14,7 @@ const api = 'http://127.0.0.1:31287', web = 'http://localhost:' + webPort;
 
 // Share one headless process. Cookies, storage and permissions stay isolated in fresh contexts.
 let browser;
-async function run(test, width, { photoUploads = true, developmentPlans = false, localImages = false } = {}) {
+async function run(test, width, { photoUploads = true, developmentPlans = false, localImages = false, domainProvider = false } = {}) {
   assert.ok(path.isAbsolute(process.env.RELEASE_DIST || ''), 'Supply an absolute path to the production fixture build');
   const port = Number(process.env.RELEASE_TEST_PORT);
   assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'Supply a disposable MongoDB port');
@@ -28,6 +28,8 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
     await fs.writeFile(stateFile, '{}');
     const env = {
       ...(developmentPlans && { NODE_ENV: 'development', DEV_PLAN_SWITCHING: 'true' }),
+      ...(domainProvider && { FIXTURE_DOMAIN: 'true', DODOMAIN_SECRET_KEY: 'dd_sk_fixture',
+        STOREFRONT_VERCEL_TOKEN: 'fixture', STOREFRONT_VERCEL_PROJECT: 'fixture' }),
       SELLER_SUPPORT_EMAIL: 'developer@example.test', SELLER_SUPPORT_WHATSAPP_USERNAME: 'developer.test', SELLER_SUPPORT_WHATSAPP: '+12025550119', SELLER_SUPPORT_PHONE: '+12025550118',
       PATH: process.env.PATH, DOTENV_CONFIG_PATH: '/dev/null', MONGODB_URI: db,
       ...(localImages && { NODE_ENV:'development', IMAGE_STORAGE:'local', PORT:'31287', BIND_HOST:'127.0.0.1' }),
@@ -91,6 +93,12 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
 }
 
 (async () => {
+  if (process.env.DOMAIN_CONNECT_ONLY === '1') {
+    for (const width of [320, 1280]) {
+      await run(require('./domain-connect.cjs'), width, { developmentPlans:true, domainProvider:true });
+    }
+    return;
+  }
   if (process.env.BRAND_ONLY === '1') {
     for (const width of [1340, 320]) {
       await run(require('./website-brand.cjs'), width, { developmentPlans:true, photoUploads:false, localImages:true });
