@@ -15,8 +15,6 @@ if (releasePreview) {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  // The separately protected dashboard preview talks through its own Vercel host.
-  define: mode === "dashboard" ? { "import.meta.env.VITE_BASE_URL": JSON.stringify("/_service") } : {},
   server: {
     host: "::",
     port: 8080,
@@ -24,7 +22,7 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger(), (mode === "dashboard" || mode === "storefront") && {
+  plugins: [react(), mode === "development" && componentTagger(), mode === "storefront" && {
     name: "vercel-host",
     writeBundle({ dir }: { dir?: string }) {
       if (dir) cpSync(path.resolve(__dirname, mode + "-host"), dir, { recursive: true });

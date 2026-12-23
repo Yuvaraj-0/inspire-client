@@ -18,10 +18,9 @@ import relayPhone from "./relay-phone.webp";
 import vistaPhone from "./vista-phone.webp";
 import "./landing.css";
 
-const dashboard = "https://techvstore-dashboard.vercel.app";
-const signup = dashboard + "/signup";
-const signin = dashboard + "/signin";
-const billing = dashboard + authPage("/signup", "/dashboard/billing");
+const signup = "/signup";
+const signin = "/signin";
+const billing = authPage("/signup", "/dashboard/billing");
 
 const features = [
   [LayoutTemplate, "Storefront builder", "Choose a template and add your own logo, colors, photos and copy."],
@@ -201,7 +200,7 @@ function Pricing({ plans, failed, retry }: { plans: PublicPlan[]; failed: boolea
 }
 
 export default function LandingPage() {
-  // Dashboard and storefront run on different origins, so they cannot share a BroadcastChannel.
+  // Poll for remote edits as well as invalidating on changes from another local tab.
   const pricing = useQuery({
     queryKey: ["public-plans"],
     queryFn: ({ signal }) => loadPlans(signal),

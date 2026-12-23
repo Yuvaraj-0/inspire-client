@@ -14,7 +14,7 @@ export default function SignInPage() {
   const { login, loginWithGoogle, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const destination = authDestination(params.get("returnTo") ?? (import.meta.env.MODE === "dashboard" ? "/dashboard" : null));
+  const destination = authDestination(params.get("returnTo") ?? (import.meta.env.MODE === "storefront" ? "/dashboard" : null));
   const storeHome = destination.startsWith("/s/") ? destination.split("/").slice(0,3).join("/") : "";
   const account = !!storeHome && !destination.endsWith("/checkout");
   const emailAccess = useQuery({queryKey:["emailAccess"],queryFn:()=>request<{available:boolean}>("/auth/email/config"),retry:false});

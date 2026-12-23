@@ -1,4 +1,4 @@
-// Only shipped with the separate public storefront. Custom hostnames keep their
+// Public storefront and sign-in proxy only. Custom hostnames keep their
 // direct, origin-checked Render requests. No seller or platform APIs here.
 const site = 'https://techvstore.vercel.app';
 const upstream = 'https://inspire-server-staging-hjn5.onrender.com';

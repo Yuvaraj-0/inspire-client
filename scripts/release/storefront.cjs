@@ -15,6 +15,7 @@ module.exports = async function storefront({ web, call, newContext, viewport }) 
     if (r.status() >= 400) errors.push(new URL(r.url()).pathname + ' ' + r.status());
   });
   await page.goto(web);
+  await page.getByRole('contentinfo').getByRole('button', {name:'Find a store'}).click();
   await page.getByLabel('Store code').fill('Copper');
   await page.getByRole('button',{name:'Open store'}).click();
   await page.waitForURL(settings.publicUrl);
@@ -29,10 +30,26 @@ module.exports = async function storefront({ web, call, newContext, viewport }) 
   await page.getByRole('button',{name:'Sign In',exact:true}).click();
   await page.waitForURL(settings.publicUrl + '/checkout');
   await page.getByLabel('Full name',{exact:true}).waitFor();
-  for (const privatePage of ['/super-admin/plans','/dashboard/settings/domain']) {
-    await page.goto(web + privatePage);
-    await page.getByRole('heading',{name:'404'}).waitFor();
+  await page.goto(web + '/dashboard');
+  await page.locator('.sd-shell').waitFor();
+  assert.equal(await page.locator('.sd-share a').getAttribute('href'), settings.publicUrl);
+  await page.reload();
+  await page.getByRole('navigation', {name:'Seller navigation'}).waitFor({state:'attached'});
+  const visitor = await (await newContext({viewport})).newPage();
+  visitor.setDefaultTimeout(10000);
+  for (const target of ['/super-admin','/dashboard/products']) {
+    await visitor.goto(web + target);
+    await visitor.waitForURL(web + '/signin?returnTo=' + target);
+    await visitor.locator('input[type=password]').waitFor();
   }
+  await visitor.goto(web);
+  await visitor.getByRole('banner').getByRole('link',{name:'Store login'}).click();
+  await visitor.waitForURL(web + '/signin');
+  await visitor.locator('input[type=email]').fill(email);
+  await visitor.locator('input[type=password]').fill(password);
+  await visitor.getByRole('button',{name:'Sign In',exact:true}).click();
+  await visitor.waitForURL(web + '/dashboard');
+  await visitor.locator('.sd-share a').waitFor({state:'attached'});
   assert.deepEqual(errors, []);
-  console.log('PASS public store link, product refresh, customer checkout sign-in, no dashboards', viewport.width);
+  console.log('PASS shared store URL, customer checkout, dashboard refresh, protected routes and seller sign-in', viewport.width);
 };

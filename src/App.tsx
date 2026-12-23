@@ -2,22 +2,18 @@ import {MappedDomain} from "@/premium/Identity";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { storeRoutes } from "./pages/storefront/routes";
 import SiteRouter from "./pages/storefront/DomainRouter";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Outlet, Route, Routes } from "react-router-dom";
+import { dashboardRoutes } from "./dashboardRoutes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider } from "@/context/CartContext";
-import { usePlanRefresh } from "@/lib/planRefresh";
+import { PlanRefresh } from "@/lib/planRefresh";
 import { AuthProvider } from "@/context/AuthContext";
 import { lazy, Suspense } from "react";
 import Index from "./pages/Index.tsx";
 import ProductDetail from "./pages/ProductDetail.tsx";
 import CartPage from "./pages/CartPage.tsx";
-import SellerWebsitePage from "./pages/SellerWebsite";
-import SellerProducts from "./pages/SellerProducts";
-import SellerBilling from "./pages/SellerBilling";
-import SellerOrders from "./pages/SellerOrders";
-import SellerDashboard, { Overview, SellerSettings } from "./pages/SellerDashboard";
 import SignInPage from "./pages/SignInPage.tsx";
 import SignUpPage from "./pages/SignUpPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
@@ -37,13 +33,7 @@ import AnalyticsPage from "./pages/admin/AnalyticsPage.tsx";
 
 import "./premium/premium.css";
 const AccountAccess=lazy(()=>import("./pages/AccountAccess"));
-const Platform=lazy(()=>import("./platform/Platform"));
-const Tools=lazy(()=>import("./premium/Tools"));
 
-function PlanRefresh() {
-  usePlanRefresh();
-  return null;
-}
 const queryClient = new QueryClient();
 
 
@@ -59,7 +49,7 @@ const App = () => (
           <Route element={<AuthProvider><Toaster /><Sonner /><Outlet /></AuthProvider>}>
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/account-access" element={<Suspense fallback={<p>Loading…</p>}><AccountAccess/></Suspense>} />
-              <Route path="/super-admin/*" element={<Suspense fallback={<p role="status">Opening platform…</p>}><Platform/></Suspense>} />
+              {dashboardRoutes()}
               <Route path="/signin" element={<SignInPage />} />
               <Route path="/signup" element={<SignUpPage />} />
             <Route element={<CartProvider><Outlet /></CartProvider>}>
@@ -67,16 +57,6 @@ const App = () => (
               <Route path="/product/:id" element={<ProductDetail />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/shop" element={<ShopPage />} />
-              <Route path="/dashboard" element={<SellerDashboard />}>
-                <Route index element={<Overview />} />
-                <Route path="products" element={<SellerProducts />} />
-                <Route path="orders" element={<SellerOrders />} />
-                <Route path="website" element={<SellerWebsitePage />} />
-                <Route path="settings" element={<SellerSettings />} />
-                <Route path="marketing" element={<Navigate replace to="/dashboard/marketing/campaigns"/>}/>
-                {["reviews","customers","payments","marketing/campaigns","marketing/coupons","marketing/abandoned-carts","marketing/email","marketing/whatsapp","analytics","ai","settings/domain","website/branding"].map(path=><Route key={path} path={path} element={<Suspense fallback={<p>Opening tools…</p>}><Tools/></Suspense>}/>)}
-                <Route path="billing" element={<SellerBilling />} />
-              </Route>
 
               <Route
                 path="/admin"

@@ -33,11 +33,11 @@ function renderHome() {
   );
 }
 
-it("keeps seller login and free registration on the seller host", async () => {
+it("keeps seller login and free registration on the landing page origin", async () => {
   renderHome();
   const top = within(screen.getByRole("banner"));
-  expect(top.getByRole("link", { name: "Store login" })).toHaveAttribute("href", "https://techvstore-dashboard.vercel.app/signin");
-  expect(top.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "https://techvstore-dashboard.vercel.app/signup");
+  expect(top.getByRole("link", { name: "Store login" })).toHaveAttribute("href", "/signin");
+  expect(top.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/signup");
   expect(screen.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy");
   expect(screen.getByRole("link", { name: "View pricing" })).toHaveAttribute("href", "#pricing");
   expect(await screen.findByText("₹0")).toBeVisible();
@@ -64,7 +64,7 @@ it("refreshes edits and new offers in place, then drops hidden plans on tab retu
   expect(screen.getByText("₹1,499")).toBeVisible();
   expect(screen.getByText("Up to 1 product")).toBeVisible();
   expect(screen.getByRole("link", { name: "Get started with Studio" })).toHaveAttribute(
-    "href", "https://techvstore-dashboard.vercel.app/signup?returnTo=/dashboard/billing");
+    "href", "/signup?returnTo=/dashboard/billing");
   fireEvent(window, new Event("visibilitychange"));
   await waitFor(() => expect(screen.queryByText("Studio")).toBeNull());
 });
