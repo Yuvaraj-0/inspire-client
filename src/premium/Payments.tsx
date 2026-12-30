@@ -18,7 +18,7 @@ export type Verification = {
 };
 type Partner = {
   mode: "test" | "live"; merchant?: string; reconnect?: boolean; lastOrder: string | null;
-  status: Approval; available: boolean; connection?: string; ready: boolean;
+  status: Approval; available: boolean; connection?: string; ready: boolean; testAvailable?: boolean;
   confirmedAt?: string | null; autoEnable: boolean; paused: boolean; verification?: Verification;
 };
 export type PaymentSettings = {
@@ -140,16 +140,23 @@ export default function Payments() {
   const { mode, enabled, rows, partner } = q.data;
   const connected = !!partner?.merchant;
   const live = mode === "razorpay";
+  const testOption = connected && partner.mode === "test" && mode === "razorpay_test" && partner.testAvailable;
   const stop = enabled || (connected && partner.autoEnable);
-  const toggle = mode && !partner?.reconnect && (!connected || stop || partner.ready) && (
-    <button className="primary" disabled={busy || q.isFetching} onClick={() => send("/payments", {
-      online: !stop, ...(connected && { merchant: partner.merchant, mode, connection: partner.connection }),
-    }, "PUT")}>
-      {connected && stop && !enabled ? "Pause automatic activation" :
-        (enabled ? connected ? "Pause" : "Disable" : connected && partner.paused ? "Resume" : "Enable") +
-        (mode === "simulation" ? " simulation" : live ? " live online payments" : " online payments")}
-    </button>
-  );
+  const update = (online: boolean, testOnly = false) => send("/payments", {
+    online, ...(connected && { merchant: partner.merchant, mode, connection: partner.connection }),
+    ...(testOnly && { testOnly: true }),
+  }, "PUT", testOnly ? "Test checkout enabled. No money moves." : "Saved");
+  const toggle = mode && !partner?.reconnect && <>
+    {testOption && !enabled && <button className="primary" disabled={busy || q.isFetching}
+      onClick={() => update(true, true)}>{busy ? "Checking access…" : "Enable test checkout"}</button>}
+    {(!connected || stop || partner.ready) && (
+      <button className="primary" disabled={busy || q.isFetching} onClick={() => update(!stop)}>
+        {connected && stop && !enabled ? "Pause automatic activation" :
+          (enabled ? connected ? "Pause" : "Disable" : connected && partner.paused ? "Resume" : "Enable") +
+          (mode === "simulation" ? " simulation" : live ? " live online payments" : testOption ? " test checkout" : " online payments")}
+      </button>
+    )}
+  </>;
   return (
     <>
       {message && <div role="status" className="px-box">{message}</div>}

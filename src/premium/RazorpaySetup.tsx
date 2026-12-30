@@ -49,6 +49,7 @@ export default function RazorpaySetup({ settings, busy, refreshing, refresh, con
   const connected = !!partner?.merchant && !partner.reconnect;
   const on = connected && enabled;
   const live = partner?.mode === "live";
+  const testing = connected && partner.mode === "test" && mode === "razorpay_test" && partner.testAvailable;
   const verified = on && !!partner?.lastOrder;
   const preview = !partner?.merchant && (mode === "simulation" || mode === "razorpay_test");
   const status = !partner ? "Platform setup pending" : partner.reconnect ? "Reconnect required" :
@@ -88,7 +89,9 @@ export default function RazorpaySetup({ settings, busy, refreshing, refresh, con
             </>}
           </SetupStep>
           <SetupStep number={2} title="Payment activation" done={connected && !!partner?.ready}>
-            <p role="status">{partner?.reconnect ? "Reconnect to see current verification details." : <><strong>{label}</strong> · {guidance}</>}</p>
+            <p role="status">{partner?.reconnect ? "Reconnect to see current verification details." : <><strong>{label}</strong> · {testing
+              ? "Razorpay hasn’t confirmed activation for this connection. You can test checkout while you wait. Live payments stay off."
+              : guidance}</>}</p>
             {connected ? <MerchantVerification verification={partner.verification}/> :
               <a href="https://dashboard.razorpay.com/" target="_blank" rel="noopener noreferrer" className="rz-text">
                 Open Razorpay Dashboard <ExternalLink size={14}/>
@@ -96,6 +99,7 @@ export default function RazorpaySetup({ settings, busy, refreshing, refresh, con
           </SetupStep>
           <SetupStep number={3} title="Customer checkout" done={on}>
             <p>{on ? live ? "Live checkout is on. Customers can make real payments." : "Test checkout is on. No money is collected or settled." :
+              testing ? "Check Razorpay access and allow sandbox orders on this store. Test orders can use stock. No money moves." :
               partner?.paused ? "Checkout is paused. Resume it yourself once the account is active." :
               connected && partner.autoEnable ? "Checkout will turn on automatically after approval. You can pause this at any time." :
               partner?.ready ? live ? "Enabling checkout accepts real payments." : "You can enable test payments now. No money will move." :

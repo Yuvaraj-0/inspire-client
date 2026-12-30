@@ -332,6 +332,7 @@ export default function GuestCheckout() {
         {premium&&<fieldset className="px-shop px-box" disabled={busy}>
  <label>Coupon code<input value={draft} disabled={!!code} onChange={e=>edit(e.target.value.toUpperCase())}/></label><button type="button" disabled={!draft.trim()&&!code} onClick={()=>{apply(code?"":draft.trim());setError("")}}>{code?"Remove coupon":"Apply coupon"}</button>
  {!whatsapp && website.features?.online&&<><label>Payment method<select value={payment?"online":"cod"} onChange={e=>{choosePayment(e.target.value==="online");setError("")}}><option value="cod">Cash on delivery</option><option value="online">{website.features.online==="simulation"?"Online payment simulation":website.features.online==="razorpay"?"UPI, cards or net banking via Razorpay":"Razorpay test checkout"}</option></select></label>
+ {online==="razorpay_test"&&<p role="status">Test order only. No money will be collected. Use Razorpay test details only.</p>}
  {online==="simulation"&&<label>Simulation result<select value={outcome} onChange={e=>simulate(e.target.value)}>{["successful","failed","cancelled","pending"].map(v=><option key={v}>{v}</option>)}</select></label>}</>}</fieldset>}
  {quote.isError ? <div role="alert">{quote.error.message}
           <button className="co-retry" type="button" onClick={() => quote.refetch()}>Retry</button></div> :
