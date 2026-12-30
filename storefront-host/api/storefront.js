@@ -49,6 +49,7 @@ export default {
       return error(415, 'Unsupported request format');
     }
     if (type) pass.set('content-type', type);
+    const authRequest = pathname.startsWith('/auth/');
     try {
       const result = await fetch(target, {
         method, headers: pass, redirect: 'error', cache: 'no-store',
@@ -56,13 +57,17 @@ export default {
         signal: AbortSignal.timeout(55000),
       });
       if (!result.headers.get('content-type')?.startsWith('application/json')) {
-        return error(502, 'The store is temporarily unavailable. Please retry.');
+        return error(502, authRequest
+          ? 'The sign-in service is starting up. Wait a moment and try again.'
+          : 'The store is temporarily unavailable. Please retry.');
       }
       const out = new Headers(responseHeaders);
       if (result.headers.has('retry-after')) out.set('retry-after', result.headers.get('retry-after'));
       return new Response(result.body, { status: result.status, headers: out });
     } catch {
-      return error(503, 'Unable to reach the store. Please try again.');
+      return error(503, authRequest
+        ? 'We couldn’t reach the sign-in service. Check your connection and try again.'
+        : 'Unable to reach the store. Please try again.');
     }
   },
 };

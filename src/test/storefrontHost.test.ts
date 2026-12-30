@@ -59,6 +59,17 @@ describe("Vercel customer API", () => {
     expect(await res.json()).toEqual({error:"Empty cart"});
   });
 
+  it("reports sign-in downtime without retrying a password submission", async () => {
+    const send = vi.fn().mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 502 }));
+    vi.stubGlobal("fetch", send);
+    const res = await call("/auth/login", {
+      method: "POST", headers: { origin: store, "content-type": "application/json" }, body: "{}",
+    });
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/sign-in service/);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("does not relay upstream HTML or private error details", async () => {
     vi.stubGlobal("fetch", async () => new Response("private"));
     expect((await call("/api/public/techie")).status).toBe(502);

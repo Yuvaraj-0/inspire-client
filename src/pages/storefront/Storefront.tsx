@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { customHost, customStoreUrl } from "@/lib/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useQuery } from "@tanstack/react-query";
+import { isStartupFailure, startupReadOptions } from "@/lib/startupReads";
 import { Outlet, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { ProductOptions } from "./ProductPage";
 import { StoreCart } from "./CartCheckout";
@@ -151,13 +152,15 @@ export default function Storefront() {
   const query = useQuery({
     queryKey: ["public-store", slug],
     queryFn: ({ signal }) => getStorefront(slug, signal),
-    retry: false,
+    ...startupReadOptions,
     gcTime: 0,
   });
-  if (query.isError)
+  if (query.isError && (!query.data || !isStartupFailure(query.error)))
     return (
-      <main className="p-8">
-        <p role="alert">{query.error.message}</p>
+      <main className="p-8 space-y-4">
+        <p role="alert">{isStartupFailure(query.error) || !(query.error instanceof Error)
+          ? "We couldn’t reach the store. Check your connection and try again."
+          : query.error.message}</p>
         <Button variant="outline" onClick={() => query.refetch()}>
           Retry
         </Button>
@@ -165,8 +168,11 @@ export default function Storefront() {
     );
   if (!query.data)
     return (
-      <main role="status" className="p-8">
-        Loading store…
+      <main role="status" className="p-8 flex items-center gap-3">
+        <span aria-hidden="true" className="size-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
+        {query.isPaused ? "You’re offline. The store will load when you reconnect."
+          : query.failureCount ? "Connecting to the store… We’ll retry automatically."
+          : "Loading store…"}
       </main>
     );
   return <ShopShell key={query.data.store.id} {...query.data} />;

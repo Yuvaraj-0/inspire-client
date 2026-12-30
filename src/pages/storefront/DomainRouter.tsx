@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BrowserRouter, Router, createPath, parsePath, useLocation, useNavigate, type To } from "react-router-dom";
 import { customHost, shopPath } from "@/lib/domain";
+import { isStartupFailure, startupReadOptions } from "@/lib/startupReads";
 import { authPage } from "@/lib/authDestination";
 import { checkoutQuote, request } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
@@ -12,7 +13,7 @@ function useMapping() {
   return useQuery({
     queryKey: ["domain", location.hostname],
     queryFn: ({signal}) => request<Mapping>("/api/domains/resolve/" + encodeURIComponent(location.hostname), {signal}),
-    retry: false, staleTime: 30000, refetchInterval: 60000,
+    ...startupReadOptions, staleTime: 30000, refetchInterval: 60000,
   });
 }
 const browserLocation = () => ({
@@ -57,10 +58,13 @@ function Resolve({ children }: { children: ReactNode }) {
   const q = useMapping();
   if (q.isError) return <main className="p-10 text-center">
     <h1 className="font-bold text-xl">This store address is unavailable</h1>
-    <p>The seller may still be connecting this domain.</p>
+    <p>{isStartupFailure(q.error) ? "Check your connection and try again." : "The seller may still be connecting this domain."}</p>
     <button className="mt-3 underline" onClick={() => void q.refetch()}>Try again</button>
   </main>;
-  if (!q.data) return <p role="status" className="p-10">Checking store address…</p>;
+  if (!q.data) return <p role="status" className="p-10">
+    {q.isPaused ? "You’re offline. We’ll check again when you reconnect."
+      : q.failureCount ? "Reconnecting to the store…" : "Checking store address…"}
+  </p>;
   return <StoreRouter key={q.data.slug} slug={q.data.slug}>{children}</StoreRouter>;
 }
 export default function SiteRouter({ children }: { children: ReactNode }) {
