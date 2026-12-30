@@ -1,9 +1,11 @@
+import PageGuide from "@/components/seller/guide/PageGuide";
 import { lazy } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Crown } from "lucide-react";
 import { getBilling } from "@/services/api";
 import { useSellerData } from "@/components/seller/sellerData";
 import { PageTitle } from "@/components/seller/DashboardUI";
+import { PaymentExamples } from "@/components/seller/guide/Guide";
 import Moderate from "./Reviews";
 import CampaignEditor, { DesignShelf } from "./CampaignEditor";
 import Coupons from "./Coupons";
@@ -49,6 +51,7 @@ export default function Tools() {
   const [title, subtitle, Page] = pages[path];
   return (
     <section>
+      {path === "payments" && q.data && <PageGuide key={path + q.data.features.premiumTools} name={q.data.features.premiumTools ? path : "locked"}/>}
       <PageTitle title={title} subtitle={subtitle}>
         <span className="px-badge">
           <Crown size={15} /> Premium
@@ -80,7 +83,18 @@ export default function Tools() {
               <h3>Unlock {title} with Premium</h3>
               {path === "settings/domain" && <PausedDomain />}
               {path === "payments" && <PausedRazorpay />}
-              <p>{subtitle}</p>
+              {path === "payments" ? <>
+                <p>Premium lets you connect your own Razorpay merchant account for customer payments.</p>
+                <ol className="list-decimal space-y-1 pl-5 text-left">
+                  <li>{q.data.developmentSwitching && q.data.status === "development" ?
+                    "Open Billing and select Try Premium for free." : "Activate a plan with Premium tools in Billing."}</li>
+                  <li>Choose Set up payments. Automatic activation is optional.</li>
+                  <li>Sign in or register and complete KYC on Razorpay. Wait for Active, then check the merchant ID, mode and checkout status.</li>
+                  <li>Check the payment method at checkout and verify the order in Transactions.</li>
+                </ol>
+                <p>Cash on delivery remains available on your current plan.</p>
+                <div><PaymentExamples/></div>
+              </> : <p>{subtitle}</p>}
               <div>
                 <Link className="primary" to="/dashboard/billing">
                   View plans

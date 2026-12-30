@@ -382,6 +382,8 @@ export function uploadWebsiteImage(image: File, folder: "branding" | "banners" |
   return request<{ url: string }>(sellerBase + "/website/upload", { method: "POST", body });
 }
 export const sellerOverview = (signal: AbortSignal) => request<SellerOverview>(sellerBase + "/overview", { signal });
+export const confirmGuideStep = (step: "checkout" | "share", completed: boolean) =>
+  request<{ completed: boolean }>(sellerBase + "/guide", { method: "PUT", body: JSON.stringify({ step, completed }) });
 export const sellerProducts = (signal: AbortSignal) => request<ApiProduct[]>(sellerBase + "/products", { signal });
 export const saveSellerProduct = (body: FormData, id?: string, progress?: Progress) => request<ApiProduct>(
   sellerBase + "/products" + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", body }, progress
@@ -413,3 +415,29 @@ export const whatsappEligibility = (slug: string, signal: AbortSignal) =>
   request<{ eligible: boolean }>(publicPath(slug) + "/whatsapp", { signal });
 export const whatsappCart = (slug: string, items: StoreLine[]) =>
   request<{ url: string }>(publicPath(slug) + "/whatsapp", { method: "POST", body: JSON.stringify({ items }) });
+
+export type GuideId = "create" | "product" | "website" | "checkout" | "share" | "payments" | "domain" | "processing" | "shipping" | "delivery";
+export interface GuideTopic {
+  id: GuideId;
+  title: string;
+  question: string;
+  steps: string[];
+  screenshot: string;
+  video?: string;
+  done?: boolean;
+}
+export interface SellerGuide {
+  topics: GuideTopic[];
+  tier?: Plan;
+  planName?: string;
+  templates?: number;
+  limit?: number | null;
+  full?: boolean;
+  ai: boolean;
+}
+export const sellerGuide = (signal: AbortSignal) =>
+  request<SellerGuide>(sellerBase + "/guide", { signal, cache: "no-store" });
+export const askGuide = (question: string, signal: AbortSignal) =>
+  request<{ id?: GuideId; answer?: string }>(sellerBase + "/guide/chat", {
+    method: "POST", body: JSON.stringify({ question }), signal,
+  });

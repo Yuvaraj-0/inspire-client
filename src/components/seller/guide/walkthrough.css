@@ -1,0 +1,134 @@
+.swalk {
+  --ink:#241f49; --accent:#5037c8;
+  position:relative; display:flex; align-items:center; flex-wrap:wrap;
+  gap:8px; background:linear-gradient(112deg,#f3f1ff,#f9fbff);
+  border:1px solid #dad6fb; padding:10px 12px 10px 16px; margin:0 0 20px;
+  color:var(--ink); font:500 14px/1.5 var(--font-body,system-ui); border-radius:16px;
+  min-width:0;
+}
+.swalk:empty { display:none }
+.swalk button,.swalk-head,.swalk-heading,.swalk-controls,.swalk-jump {
+  display:flex; align-items:center; gap:7px; min-width:0;
+}
+.swalk button { min-height:36px; justify-content:center; color:var(--accent); font-size:13px;
+  font-weight:650; border-radius:10px; padding:5px 10px; cursor:pointer }
+.swalk .swalk-heading { flex:1 1 130px; gap:10px; line-height:1.35; font-size:14px }
+.swalk .swalk-heading svg,.swalk .swalk-jump svg { color:var(--accent); flex:none }
+.swalk button:hover { background:#e8e5fb }
+.swalk .swalk-start { color:white; background:var(--accent); padding-inline:15px; box-shadow:0 2px 4px #37248e24 }
+.swalk .swalk-start:hover { background:#4026b8 }
+.swalk .swalk-icon { width:36px; color:#5d5c79; padding:0 }
+.swalk [disabled] { opacity:.4; cursor:default }
+.swalk[data-compact=true] { padding:0; background:none; border:none; margin-bottom:12px }
+.swalk[data-compact=true] button { background:#efedff; color:var(--accent); box-shadow:none }
+.swalk[data-open=true] {
+  position:sticky; top:8px; z-index:24; background:white; border-color:#b9affa;
+  box-shadow:0 5px 24px #1f13421a; display:grid; align-items:center;
+  grid-template-columns:minmax(0,1fr) auto; gap:2px 16px; padding:10px 16px 15px;
+  overflow:hidden; max-height:48dvh; overflow-y:auto; isolation:isolate;
+}
+.swalk-head { grid-column:1; gap:10px }
+.swalk-head .swalk-icon { position:absolute; top:6px; right:7px }
+.swalk-jump { position:relative; color:var(--ink); font-size:15px; min-height:34px; line-height:1.3 }
+.swalk-jump:focus-within { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px }
+.swalk-jump select { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer; padding:0!important; min-width:0!important }
+.swalk-number { color:var(--accent); background:#f0edff; padding:4px 9px; border-radius:9px; flex:none; font-size:12px; font-weight:700 }
+.swalk p { font-size:14px; color:#484661; line-height:1.5; margin:0 }
+.swalk-controls { grid-area:1 / 2 / 3 / 3; padding-right:28px }
+.swalk-line { position:absolute; bottom:0; left:0; height:3px; background:linear-gradient(90deg,#5538c5,#9584ff) }
+[data-walk-current] { outline:3px solid #7352eb!important; outline-offset:4px!important; border-radius:10px; scroll-margin-block:190px 80px }
+label[data-walk-current]:not(.flex) { display:grid }
+.sd-site:has(.swalk[data-open=true]) [data-editor-toolbar] { position:relative }
+.sd-content:has(.swalk[data-open=true]), [data-catalog-dialog]:has(.swalk[data-open=true]) { padding-bottom:26vh }
+.sd-content { padding-bottom:100px }
+.swalk button:focus-visible,.sg-float button:focus-visible,.sg-tour-link:focus-visible { outline:3px solid #977ffe; outline-offset:2px }
+@media (max-width:1020px) {
+  .swalk[data-open=true] { grid-template-columns:minmax(0,1fr); gap:6px; padding:10px 12px 12px }
+  .swalk-head { padding-right:29px }
+  .swalk-controls { grid-area:auto; padding-right:0 }
+  .swalk .swalk-locate { margin-right:auto; padding-left:0 }
+  .swalk p { font-size:13px }
+}
+@media(max-width:540px) {
+  .swalk { padding:10px; gap:4px }
+  .swalk .swalk-heading { font-size:13px; gap:5px; flex-basis:92px }
+  .swalk .swalk-heading svg { display:none }
+  .swalk .swalk-start { padding-inline:10px }
+  .swalk-jump { font-size:14px }
+  .swalk .swalk-icon { width:29px }
+}
+@media(max-height:540px) {
+  .swalk[data-open=true] { position:relative; top:0; max-height:none }
+}
+.sg-float {
+  position:fixed; bottom:calc(20px + env(safe-area-inset-bottom)); right:19px;
+  display:flex; align-items:center; gap:10px; z-index:32; font:600 13px/1.35 system-ui,sans-serif;
+}
+.sg-float button { display:inline-flex; align-items:center; justify-content:center; cursor:pointer }
+.sg-robot { height:54px; width:54px; border:2px solid #fff; border-radius:50% 50% 16px 50%;
+  color:white; background:linear-gradient(142deg,#866dff,#4c32c5 75%);
+  box-shadow:0 5px 20px #32168942; position:relative }
+.sg-robot:hover { background:#4230b6 }
+.sg-robot svg { flex:none }
+.sg-question-mark { position:absolute; right:-4px; top:-6px; display:grid; place-items:center; background:#fff; color:#5137c8;
+  border-radius:50%; width:21px; height:21px; font-size:14px; font-weight:800; box-shadow:0 1px 4px #1f1c5433 }
+.sg-invite { background:white; color:#393069; display:flex; align-items:center; border:1px solid #e0dcf8; border-radius:14px;
+  padding:2px 4px 2px 12px; box-shadow:0 4px 16px #3725821a }
+.sg-invite button { min-height:34px }
+.sg-invite button:last-child { width:29px; color:#625d7c }
+.sg-chat-head { display:flex; align-items:center; gap:10px; padding-right:22px }
+.sg-chat-head svg { color:#5841cd; flex:none }
+.sg-chat .sg-tour-link { display:flex; gap:6px; align-items:center; justify-content:center; color:white; padding:9px 12px;
+  background:#543bcf; border-radius:10px; font-size:13px; font-weight:600; margin:2px 0 10px; text-align:left }
+.sg-chat .sg-tour-link:hover { background:#3f28ab }
+.sg-chat .sg-questions { flex-wrap:wrap }
+.sg-chat .sg-questions button:hover { background:#f0edff }
+.sg-chat .sg-suggest { margin:0 0 15px }
+.sg-chat .sg-suggest .sg-questions button { background:#f3f2ff; border-color:transparent }
+.sg-embedded { display:flex; justify-content:flex-end; margin:0 0 10px; font-size:13px }
+.sg-embedded .sg-robot { height:36px; width:auto; border-radius:12px; padding-inline:10px; display:flex; align-items:center; gap:6px }
+@media (prefers-reduced-motion:no-preference) {
+  .sg-robot:hover svg { transform:rotate(-8deg) }
+  .sg-robot svg { transition:transform .2s }
+  .sg-invite { animation:sg-hello .35s ease-out }
+  @keyframes sg-hello { from { opacity:0; transform:translateY(6px) } }
+}
+@media(max-width:640px) {
+  .sg-float { right:10px; bottom:calc(12px + env(safe-area-inset-bottom)) }
+  .sg-robot { height:46px; width:46px }
+  .sg-invite { font-size:12px }
+}
+.swalk-shortcuts { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px }
+.swalk-shortcuts button { background:#f1efff; border-radius:9px; padding:8px 10px; color:#4d35be; font-weight:600; font-size:12px }
+.swalk-shortcuts button:hover { background:#e4dfff }
+.swalk-catalog { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:45;
+  width:min(96vw,740px); max-height:92dvh; overflow-y:auto; overscroll-behavior:contain;
+  background:white; color:#191e35; border-radius:18px; padding:16px; outline:none }
+.swalk-catalog .swalk { top:-2px }
+.swalk-catalog .sd-editor { width:100%; max-width:100%; font-size:14px; overflow-wrap:anywhere }
+.swalk-catalog :is(fieldset,label) { min-width:0 }
+.swalk-catalog select { background:white; padding:8px; border:1px solid #d9ddea; border-radius:8px }
+.swalk-catalog .sd-editor fieldset fieldset { background:#f8f9ff; border-radius:12px }
+.swalk-catalog .sd-editor .inline-flex { white-space:normal }
+.swalk-catalog .sd-editor button.bg-primary { background:#5136c9; color:white }
+@media(max-width:520px) {
+  .swalk-catalog { padding:12px }
+  .swalk-catalog .swalk-head { gap:6px }
+  .swalk-catalog .swalk-controls { gap:2px }
+}
+.swalk .sg-docked .sg-robot { border:0; color:white; width:35px; height:35px; min-height:35px; background:#5a43ce;
+  padding:0; border-radius:50% 50% 10px 50%; box-shadow:0 2px 6px #43269633; margin-right:4px }
+.swalk .sg-docked .sg-question-mark { font-size:11px; height:16px; width:16px; top:-4px }
+.swalk .sg-docked .sg-robot:hover { background:#392495 }
+@media(max-width:380px) {
+  .swalk-controls { gap:3px }
+  .swalk .swalk-locate { padding-inline:3px }
+  .swalk .swalk-start { padding-inline:9px }
+}
+/* Keep both cookie choices visible above the seller workspace, away from
+   bottom actions like Save product and the floating assistant. */
+body:has(.sd-shell) section[aria-labelledby="cookie-title"] {
+  position:relative; inset:auto; width:calc(100% - 24px); margin:12px auto; z-index:auto;
+}
+.sg-embedded { position:sticky; top:0; z-index:3; pointer-events:none }
+.sg-embedded button { pointer-events:auto }

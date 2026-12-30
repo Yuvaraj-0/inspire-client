@@ -73,7 +73,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
       });
       return context;
     }
-    await test({ api, web, mongoose, stateFile, secret, newContext, call, restartApi, viewport: { width, height: 900 } });
+    await test({ api, web, partnerWebhook: env.RAZORPAY_PARTNER_WEBHOOK_SECRET, mongoose, stateFile, secret, newContext, call, restartApi, viewport: { width, height: 900 } });
   } finally {
     if (browser) await Promise.all(browser.contexts().map(context => context.close()));
     if (preview) await preview.close();
@@ -104,6 +104,7 @@ async function run(test, width, { photoUploads = true, developmentPlans = false,
   }
   if (process.env.PARTNER_ONLY === '1') {
     for (const width of [320, 1280]) await run(require('./partner.cjs'), width, { developmentPlans: true, partner: true });
+    await run(require('./partner.cjs'), 390, { developmentPlans: true });
     return;
   }
   if (process.env.DOMAIN_CONNECT_ONLY === '1') {
