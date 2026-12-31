@@ -26,7 +26,7 @@ function Photos({ title, value, change }: { title: string; value: Pictures; chan
     return copy;
   }
   const invalid = value.added.some(f => !["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > 5242880);
-  return <div className="space-y-2"><label className="block text-sm">{title}
+  return <div data-help={title==="Product photos"?"product-photos":"color-photos"} className="space-y-2"><label className="block text-sm">{title}
     <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => {
       change({...value, added: [...value.added, ...Array.from(e.target.files || [])]}); e.target.value="";
     }} /></label>
@@ -101,26 +101,26 @@ export default function ProductEditor({ product, cancel, done, quotaChanged }: {
       <Photos title="Product photos" value={photos} change={setPhotos}/>
       {colors.map((v,index)=><fieldset key={v.key} className="space-y-3 rounded border p-3"><legend>Variant {index+1}</legend>
         <div className="grid gap-3 sm:grid-cols-2"><label>Color name<Input required name={v.key+"color"} defaultValue={v.color}/></label>
-          <label>Swatch<Input type="color" name={v.key+"hex"} defaultValue={v.hex||"#000000"}/></label></div>
+          <label data-help="swatch">Swatch<Input type="color" name={v.key+"hex"} defaultValue={v.hex||"#000000"}/></label></div>
         <Photos title="Variant photos" value={v.pictures} change={pictures=>update(v.key,{pictures})}/>
         {v.sizes.map(s=><div key={s.key} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-4">
-          <label>Size<Input required name={s.key+"size"} defaultValue={s.value?.size}/></label>
+          <label data-help="size">Size<Input required name={s.key+"size"} defaultValue={s.value?.size}/></label>
           <label>Stock<Input required type="number" min="0" step="1" name={s.key+"stock"} defaultValue={s.value?.stock ?? 0}/></label>
           <label>Price (₹)<Input required type="number" min="0" step="0.01" name={s.key+"price"} defaultValue={s.value?.price}/></label>
           <Button type="button" variant="ghost" onClick={()=>update(v.key,{sizes:v.sizes.filter(x=>x.key!==s.key)})}><X/>Remove size</Button></div>)}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={()=>update(v.key,{sizes:[...v.sizes,{key:crypto.randomUUID()}]})}><Plus/>Add size</Button>
+          <Button type="button" variant="outline" data-help="sizes" onClick={()=>update(v.key,{sizes:[...v.sizes,{key:crypto.randomUUID()}]})}><Plus/>Add size</Button>
           {index>0 && <Button type="button" variant="outline" onClick={()=>{
             const next=[...colors]; [next[index-1],next[index]]=[next[index],next[index-1]]; setColors(next);
           }}><ArrowUp/>Move up</Button>}
           <Button type="button" variant="ghost" onClick={()=>setColors(colors.filter(x=>x.key!==v.key))}><Trash2/>Remove color</Button>
         </div></fieldset>)}
-      <Button type="button" variant="outline" disabled={colors.length>=10} onClick={()=>setColors([...colors,draftColor()])}><Plus/>Add color</Button>
+      <Button type="button" variant="outline" data-help="add-color" disabled={colors.length>=10} onClick={()=>setColors([...colors,draftColor()])}><Plus/>Add color</Button>
       {busy && progress !== undefined && <div role="status" className="space-y-1 text-sm">
         {progress < 100 ? "Uploading photos · "+progress+"%" : "Processing photos and saving product…"}
         <progress aria-label="Photo upload" className="block w-full" value={progress} max={100}/>
       </div>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      <div className="flex gap-2"><Button type="submit"><Save/>{busy?"Saving…":"Save product"}</Button><Button type="button" variant="ghost" onClick={cancel}>Cancel</Button></div>
+      <div className="flex gap-2"><Button type="submit" data-help="product-save"><Save/>{busy?"Saving…":"Save product"}</Button><Button type="button" variant="ghost" onClick={cancel}>Cancel</Button></div>
     </fieldset></form>;
 }

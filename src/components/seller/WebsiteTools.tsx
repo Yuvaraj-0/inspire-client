@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import PageGuide, { type GuideHandle } from "./guide/PageGuide";
+import { useRef } from "react";
 import type { ApiProduct, WebsiteDraft } from "@/services/api";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -114,42 +116,54 @@ export function PageCopy({ draft, edit, page, select, focus }: {
 }
 
 export function CatalogueDialog({
-  product,
+  guided, product,
   close,
   refresh,
 }: {
+  guided?: boolean;
   product?: ApiProduct;
   close: () => void;
   refresh: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  // Use the same dialog stack as category management and help. A native
+  // modal would make those portalled controls inert behind the product form.
+  const ref = useRef<HTMLDivElement>(null);
+  const guide = useRef<GuideHandle>(null);
+  function dismiss() {
+    if (!ref.current?.querySelector("button[type=submit]:disabled")) close();
+  }
   return (
-    <dialog
-      aria-label={product ? "Edit catalogue product" : "New catalogue product"}
-      ref={ref}
-      className="m-auto max-h-[90dvh] w-[min(96vw,740px)] overflow-y-auto rounded-2xl bg-white p-4 backdrop:bg-slate-950/50"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!ref.current?.querySelector("button[type=submit]:disabled")) close();
-      }}
-    >
-      <p className="mb-4 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">
-        Saving updates the live catalogue immediately. Your website draft stays open.
-      </p>
-      <ProductEditor
-        product={product}
-        cancel={close}
-        done={() => {
-          refresh();
-          close();
-        }}
-        quotaChanged={refresh}
-      />
-    </dialog>
+    <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/50"/>
+        <Dialog.Content ref={ref} data-catalog-dialog="" className="sd-dialog swalk-catalog"
+          onEscapeKeyDown={event => {
+            if (guide.current?.active) {
+              event.preventDefault();
+              guide.current.dismiss();
+            }
+          }}
+          onPointerDownOutside={event => event.preventDefault()} onOpenAutoFocus={event => {
+            event.preventDefault();
+            ref.current?.focus({ preventScroll: true });
+          }}>
+          <Dialog.Title className="sr-only">{product ? "Edit catalogue product" : "New catalogue product"}</Dialog.Title>
+          <Dialog.Description className="mb-3 rounded-lg bg-indigo-50 p-3 pr-10 text-sm text-indigo-950">
+            Saving updates the live catalogue immediately. Your website draft stays open.
+          </Dialog.Description>
+          <Dialog.Close type="button" aria-label="Close product editor" className="absolute right-6 top-6 p-1">✕</Dialog.Close>
+          <PageGuide ref={guide} name="editor" embedded continueEditor={guided}/>
+          <ProductEditor
+            product={product}
+            cancel={close}
+            done={() => {
+              refresh();
+              close();
+            }}
+            quotaChanged={refresh}
+          />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

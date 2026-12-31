@@ -41,6 +41,14 @@ describe("Seller help", () => {
     expect(localAnswer("Show my preview", topics).topic?.id).toBe("share");
     expect(localAnswer("How to change billing?", topics).message).toMatch(/Billing/);
   });
+  it("offers useful shortcuts even when a plan has no remote guides", () => {
+    expect(localAnswer("Help me add a product", []).shortcut?.to).toBe("/dashboard/products?new=1");
+    expect(localAnswer("How do I turn off the bot?", []).shortcut?.to).toBe("/dashboard/settings");
+    expect(localAnswer("How do I preview my website?", []).shortcut?.to).toBe("/dashboard/website");
+    expect(localAnswer("Show orders", []).message).toMatch(/first purchase/);
+    expect(target("Hide assistant", tours.settings)).toMatch(/show or hide/i);
+    expect(target("Switch pages", tours.preview)).toBe("Switch pages");
+  });
   it("provides an addressable control and helpful explanation at every step", () => {
     for (const tour of Object.values(tours)) {
       const names = new Set<string>();

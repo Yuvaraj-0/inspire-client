@@ -1,3 +1,4 @@
+import PageGuide from "@/components/seller/guide/PageGuide";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ClipboardList, Copy, MapPin, Save, ShoppingBag, Truck, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -135,6 +136,7 @@ export default function SellerOrders() {
     [purchaser(o), "#"+o.id, o.address?.phone1, o.address?.phone2, o.shipping?.trackingNumber].some(s => s?.toLowerCase().includes(search.trim().toLowerCase())));
   const selected = params.get("order");
   return <section>
+    <PageGuide name="orders"/>
     <PageTitle title="Orders" subtitle="Review purchases, check delivery details and update fulfillment."/>
     <div className="sd-panel">
       {!!orders.length && <div className="sd-tools">

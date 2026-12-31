@@ -51,7 +51,7 @@ export default function Tools() {
   const [title, subtitle, Page] = pages[path];
   return (
     <section>
-      {path === "payments" && q.data && <PageGuide key={path + q.data.features.premiumTools} name={q.data.features.premiumTools ? path : "locked"}/>}
+      <PageGuide key={path + q.data?.features.premiumTools} name={q.data && !q.data.features.premiumTools ? "locked" : path}/>
       <PageTitle title={title} subtitle={subtitle}>
         <span className="px-badge">
           <Crown size={15} /> Premium

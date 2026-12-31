@@ -1,3 +1,4 @@
+import PageGuide from "@/components/seller/guide/PageGuide";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Crown, LoaderCircle, RefreshCw, Sparkles } from "lucide-react";
 import { loadCheckout } from "@/lib/checkoutSdk";
@@ -97,7 +98,7 @@ export default function SellerBilling() {
     }
   }
 
-  if (billing.isError) return <p role="alert">Could not load billing. <Button onClick={refresh}>Retry</Button></p>;
+  if (billing.isError) return <><PageGuide name="billing"/><p role="alert">Could not load billing. <Button onClick={refresh}>Retry</Button></p></>;
   if (!state) return <p role="status">Loading billing…</p>;
   const development = state.developmentSwitching && state.status === "development";
   const resume = ["creating","created"].includes(state.status);
@@ -105,6 +106,7 @@ export default function SellerBilling() {
   const awaiting = state.plan === "free" && ((waiting && state.pending) || state.status === "authenticated");
   const current = state.plans.find(p => p.id === state.plan)!;
   return <section className="bp-billing">
+    <PageGuide name="billing"/>
     <PageTitle title="Billing & plans" subtitle={null}>
       <Button variant="outline" disabled={billing.isFetching || busy} onClick={async () => {
         setFeedback(""); await refresh(); setFeedback("Billing refreshed");

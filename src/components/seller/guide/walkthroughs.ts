@@ -28,6 +28,12 @@ const broadcast = (channel: string) => guide("Send a " + channel + " campaign", 
 const copy = (page: CopyPage, title: string, tip: string): Stop =>
   ['[data-editor="pageCopy"]', title, tip, page];
 export const tours = {
+  preview: guide("Explore the draft",
+    ['.tg-picker', "Switch pages", "Choose Home, Products, About, Contact or another page to preview the same draft."],
+    ['.tg-tools', "Check another screen size", "Choose a device to see the layout on a phone, tablet or desktop."],
+    ['.tg-screen', "Edit what I see", "Tap the banner, a product or an editable section to return to its controls. Nothing is published from preview."],
+    ['.draft-back', "Return to editing", "Back to editing returns to your original spot. Your unsaved text, images and template stay in place."],
+  ),
   create: guide("Set up your first store", ...store),
   overview: guide("Find your way around",
     [".sg-setup", "Start with store setup", "Choose any task to see instructions and a screenshot. The checklist follows your saved work. Open it again whenever you need it."],
@@ -37,7 +43,9 @@ export const tours = {
     ['.sd-recent', "Open a recent order", "Select an order to check payment, delivery and items. You can record a courier and tracking number after packing."],
     ['.sd-share', "Preview and share", "Open your storefront to check the buyer experience. Copy the store URL to share it. Use Support to contact a person or the little bot for help."],
   ),
-  settings: guide("Update your store identity", ...store,
+  settings: guide("Update your store identity",
+    ['[data-help="assistant"]', "Show or hide the assistant", "Switch the bot on for help on every page. The preference follows your seller account across devices. Page guides stay available."],
+    ...store,
     ['a[href="/dashboard/settings/domain"].sd-link', "Use your own domain", "Already own a domain? Open this page to connect it, check its verification status or review the DNS instructions."],
     ['.sd-promo', "Edit the website", "Use Website for banners, design and public contact details. The storefront contact page is separate from your WhatsApp ordering number."],
     ['.sd-stack a[target="_blank"]', "Check your public store", "Open your link and check the logo, name and contact options buyers see."],
@@ -195,6 +203,7 @@ export type TourName = keyof typeof tours;
 // Search only the current page's available actions. General questions still go
 // through the existing plan-aware checklist and optional AI service.
 const synonyms: [RegExp, RegExp][] = [
+  [/assistant|help bot|chatbot/i, /show or hide/i],
   [/whatsapp.*(order|number)|order.*whatsapp/i, /receive whatsapp/i],
   [/coupon|discount/i, /create a coupon|set the discount|incentive/i],
   [/banner.*(button|link)|button destination/i, /choose a button/i],

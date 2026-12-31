@@ -248,7 +248,7 @@ export function CategoryField({ initial = "" }: { initial?: string }) {
         />
       </div>
       <select
-        id="product-category"
+        data-help="category" id="product-category"
         className="mt-1.5 w-full"
         name="category"
         value={value}

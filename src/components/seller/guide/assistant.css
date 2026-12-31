@@ -1,0 +1,34 @@
+.sd-shell .seller-assistant-pref {
+  display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 13px; align-items: center;
+  padding: 18px 20px; margin: 0 0 18px; background: white;
+}
+.assistant-icon { display:grid; place-items:center; border-radius:14px; height:44px; color:#5037c8; background:#f0edff }
+.seller-assistant-pref h3 label { font-size:16px; font-weight:650; cursor:pointer }
+.seller-assistant-pref p { font-size:14px; color:#55617a; line-height:1.5; margin:3px 0 0 }
+.assistant-switch { display:grid; place-items:center; gap:4px; min-width:54px; font-size:14px; color:#48399b; font-weight:600 }
+.assistant-switch button[aria-checked=true] { background:#553ace }
+.assistant-switch button[aria-checked=false] { background:#929aad }
+.seller-assistant-pref:has([aria-checked=false]) .assistant-icon { background:#f2f4f7; color:#687386 }
+.sg-chat .sg-go { display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:8px 12px; font-weight:600;
+  border-radius:10px; color:white; background:#5037c8 }
+.sg-chat .sg-intro { color:#56617b; font:500 13px/1.5 system-ui,sans-serif; margin-bottom:10px }
+.sg-chat .sg-questions button { min-height:40px; padding:9px 12px }
+.sg-chat .sg-compose input { height:44px; font-size:16px }
+.sg-chat .sg-compose button[type=submit] { min-width:44px; height:44px }
+body:has(.swalk-catalog) .sg-float { visibility:hidden }
+@media(max-width:540px) {
+  .sd-shell .seller-assistant-pref { grid-template-columns:minmax(0,1fr) auto; gap:9px; padding:15px }
+  .seller-assistant-pref .assistant-icon { display:none }
+  .seller-assistant-pref p { font-size:13px }
+  .sg-chat .sg-questions button { min-height:44px }
+  .sd-dialog.sg-chat { max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) }
+}
+@media(max-height:500px) {
+  .sg-chat .sg-chat-head p { display:none }
+  .sg-chat .sg-compose { padding-top:6px; gap:4px }
+  .sg-chat .sg-compose > p { font-size:11px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sg-float .sg-robot { transition:transform .2s, box-shadow .2s }
+  .sg-float .sg-robot:hover { transform:translateY(-3px); box-shadow:0 8px 22px #32168950 }
+}

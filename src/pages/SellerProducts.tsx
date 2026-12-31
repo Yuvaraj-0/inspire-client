@@ -1,3 +1,4 @@
+import PageGuide from "@/components/seller/guide/PageGuide";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Box, Package, Pencil, Plus, Trash2 } from "lucide-react";
@@ -42,11 +43,12 @@ export default function SellerProducts() {
     finally { setBusy(false); }
   }
   return <section>
+    <PageGuide key={open ? "editor" : "products"} name={open ? "editor" : "products"}/>
     <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} {usage.data.limit === null ? "listed · Unlimited products" : `of ${usage.data.limit} products`} · <span className="capitalize">{usage.data.planName || usage.data.plan}</span> plan</>}>
       {!open && <div className="flex flex-wrap gap-2">
         <CategoryManager onChange={reset}/>
         {full && <Button asChild><Link to="/dashboard/billing">View plans</Link></Button>}
-        {!full && <Button disabled={busy} onClick={() => editor({new:"1"})}><Plus/>Add product</Button>}
+        {!full && <Button data-help="new-product" disabled={busy} onClick={() => editor({new:"1"})}><Plus/>Add product</Button>}
       </div>}
     </PageTitle>
     {full && !editing && <p className="sd-hint mb-4">Product limit reached. Existing products can still be edited or removed.</p>}

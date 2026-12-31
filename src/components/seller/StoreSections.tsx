@@ -300,7 +300,7 @@ export function StoreSections({
         <button
           type="button"
           className="rounded-lg bg-indigo-700 px-4 py-3 text-white"
-          onClick={() => manage()}
+          data-help="catalog-add" onClick={() => manage()}
         >
           Add product
         </button>

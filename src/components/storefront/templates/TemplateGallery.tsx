@@ -61,7 +61,7 @@ function PreviewBanners({ slug, width }: { slug: string; width: number }) {
 }
 
 type SelectSection = (section: string, productId?: string) => void;
-function Screen({
+export function Screen({
   store,
   website,
   products,
@@ -162,7 +162,7 @@ function Screen({
   );
 }
 
-function Controls({ width, set }: { width: number; set: (w: number) => void }) {
+export function Controls({ width, set }: { width: number; set: (w: number) => void }) {
   return (
     <div className="tg-tools">
       {devices.map(([name, size, Icon]) => (

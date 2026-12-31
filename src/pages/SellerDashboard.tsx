@@ -1,3 +1,5 @@
+import { SellerHelpProvider, SellerHelpSetting } from "@/components/seller/guide/HelpPreference";
+import PageGuide from "@/components/seller/guide/PageGuide";
 import {Fragment} from 'react';
 import {Users,Star,Megaphone,ChartColumn,Sparkles,Wallet} from 'lucide-react';
 import { useEffect, useState } from "react";
@@ -43,7 +45,9 @@ export function SellerSettings() {
     return () => clearTimeout(timer);
   }, [notice]);
   return <section>
+    <PageGuide name="settings"/>
     <PageTitle title="Store settings" subtitle="Manage your store identity, public link and contact number."/>
+    <SellerHelpSetting/>
     <div className="sd-columns">
       <div className="sd-panel sd-pad" onInput={() => setNotice("")}>
         <h3 className="sd-subtitle"><Store size={19}/> Store details</h3>
@@ -70,10 +74,11 @@ export function SellerSettings() {
 
 export function Overview() {
   const q = useOverview();
-  if (q.isError) return <p role="alert">Could not load overview. <Button onClick={() => q.refetch()}>Retry</Button></p>;
+  if (q.isError) return <><PageGuide name="overview"/><p role="alert">Could not load overview. <Button onClick={() => q.refetch()}>Retry</Button></p></>;
   if (!q.data) return <p role="status">Loading overview…</p>;
   const { productCount, limit, orderCount, recentOrders, plan } = q.data;
   return <section>
+    <PageGuide name="overview"/>
     <PageTitle title="Overview" subtitle="Your catalog, plan and latest orders at a glance.">
       <Button asChild>{limit !== null && productCount >= limit ? <Link to="/dashboard/billing">View plans</Link> :
         <Link to="/dashboard/products?new=1"><Package/>Add a product</Link>}</Button>
@@ -178,6 +183,7 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
         {q.isError && store === undefined ? <div role="alert">Could not load your store settings. <Button onClick={()=>q.refetch()}>Retry</Button></div>
           : store === undefined ? <p role="status">Loading store settings…</p>
           : store === null ? <section className="sd-panel sd-pad mx-auto max-w-xl">
+              <PageGuide name="create"/>
               <PageTitle title="Create your store" subtitle="Choose a name and a shareable store link."/>
               <StoreForm store={null} onSaved={saved} onCancel={()=>{}} /></section>
           : <Outlet context={{store,saved} satisfies SettingsContext} />}
@@ -192,5 +198,5 @@ export default function SellerDashboard() {
   if (loading) return <p role="status">Loading account…</p>;
   const target = search && authDestination(pathname + search) !== "/" ? pathname + search : pathname.replace(/\/$/, "");
   if (!user || !token) return <Navigate to={authPage("/signin", target)} replace />;
-  return <Workspace key={user.id} id={user.id} email={user.email} logout={logout} />;
+  return <SellerHelpProvider key={user.id}><Workspace id={user.id} email={user.email} logout={logout} /></SellerHelpProvider>;
 }

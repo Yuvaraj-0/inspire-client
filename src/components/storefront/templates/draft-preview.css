@@ -1,0 +1,50 @@
+.draft-preview {
+  position:fixed; inset:0; z-index:46; display:flex; flex-direction:column;
+  background:#fff; color:#1c2340; height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.draft-head,.draft-controls,.draft-item {
+  display:flex; align-items:center; gap:10px; padding:6px 12px; justify-content:space-between;
+  font-size:14px; font-weight:600;
+}
+.draft-head { border-bottom:1px solid #ecedf5; margin-bottom:4px }
+.draft-head h2 { font:600 14px/1.3 system-ui,sans-serif; margin:0 auto }
+.draft-head .sg-embedded { position:static; margin:0 }
+.draft-head .sg-robot { min-height:42px }
+.draft-back { display:inline-flex; align-items:center; gap:4px; min-height:44px; color:#5037c8; font-weight:650 }
+.draft-controls .tg-tools { display:flex; gap:3px; border:0; background:#f1f2fa; padding:2px; border-radius:12px }
+.draft-controls .tg-tools button { display:grid; place-items:center; border-radius:10px; height:42px; width:42px }
+.draft-controls .tg-tools button[aria-pressed=true] { background:#4935bb; color:white }
+.draft-item .tg-picker,.draft-controls .tg-picker { flex:1; height:44px; font:500 16px/1.35 system-ui,sans-serif; padding:6px }
+.draft-preview .tg-screen { flex:1; min-height:0; padding:0; max-height:none; overscroll-behavior:contain; scrollbar-gutter:auto }
+.draft-preview .tg-window { border-radius:0 }
+.draft-hint { color:#494079; background:#f4f2ff; padding:8px 12px; font:500 13px/1.4 system-ui,sans-serif }
+.draft-hint button { text-decoration:underline; margin-left:8px; font-weight:650 }
+.draft-preview :is(button,select,.tg-screen):focus-visible { outline:3px solid #9684ff; outline-offset:-3px }
+body:has(.draft-preview) .sg-float { visibility:hidden }
+@media(max-width:460px) {
+  .draft-head:has(.sg-embedded) h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .sd-site [data-editor-toolbar] > div:has(> button) { width:100%; gap:5px }
+  .sd-site [data-editor-toolbar] > div > button { padding-inline:5px; flex:auto; min-height:42px; font-size:13px; gap:4px }
+}
+@media(max-width:370px) {
+  .sd-site [data-editor-toolbar] > div > button svg { display:none }
+}
+@media(max-height:480px) {
+  .draft-preview { overflow:auto }
+  .draft-head,.draft-controls,.draft-item { padding-block:1px }
+  .draft-preview .tg-screen { min-height:145px }
+}
+@media(max-width:1023px) {
+  .sd-site [data-editor-toolbar] { top:env(safe-area-inset-top,0px) }
+  body:has(.sg-float) .sd-site [data-editor-toolbar] { padding-right:56px }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-float {
+    top:calc(14px + env(safe-area-inset-top)); bottom:auto; right:calc(16px + env(safe-area-inset-right))
+  }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-float .sg-robot { height:44px; width:44px }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-invite { display:none }
+}
+@media(max-width:680px) {
+  body:has(.sg-float) .sd-site [data-editor-toolbar] { padding-right:0 }
+  body:has(.sg-float) .sd-site [data-editor-toolbar] > div:first-child { width:100%; padding-right:58px }
+}

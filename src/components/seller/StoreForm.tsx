@@ -82,10 +82,10 @@ export default function StoreForm({ store, onSaved, onCancel }: Props) {
   return (
     <form onSubmit={submit}>
       <fieldset disabled={saving} className="min-w-0 space-y-4">
-        <label className="block space-y-1"><span>Store name</span>
+        <label data-help="store-name" className="block space-y-1"><span>Store name</span>
           <Input required maxLength={100} value={fields.name} onChange={e => change("name", e.target.value)} />
         </label>
-        <label className="block space-y-1"><span>Store slug</span>
+        <label data-help="slug" className="block space-y-1"><span>Store slug</span>
           <Input required autoCapitalize="none" spellCheck={false} aria-describedby="slug-help" value={fields.slug} onChange={e => change("slug", e.target.value)} />
         </label>
         <div id="slug-help" className="text-xs text-slate-600 break-all">
@@ -93,18 +93,18 @@ export default function StoreForm({ store, onSaved, onCancel }: Props) {
           <p role="status" className={check.available ? "text-emerald-700" : ""}>{slug && (slug === check.slug ? check.message : "Checking availability…")}</p>
           {store && slug !== store.slug && <p>{store.customDomain ? "Changing the slug affects old shared links. Your custom domain stays the same." : "Saving a new slug will change your shared store URL."}</p>}
         </div>
-        <label className="block space-y-1"><span>WhatsApp number (optional)</span>
+        <label data-help="whatsapp" className="block space-y-1"><span>WhatsApp number (optional)</span>
           <span className="block text-xs text-muted-foreground">Receive WhatsApp orders on any plan. Use an Indian mobile number or include the country code.</span>
           <Input type="tel" value={fields.whatsapp} onChange={e => change("whatsapp", e.target.value)} />
         </label>
         {store ? <StoreLogo url={fields.logo} draft={draft} loading={opening} onLoading={setOpening}
           change={(url, next) => { change("logo", url); setDraft(next); uploaded.current = undefined; }} /> :
-          <label className="block space-y-1"><span>Logo URL (optional)</span>
+          <label data-help="logo-url" className="block space-y-1"><span>Logo URL (optional)</span>
             <Input type="url" placeholder="https://" value={fields.logo} onChange={e => change("logo", e.target.value)} />
           </label>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button disabled={saving || opening || !fields.name.trim() || !slug || check.slug !== slug || !check.available}>
+          <Button data-help="save-store" disabled={saving || opening || !fields.name.trim() || !slug || check.slug !== slug || !check.available}>
             <Save/>{saving ? "Saving…" : store ? "Save changes" : "Create store"}
           </Button>
           {store && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
