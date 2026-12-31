@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRotation } from "@/components/storefront/templates/useRotation";
+import { useCookiePreferences } from "@/context/cookiePreferences";
 import { Link, useLocation } from "react-router-dom";
 import { useData } from "./api";
 import { ArrowRight, Check, Copy, X } from "lucide-react";
@@ -117,7 +118,14 @@ export function Banner({
     </aside>
   );
 }
+function hiddenOffer(key: string) {
+  try { return sessionStorage.getItem(key) === "1"; }
+  catch { return false; }
+}
+
 export function Promotions({ slug }: { slug: string }) {
+  const { optional } = useCookiePreferences();
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const { pathname } = useLocation();
   const root = "/s/" + slug;
   const q = useData<{ rows: Campaign[]; now: string; next?: string }>("/campaigns", slug);
@@ -144,7 +152,7 @@ export function Promotions({ slug }: { slug: string }) {
         const key = "hide:" + slug + ":" + c._id + c.updatedAt;
         if (
           Date.parse(c.end) <= now ||
-          sessionStorage.getItem(key) ||
+          dismissed.includes(key) || (optional && hiddenOffer(key)) ||
           (c.type === "Homepage" && pathname !== root)
         )
           return null;
@@ -155,8 +163,11 @@ export function Promotions({ slug }: { slug: string }) {
             now={now}
             root={root}
             close={() => {
-              sessionStorage.setItem(key, "1");
-              tick(Date.now());
+              setDismissed(previous => [...previous, key]);
+              if (optional) {
+                try { sessionStorage.setItem(key, "1"); }
+                catch { /* The offer still closes for this visit. */ }
+              }
             }}
           />
         );

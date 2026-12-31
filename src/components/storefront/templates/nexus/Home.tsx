@@ -30,7 +30,7 @@ export default function Home(shop: HomeProps) {
         {!!categories.length && (
           <nav className="sf-categories" aria-label="Show collection">
             {["", ...categories].map((category) => (
-              <button key={category} aria-pressed={category === choice} onClick={() => select(category)}>
+              <button data-collection={category||undefined} key={category} aria-pressed={category === choice} onClick={() => select(category)}>
                 {homepage?.featuredCategorySections.find((c) => c.category === category)?.displayName ||
                   category ||
                   shop.website.labels?.allCategories || "All"}

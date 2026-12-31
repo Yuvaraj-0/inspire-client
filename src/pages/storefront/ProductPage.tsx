@@ -1,4 +1,6 @@
+import {ItemPolicy} from "@/returns/policy";
 import { useDesign } from "@/components/storefront/templates/types";
+import { useCookiePreferences } from "@/context/cookiePreferences";
 import { useMoveWish } from "@/premium/wishContext";
 import { HeartButton } from "@/premium/Wishlist";
 import { Reviews } from "@/premium/Reviews";
@@ -6,7 +8,9 @@ import { ProductGallery } from "@/components/storefront/templates/ProductGallery
 import { ProductGrid, LoadingDesign } from "./Theme";
 import { toast } from "sonner";
 import { Share2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import {Designer,type EditorHandle} from "@/designs/Designer";
+import {draftPath} from "@/designs/model";
+import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -23,7 +27,7 @@ export function ProductOptions({
   start?: string;
 }) {
   const { layout } = useDesign();
-  const { root, basket, setQuantity, website } = useShop();
+  const { root, basket, setQuantity, website, store } = useShop();
   const labels = website.labels;
   const navigate = useNavigate();
   const moved = useMoveWish(product.id);
@@ -43,9 +47,14 @@ export function ProductOptions({
     price: selected?.price ?? product.basePrice,
   };
   const [units, setUnits] = useState(1);
-  const existing = basket.lines.find((l) => lineKey(l) === lineKey(line))?.quantity || 0;
+  const config=product.personalization;
+  const [choice,pick]=useState("");
+  const customize=config&&(config.mode==="required"||(config.mode==="optional"&&choice==="custom"))?config:undefined;
+  const editor=useRef<EditorHandle>(null), lock=useRef(false);
+  const [saving,busy]=useState(false);
+  const existing=basket.lines.reduce((n,l)=>n+(l.productId===line.productId&&l.color===color&&l.size===size?l.quantity:0),0);
   const quantity = existing + units;
-  const canAdd = !variant || (selected && selected.stock >= quantity);
+  const canAdd = !saving && config?.mode!=="paused" && (config?.mode!=="optional"||!!choice) && (!variant || (selected && selected.stock >= quantity));
   function chooseColor(value: string) {
     const next = product.variants.find((v) => v.color === value);
     setUnits(1);
@@ -68,7 +77,7 @@ export function ProductOptions({
   const name = <h1>{product.name}</h1>,
     price = <p className="sf-amount">{money(line.price)}</p>;
   const options = variant && (
-    <>
+    <fieldset style={{display:"contents"}} disabled={saving}>
       {["velocity", "bloom", "vista"].includes(website.template.id) ? (
         <fieldset>
           <legend>Color</legend>
@@ -141,11 +150,19 @@ export function ProductOptions({
           </select>
         </label>
       )}
-    </>
+    </fieldset>
   );
-  function purchase(path: "/cart" | "/checkout") {
-    if (!canAdd) return;
-    setQuantity(line, quantity);
+  async function purchase(path: "/cart" | "/checkout") {
+    if (!canAdd||lock.current||store.id==="preview") return;
+    lock.current=true;
+    try{
+      if(customize){
+        const d=await editor.current?.save();
+        if(!d)return;
+        setQuantity({...line,designId:d.id,designRevision:d.revision,price:d.total/100},units);
+      }else setQuantity(line, units+(basket.lines.find(l=>lineKey(l)===lineKey(line))?.quantity||0));
+    }catch(e){toast.error(e instanceof Error?e.message:"Could not save cart");return}
+    finally{lock.current=false}
     moved();
     navigate(root + path);
   }
@@ -162,12 +179,22 @@ export function ProductOptions({
         toast.error("Copy this page’s link from the address bar.");
     }
   }
-  const buy = (
+  const buy = (<>
+    {config?.mode==="paused"&&<p role="status">Temporarily unavailable</p>}
+    {config?.mode==="optional"&&<div className="pd">
+      Choose a style
+      <div className="pd-actions">
+        <button type="button" disabled={saving} aria-pressed={choice==="plain"} onClick={()=>pick("plain")}>Standard</button>
+        <button type="button" disabled={saving} aria-pressed={choice==="custom"} onClick={()=>pick("custom")}>{config.button||"Personalize"}</button>
+      </div>
+    </div>}
+    {customize&&<Designer key={product.id} config={customize} path={store.id==="preview"?undefined:draftPath(store.slug,product.id)} color={color} size={size} base={line.price} quantity={units} ref={editor} onBusy={busy}/>}
+
     <div className="sf-purchase">
       {labels?.productNote && <p className="sf-page-note">{labels.productNote}</p>}
       <div className="sf-count">
         <div role="group" aria-label="Quantity">
-          <button aria-label="Decrease amount" disabled={units === 1} onClick={() => setUnits(units - 1)}>
+          <button aria-label="Decrease amount" disabled={saving || units === 1} onClick={() => setUnits(units - 1)}>
             −
           </button>
           <output>{units}</output>
@@ -187,18 +214,18 @@ export function ProductOptions({
         )}
       </div>
       <Button className="sf-add" disabled={!canAdd} onClick={() => purchase("/cart")}>
-        {canAdd ? labels?.addToCart || "Add to cart" : "Unavailable"}
+        {saving?"Saving…":config?.mode==="optional"&&!choice?"Choose style above":canAdd ? labels?.addToCart || "Add to cart" : "Unavailable"}
       </Button>
       {!compact && (
         <button className="sf-direct" disabled={!canAdd} onClick={() => purchase("/checkout")}>
           {basket.lines.length ? labels?.buyWithCart || "Buy now with cart" : labels?.buyNow || "Buy now"}
         </button>
       )}
-    </div>
+    </div></>
   );
   const specs = (
     <details>
-      <summary className="cursor-pointer py-3">{labels?.specifications || "Specifications"}</summary>
+      <summary data-copy="specifications" className="cursor-pointer py-3">{labels?.specifications || "Specifications"}</summary>
       <dl>
         <dt>Category</dt>
         <dd>{product.category}</dd>
@@ -238,7 +265,7 @@ export function ProductOptions({
       gallery={gallery}
       description={product.description && <p className="sf-description">{product.description}</p>}
       options={options}
-      buy={buy}
+      buy={<>{buy}<ItemPolicy website={website} rule={product.returnRule} root={root}/></>}
       specs={specs}
     />
   );
@@ -247,9 +274,14 @@ export default function ProductPage() {
   const { id = "" } = useParams();
   const { root, store, website, products } = useShop();
   const key = "viewed:" + store.id;
+  const { optional } = useCookiePreferences();
   const [history, update] = useState<string[]>([]);
   const current = products.find((p) => p.id === id);
   useEffect(() => {
+    if (!optional) {
+      update([]);
+      return;
+    }
     if (!current) return;
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "[]");
@@ -261,7 +293,7 @@ export default function ProductPage() {
     } catch {
       update([]);
     }
-  }, [key, id, current]);
+  }, [key, id, current, optional]);
   const recent = history.flatMap((pid) => products.find((p) => p.id === pid && pid !== id) || []).slice(0, 4);
   const related = products
     .filter((p) => p.id !== id && !recent.includes(p))

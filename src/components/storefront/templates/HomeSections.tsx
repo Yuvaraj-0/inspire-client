@@ -1,3 +1,4 @@
+import { previewRow } from "@/lib/previewRows";
 import { Children, Fragment, useState, useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -86,6 +87,7 @@ function Arrivals({ shop }: { shop: HomeProps }) {
 }
 
 function Campaigns({ shop }: { shop: HomeProps }) {
+  const {preview} = useDesign();
   const banners = shop.website.homepage?.promotionalBanners.filter(
     (b) => b.image || b.heading || b.description,
   );
@@ -93,7 +95,7 @@ function Campaigns({ shop }: { shop: HomeProps }) {
   return (
     <section className="sf-editions" aria-label="Store features">
       {banners.map((b, i) => (
-        <Link key={i} to={"/s/" + shop.store.slug + (b.buttonLink || "/products")}>
+        <Link key={preview ? previewRow(b) : i} data-promotion={preview ? previewRow(b) : undefined} to={"/s/" + shop.store.slug + (b.buttonLink || "/products")}>
           {b.image && <ProductImage alt={b.alt} src={b.image} />}
           <div>
             {b.heading && <h2>{b.heading}</h2>}
@@ -176,14 +178,14 @@ export function HomeSections({
       {entries.map(({ key, node }, i) => {
         if (visible[key] === false) return null;
         const accent = website.accents?.[id];
-        const benefits = key === "hero" && website.hero?.enabled && accent?.benefits.filter(Boolean);
+        const benefits = key === "hero" && website.hero?.enabled && accent?.benefits;
         const content = (
           <>
             {node}
-            {benefits && benefits.length > 0 && (
+            {benefits && benefits.some(Boolean) && (
               <ul className="sf-promises">
-                {benefits.map((benefit, index) => (
-                  <li key={index}>{benefit}</li>
+                {benefits.map((benefit, index) => benefit && (
+                  <li key={index} data-benefit={index}>{benefit}</li>
                 ))}
               </ul>
             )}

@@ -1,0 +1,25 @@
+.sd-shell .seller-web-app {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  flex-wrap: wrap;
+  background: linear-gradient(110deg, #fff, #f5faf9);
+}
+.seller-web-app > img { border-radius: 12px; flex: none; }
+.seller-web-copy { flex: 1 1 210px; min-width: 0; }
+.seller-web-copy h3, .seller-web-copy small, .seller-web-actions {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.seller-web-copy small { color: #12604e; font-size: 12px; gap: 3px; letter-spacing: normal; }
+.seller-web-copy p { margin-top: 3px; color: #546077; font-size: 13px; }
+.seller-web-actions { flex: 0 1 auto; }
+.seller-web-actions button { min-height: 44px; }
+.seller-web-actions:empty { display: none; }
+@media (max-width: 660px) {
+  .sd-shell .seller-web-app { padding: 14px; gap: 12px; }
+  .seller-web-copy { flex-basis: 150px; }
+  .seller-web-actions { width: 100%; }
+  .seller-web-actions button { flex: 1; padding-inline: 10px; }
+}

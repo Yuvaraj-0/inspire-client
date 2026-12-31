@@ -6,10 +6,11 @@ import { isStartupFailure, startupReadOptions } from "@/lib/startupReads";
 import { authPage } from "@/lib/authDestination";
 import { checkoutQuote, request } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
+import CookieConsent from "@/components/CookieConsent";
 import { useShop } from "./Storefront";
 
 type Mapping = { slug: string; platform: string };
-function useMapping() {
+export function useMapping() {
   return useQuery({
     queryKey: ["domain", location.hostname],
     queryFn: ({signal}) => request<Mapping>("/api/domains/resolve/" + encodeURIComponent(location.hostname), {signal}),
@@ -68,8 +69,9 @@ function Resolve({ children }: { children: ReactNode }) {
   return <StoreRouter key={q.data.slug} slug={q.data.slug}>{children}</StoreRouter>;
 }
 export default function SiteRouter({ children }: { children: ReactNode }) {
-  return customHost ? <Resolve>{children}</Resolve> :
-    <BrowserRouter {...{ useTransitions: false }}>{children}</BrowserRouter>;
+  const content = <CookieConsent>{children}</CookieConsent>;
+  return customHost ? <Resolve>{content}</Resolve> :
+    <BrowserRouter {...{ useTransitions: false }}>{content}</BrowserRouter>;
 }
 
 // Keep passwords, Google sign-in and account sessions on the trusted platform.

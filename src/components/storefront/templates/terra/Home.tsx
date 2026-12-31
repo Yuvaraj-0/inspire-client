@@ -27,7 +27,7 @@ export default function Home(shop: HomeProps) {
       {!!shop.products.length && (
         <section className="te-index">
           <Sprout size={44} strokeWidth={1} aria-hidden />
-          <h2>{shop.website.labels?.browse || "Browse the collections"}</h2>
+          <h2 data-copy="browse">{shop.website.labels?.browse || "Browse the collections"}</h2>
           <Categories shop={shop} photos />
         </section>
       )}

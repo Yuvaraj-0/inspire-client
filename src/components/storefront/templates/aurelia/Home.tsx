@@ -33,10 +33,10 @@ export default function Home(shop: HomeProps) {
           shop.website.contact.email ||
           shop.website.contact.address ||
           shop.website.contact.mapLink) && (
-          <section className="au-concierge">
+          <section className="au-concierge" data-home-contact="">
             <Diamond strokeWidth={1} aria-hidden />
-            <h2>{shop.website.labels?.care || "Personal assistance"}</h2>
-            <Link to={"/s/" + shop.store.slug + "/contact"}>{shop.website.labels?.contactHeading || "Contact the boutique"} ↗</Link>
+            <h2 data-copy="care">{shop.website.labels?.care || "Personal assistance"}</h2>
+            <Link data-invitation="" to={"/s/" + shop.store.slug + "/contact"}>{shop.website.labels?.contactHeading || "Contact the boutique"} ↗</Link>
           </section>
         )}
     </HomeSections>

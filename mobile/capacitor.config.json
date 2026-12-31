@@ -1,0 +1,23 @@
+{
+  "appId": "com.techvstore.seller",
+  "appName": "TechVStore Seller",
+  "webDir": "dist",
+  "backgroundColor": "#f6f7fb",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native"
+    }
+  }
+}

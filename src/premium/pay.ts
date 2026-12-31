@@ -12,11 +12,12 @@ export async function pay(
   coupon: string,
   outcome: string,
   mode: "simulation" | "razorpay_test" | "razorpay",
+  returnProof?:string,
 ) {
   const key = "payment:" + slug + ":" + cart + ":" + quoteId;
   const requestId = sessionStorage.getItem(key) || crypto.randomUUID();
   sessionStorage.setItem(key, requestId);
-  const input = { requestId, items, delivery, quoteId, coupon, mode };
+  const input = { requestId, items, delivery, quoteId, coupon, mode, returnProof };
   const p = await request<Intent | Confirmation>(base(slug) + "/payments", {
     method: "POST",
     body: JSON.stringify(input),

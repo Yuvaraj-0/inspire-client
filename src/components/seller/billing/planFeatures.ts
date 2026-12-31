@@ -196,6 +196,7 @@ export const groups: Group[] = [
         "Moderate feedback from buyers after delivery.",
         "premium",
       ),
+      feature("personalized-products","Personalized products",Settings2,"Collect names, print-ready instructions and private photos. Price extras and track production.","premium"),
       feature("ratings", "Product ratings", Star, "Show average star ratings from approved reviews.", "premium"),
     ],
   },

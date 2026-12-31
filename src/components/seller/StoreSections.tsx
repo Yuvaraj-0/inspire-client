@@ -1,3 +1,7 @@
+import {ReturnSettings} from "@/returns/Settings";
+import { Field } from "./fields/Field";
+import { featured, collection, promotion, section, question, policy, social, type FieldInfo, type FieldKey } from "./fields/registry";
+import { previewRow, updateRow } from "@/lib/previewRows";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
@@ -95,10 +99,10 @@ export function StoreSections({
       </div>
     );
   }
-  function file(label: string, folder: Parameters<Upload>[1], value: string, set: (v: string) => void) {
+  function file(guide: FieldInfo|FieldKey, label: string, folder: Parameters<Upload>[1], value: string, set: (v: string) => void) {
     return (
       <div className="space-y-2">
-        <label>
+        <Field guide={guide}>
           {label}
           <Input
             type="file"
@@ -109,7 +113,7 @@ export function StoreSections({
               if (selected) upload(selected, folder, set);
             }}
           />
-        </label>
+        </Field>
         {value && (
           <div className="flex items-center gap-3">
             <img src={value} alt={label} className="h-14 w-20 rounded object-cover" />
@@ -121,9 +125,9 @@ export function StoreSections({
       </div>
     );
   }
-  function destination(label: string, value: string, set: (v: string) => void) {
+  function destination(guide: FieldInfo|FieldKey, label: string, value: string, set: (v: string) => void) {
     return (
-      <label>
+      <Field guide={guide}>
         {label}
         <select className="min-w-0" value={value} onChange={(e) => set(e.target.value)}>
           <option value="">{label === "Message link" ? "No link" : "All products"}</option>
@@ -157,7 +161,7 @@ export function StoreSections({
               ),
           )}
         </select>
-      </label>
+      </Field>
     );
   }
   return (
@@ -168,7 +172,7 @@ export function StoreSections({
         </p>
         {h.sectionOrder.map((key, i) => (
           <div className="flex items-center justify-between" key={key}>
-            <label className="!flex items-center">
+            <Field guide={section(key,sections[key])} className="!flex items-center">
               <input
                 type="checkbox"
                 checked={key === "hero" ? draft.hero.enabled : h[visibility[key]]}
@@ -179,7 +183,7 @@ export function StoreSections({
                 }
               />
               {sections[key]}
-            </label>
+            </Field>
             {arrows(sections[key], i, h.sectionOrder.length, (d) =>
               home({ customOrder: true, sectionOrder: move(h.sectionOrder, i, d) }),
             )}
@@ -196,15 +200,15 @@ export function StoreSections({
         )}
       </Group>
       <Group title="Slides & promotions">
-        <label className="!flex items-center">
+        <Field guide="autoplay" className="!flex items-center">
           <input
             type="checkbox"
             checked={h.autoplay}
             onChange={(e) => home({ autoplay: e.target.checked })}
           />
           Autoplay slides
-        </label>
-        <label>
+        </Field>
+        <Field guide="slideSeconds">
           Time per slide
           <select value={h.slideSeconds} onChange={(e) => home({ slideSeconds: Number(e.target.value) })}>
             {Array.from({ length: 9 }, (_, i) => (
@@ -213,59 +217,59 @@ export function StoreSections({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         <p className="text-xs text-slate-600">
           The main banner appears first. Add promotions below or let your product photos fill the slideshow.
           Separate announcement messages with | to rotate them.
         </p>
-        {destination("Message link", announcement.link, (link) =>
+        {destination("announcement.link","Message link", announcement.link, (link) =>
           edit({ announcement: { ...announcement, link } }),
         )}
         {banners.map((b, i) => {
           const change = (patch: Partial<typeof b>) =>
-            home({ promotionalBanners: banners.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
+            home({ promotionalBanners: banners.map((v, j) => (j === i ? updateRow(v, patch) : v)) });
           return (
-            <div key={i} className="space-y-3 border-t pt-3">
+            <div key={previewRow(b)} className="space-y-3 border-t pt-3">
               <div className="flex items-center justify-between">
                 <strong>Promotion {i + 1}</strong>
                 {arrows("promotion " + (i + 1), i, banners.length, (d) =>
                   home({ promotionalBanners: move(banners, i, d) }),
                 )}
               </div>
-              <label>
+              <Field guide={promotion(b,i,"alt")}>
                 Slide image description
                 <Input
                   maxLength={180}
                   value={b.alt || ""}
                   onChange={(e) => change({ alt: e.target.value })}
                 />
-              </label>
-              {file("Slide photo", "banners", b.image, (image) => change({ image }))}
-              <label>
+              </Field>
+              {file(promotion(b,i,"image"),"Slide photo", "banners", b.image, (image) => change({ image }))}
+              <Field guide={promotion(b,i,"heading")}>
                 Slide title
                 <Input
                   value={b.heading}
                   maxLength={150}
                   onChange={(e) => change({ heading: e.target.value })}
                 />
-              </label>
-              <label>
+              </Field>
+              <Field guide={promotion(b,i,"description")}>
                 Slide copy
                 <Textarea
                   value={b.description}
                   maxLength={500}
                   onChange={(e) => change({ description: e.target.value })}
                 />
-              </label>
-              <label>
+              </Field>
+              <Field guide={promotion(b,i,"buttonText")}>
                 Action label
                 <Input
                   value={b.buttonText}
                   maxLength={60}
                   onChange={(e) => change({ buttonText: e.target.value })}
                 />
-              </label>
-              {destination("Action link", b.buttonLink, (buttonLink) => change({ buttonLink }))}
+              </Field>
+              {destination(promotion(b,i,"buttonLink"),"Action link", b.buttonLink, (buttonLink) => change({ buttonLink }))}
               <button
                 type="button"
                 className="underline"
@@ -300,14 +304,15 @@ export function StoreSections({
         <button
           type="button"
           className="rounded-lg bg-indigo-700 px-4 py-3 text-white"
-          data-help="catalog-add" onClick={() => manage()}
+          data-help="catalog-add"
+          onClick={() => manage()}
         >
           Add product
         </button>
         <p className="text-xs text-slate-600">
           Product changes go live when saved. Placement and website text change when you publish.
         </p>
-        <label>
+        <Field guide="spotlight">
           Spotlight product
           <select value={h.spotlightId} onChange={(e) => home({ spotlightId: e.target.value })}>
             <option value="">Automatic</option>
@@ -320,7 +325,7 @@ export function StoreSections({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         <Input
           type="search"
           aria-label="Find a product"
@@ -337,7 +342,7 @@ export function StoreSections({
             const index = features.indexOf(id);
             return (
               <div key={id} className="border-b pb-2">
-                <label className="!flex items-center [overflow-wrap:anywhere]">
+                <Field guide={featured(id,item?.name || "Unavailable product")} className="!flex items-center [overflow-wrap:anywhere]">
                   <input
                     type="checkbox"
                     checked={index >= 0}
@@ -351,7 +356,7 @@ export function StoreSections({
                     }
                   />
                   {item?.name || "Unavailable product"}
-                </label>
+                </Field>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-800">
                   {item && (
                     <button
@@ -380,14 +385,14 @@ export function StoreSections({
             );
           })}
         </div>
-        <strong>Collections</strong>
+        <strong className="block" data-help="collections">Collections</strong>
         {available.map((category) => {
           const item = categories.find((c) => c.category === category);
           const change = (patch: Partial<Home["featuredCategorySections"][number]>) =>
             home({ featuredCategorySections: categories.map((c) => (c === item ? { ...c, ...patch } : c)) });
           return (
             <div key={category} className="space-y-2">
-              <label className="!flex items-center">
+              <Field guide={collection(category,"show")} className="!flex items-center">
                 <input
                   type="checkbox"
                   checked={!!item}
@@ -402,29 +407,29 @@ export function StoreSections({
                 />
                 {category}
                 {!products.some((p) => p.category === category) && " (unavailable)"}
-              </label>
+              </Field>
               {item && (
                 <>
-                  <label>
+                  <Field guide={collection(category,"name")}>
                     Collection name
                     <Input
                       value={item.displayName}
                       maxLength={100}
                       onChange={(e) => change({ displayName: e.target.value })}
                     />
-                  </label>
+                  </Field>
                   {arrows(category, categories.indexOf(item), categories.length, (d) =>
                     home({ featuredCategorySections: move(categories, categories.indexOf(item), d) }),
                   )}
-                  <label>
+                  <Field guide={collection(category,"alt")}>
                     Collection image description
                     <Input
                       maxLength={180}
                       value={item.alt || ""}
                       onChange={(e) => change({ alt: e.target.value })}
                     />
-                  </label>
-                  {file("Collection photo", "categories", item.image, (image) => change({ image }))}
+                  </Field>
+                  {file(collection(category,"image"),"Collection photo", "categories", item.image, (image) => change({ image }))}
                 </>
               )}
             </div>
@@ -432,49 +437,49 @@ export function StoreSections({
         })}
       </Group>
       <Group title="Story & social links">
-        <label>
+        <Field guide="about.alt">
           Story image description
           <Input
             maxLength={180}
             value={about.alt || ""}
             onChange={(e) => edit({ about: { ...about, alt: e.target.value } })}
           />
-        </label>
-        {file("Story photo", "about", about.image, (image) => edit({ about: { ...about, image } }))}
-        <label>
+        </Field>
+        {file("about.image","Story photo", "about", about.image, (image) => edit({ about: { ...about, image } }))}
+        <Field guide="about.brandStory">
           Brand story
           <Textarea
             maxLength={6000}
             value={about.brandStory}
             onChange={(e) => edit({ about: { ...about, brandStory: e.target.value } })}
           />
-        </label>
-        <label>
+        </Field>
+        <Field guide="about.mission">
           Mission
           <Textarea
             maxLength={1000}
             value={about.mission}
             onChange={(e) => edit({ about: { ...about, mission: e.target.value } })}
           />
-        </label>
-        <label>
+        </Field>
+        <Field guide="contact.workingHours">
           Opening hours
           <Input
             maxLength={300}
             value={contact.workingHours}
             onChange={(e) => edit({ contact: { ...contact, workingHours: e.target.value } })}
           />
-        </label>
-        <label>
+        </Field>
+        <Field guide="contact.mapLink">
           Map URL
           <Input
             type="url"
             value={contact.mapLink}
             onChange={(e) => edit({ contact: { ...contact, mapLink: e.target.value } })}
           />
-        </label>
+        </Field>
         {Object.entries(socialLinks).map(([key, url]) => (
-          <label className="capitalize" key={key}>
+          <Field guide={social(key)} className="capitalize" key={key}>
             {key}
             <Input
               type="url"
@@ -482,39 +487,39 @@ export function StoreSections({
               value={url}
               onChange={(e) => edit({ socialLinks: { ...socialLinks, [key]: e.target.value } })}
             />
-          </label>
+          </Field>
         ))}
       </Group>
       <Group title="FAQs & policies">
-        <label className="!flex items-center">
+        <Field guide="faq.enabled" className="!flex items-center">
           <input
             type="checkbox"
             checked={faq.enabled}
             onChange={(e) => edit({ faq: { ...faq, enabled: e.target.checked } })}
           />
           Show FAQ page
-        </label>
+        </Field>
         {faq.items.map((item, i) => {
           const update = (patch: Partial<typeof item>) =>
-            edit({ faq: { ...faq, items: faq.items.map((v, j) => (i === j ? { ...v, ...patch } : v)) } });
+            edit({ faq: { ...faq, items: faq.items.map((v, j) => (i === j ? updateRow(v, patch) : v)) } });
           return (
-            <div key={i} className="space-y-2">
-              <label>
+            <div key={previewRow(item)} className="space-y-2">
+              <Field guide={question(item,i,"question")}>
                 Question
                 <Input
                   maxLength={250}
                   value={item.question}
                   onChange={(e) => update({ question: e.target.value })}
                 />
-              </label>
-              <label>
+              </Field>
+              <Field guide={question(item,i,"answer")}>
                 Answer
                 <Textarea
                   maxLength={2000}
                   value={item.answer}
                   onChange={(e) => update({ answer: e.target.value })}
                 />
-              </label>
+              </Field>
               <button
                 type="button"
                 className="underline"
@@ -534,38 +539,39 @@ export function StoreSections({
             Add question
           </button>
         )}
-        {pages.map(([key, , title]) => {
+        {pages.map(([key, path, title]) => {
           const page = policies[key];
           const change = (patch: Partial<typeof page>) =>
             edit({ policies: { ...policies, [key]: { ...page, ...patch } } });
           return (
-            <div key={key} className="space-y-2 border-t pt-3">
-              <label className="!flex items-center">
+            <div key={key} data-help={path} className="space-y-2 border-t pt-3">
+              <Field guide={policy(path,"enabled")} className="!flex items-center">
                 <input
                   type="checkbox"
                   checked={page.enabled}
                   onChange={(e) => change({ enabled: e.target.checked })}
                 />
                 {title}
-              </label>
+              </Field>
+              {key==="returnPolicy" && draft.returns && (page.enabled||draft.returns.configured) && <ReturnSettings policy={draft.returns} onChange={returns=>edit({returns})}/>}
               {page.enabled && (
                 <>
-                  <label>
+                  <Field guide={policy(path,"heading")}>
                     Page title
                     <Input
                       value={page.heading}
                       maxLength={150}
                       onChange={(e) => change({ heading: e.target.value })}
                     />
-                  </label>
-                  <label>
+                  </Field>
+                  <Field guide={policy(path,"content")}>
                     Page content
                     <Textarea
                       value={page.content}
                       maxLength={12000}
                       onChange={(e) => change({ content: e.target.value })}
                     />
-                  </label>
+                  </Field>
                 </>
               )}
             </div>
@@ -573,23 +579,23 @@ export function StoreSections({
         })}
       </Group>
       <Group title="Search & sharing">
-        <label>
+        <Field guide="seo.title">
           Site title
           <Input
             maxLength={100}
             value={seo.title}
             onChange={(e) => edit({ seo: { ...seo, title: e.target.value } })}
           />
-        </label>
-        <label>
+        </Field>
+        <Field guide="seo.description">
           Search summary
           <Textarea
             maxLength={320}
             value={seo.description}
             onChange={(e) => edit({ seo: { ...seo, description: e.target.value } })}
           />
-        </label>
-        {file("Sharing photo", "seo", seo.socialSharingImage, (socialSharingImage) =>
+        </Field>
+        {file("seo.socialSharingImage","Sharing photo", "seo", seo.socialSharingImage, (socialSharingImage) =>
           edit({ seo: { ...seo, socialSharingImage } }),
         )}
       </Group>

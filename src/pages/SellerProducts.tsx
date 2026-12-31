@@ -1,5 +1,5 @@
-import PageGuide from "@/components/seller/guide/PageGuide";
-import { useState } from "react";
+import PageGuide, { type GuideHandle } from "@/components/seller/guide/PageGuide";
+import { useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Box, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,8 @@ import { EmptyState, PageTitle, SearchBox } from "@/components/seller/DashboardU
 import { useOverview, useSellerData, amount } from "@/components/seller/sellerData";
 
 export default function SellerProducts() {
+  const guide = useRef<GuideHandle>(null);
+  const [guidedEdit, setGuidedEdit] = useState(false);
   const products = useSellerData("products", sellerProducts);
   const usage = useOverview();
   const [params, setParams] = useSearchParams();
@@ -30,6 +32,7 @@ export default function SellerProducts() {
   function reset() { setSearch(""); setCategory(""); }
   function refresh() { void products.refetch(); void usage.refetch(); }
   function editor(next: Record<string,string>) {
+    setGuidedEdit(!!(next.new || next.edit) && !!guide.current?.active);
     setParams(next); setError(""); setDeleting(""); window.scrollTo(0,0);
   }
   async function remove() {
@@ -43,7 +46,7 @@ export default function SellerProducts() {
     finally { setBusy(false); }
   }
   return <section>
-    <PageGuide key={open ? "editor" : "products"} name={open ? "editor" : "products"}/>
+    <PageGuide ref={guide} continueEditor={guidedEdit} key={open ? "editor" : "catalog"} name={open ? "editor" : "products"}/>
     <PageTitle title="Products" subtitle={usage.data && <>{usage.data.productCount} {usage.data.limit === null ? "listed · Unlimited products" : `of ${usage.data.limit} products`} · <span className="capitalize">{usage.data.planName || usage.data.plan}</span> plan</>}>
       {!open && <div className="flex flex-wrap gap-2">
         <CategoryManager onChange={reset}/>

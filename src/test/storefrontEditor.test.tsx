@@ -75,14 +75,14 @@ it("shows the seller's checkout and confirmation messages without changing the g
     if (path === "/api/public/field/checkout/quote") return Response.json(quote);
     if (path !== "/api/public/field/orders" || opts?.method !== "POST") throw new Error("Unexpected request");
     submitted(JSON.parse(String(opts.body)));
-    return Response.json({ ...quote, paymentMethod: "cod", orderId: "test-order", status: "pending" });
+    return Response.json({ ...quote, paymentMethod: "cod", orderId: "test-order", status: "pending", guestTrackingKey: "a".repeat(48) });
   });
   const labels = { ...draft.labels, checkoutTitle: "Delivery options", checkoutNote: "Ships Friday",
     thankYou: "Made in our studio" };
   const context = {
     store: { ...store, id: "store" }, website: { ...draft, template: catalog[0], labels },
     products, root: "/s/field", basket: { requestId: "demo-order", lines: [item] },
-    setQuantity: vi.fn(), mergeItems: vi.fn(), clear: vi.fn(),
+    setQuantity: vi.fn(), replaceDesign: vi.fn(), mergeItems: vi.fn(), clear: vi.fn(),
   };
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/s/field/checkout"]}>
     <ShopProvider value={context}><GuestCheckout/></ShopProvider>
@@ -97,6 +97,14 @@ it("shows the seller's checkout and confirmation messages without changing the g
   fireEvent.click(screen.getByRole("button", { name: "Place order" }));
   expect(await screen.findByText(labels.thankYou)).toBeInTheDocument();
   expect(screen.getByText("#test-order")).toBeInTheDocument();
+  const prompt = await screen.findByRole("dialog", {name:"Track your order"});
+  expect(within(prompt).getByRole("button", {name:"Sign in to track"})).toBeInTheDocument();
+  fireEvent.click(within(prompt).getByRole("button", {name:"Not now"}));
+  expect(within(prompt).getByText(/you can’t track this order in My orders/)).toBeInTheDocument();
+  fireEvent.click(within(prompt).getByRole("button", {name:"Continue as guest"}));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByRole("link", {name:"Track order"})).toHaveAttribute("href", "/s/field/track/test-order#" + "a".repeat(48));
+  expect(screen.getByRole("button", {name:"Sign in to track"})).toBeInTheDocument();
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(submitted).toHaveBeenCalledTimes(1);
   const order = submitted.mock.calls[0][0];
@@ -200,9 +208,10 @@ it("shows cumulative tier filters, preserves page edits across designs and sends
   expect(screen.getByLabelText("Preview page")).toHaveValue("checkout");
   expect(document.querySelector(".tg-preview .sf-main")).toHaveTextContent("Delivered on Monday");
   expect(writes).toHaveLength(0);
-  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  const toolbar = within(document.querySelector<HTMLElement>("[data-editor-toolbar]")!);
+  fireEvent.click(toolbar.getByRole("button", { name: "Save draft" }));
   await screen.findByText("Draft saved privately");
-  fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+  fireEvent.click(toolbar.getByRole("button", { name: "Publish" }));
   await screen.findByText("Published to your storefront");
   expect(writes.map(w => [w.path, w.revision])).toEqual([
     ["/api/seller/website/draft", 0], ["/api/seller/website/publish", 1],

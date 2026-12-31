@@ -107,8 +107,8 @@ module.exports = async ({ web, api, call, newContext, viewport }) => {
   await btn('Save coupon').click();
   await btn('Disable').waitFor();
   await link('Payments').click();
-  await btn('Enable online payments').click();
-  await btn('Disable online payments').waitFor();
+  await btn('Enable simulation').click();
+  await btn('Disable simulation').waitFor();
   await link('AI Studio').click();
   await fill('name', 'Handmade tote');
   await btn('Generate draft').click();

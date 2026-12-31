@@ -1,5 +1,5 @@
+import { SellerAppPanel, SellerWebApp } from "@/components/seller/pwa/SellerWebApp";
 import { SellerHelpProvider, SellerHelpSetting } from "@/components/seller/guide/HelpPreference";
-import PageGuide from "@/components/seller/guide/PageGuide";
 import {Fragment} from 'react';
 import {Users,Star,Megaphone,ChartColumn,Sparkles,Wallet} from 'lucide-react';
 import { useEffect, useState } from "react";
@@ -12,6 +12,8 @@ import StoreForm from "@/components/seller/StoreForm";
 import { EmptyState, PageTitle, StatusBadge, UsageBar } from "@/components/seller/DashboardUI";
 import { Notices } from "@/platform/Notices";
 import SellerSupport from "@/components/seller/SellerSupport";
+import PageGuide from "@/components/seller/guide/PageGuide";
+import { Checklist, FirstSteps } from "@/components/seller/guide/Guide";
 import { amount, useOverview, useSellerData } from "@/components/seller/sellerData";
 import { authDestination, authPage } from "@/lib/authDestination";
 import { storeUrl } from "@/lib/domain";
@@ -47,6 +49,7 @@ export function SellerSettings() {
   return <section>
     <PageGuide name="settings"/>
     <PageTitle title="Store settings" subtitle="Manage your store identity, public link and contact number."/>
+    <SellerAppPanel settings/>
     <SellerHelpSetting/>
     <div className="sd-columns">
       <div className="sd-panel sd-pad" onInput={() => setNotice("")}>
@@ -73,8 +76,9 @@ export function SellerSettings() {
 }
 
 export function Overview() {
-  const q = useOverview();
-  if (q.isError) return <><PageGuide name="overview"/><p role="alert">Could not load overview. <Button onClick={() => q.refetch()}>Retry</Button></p></>;
+  const { store } = useOutletContext<SettingsContext>();
+  const q = useOverview(true);
+  if (q.isError && !q.data) return <><PageGuide name="overview"/><p role="alert">Could not load overview. <Button onClick={() => q.refetch()}>Retry</Button></p></>;
   if (!q.data) return <p role="status">Loading overview…</p>;
   const { productCount, limit, orderCount, recentOrders, plan } = q.data;
   return <section>
@@ -83,6 +87,8 @@ export function Overview() {
       <Button asChild>{limit !== null && productCount >= limit ? <Link to="/dashboard/billing">View plans</Link> :
         <Link to="/dashboard/products?new=1"><Package/>Add a product</Link>}</Button>
     </PageTitle>
+    <SellerAppPanel/>
+    <Checklist url={storeUrl(store)}/>
     <div className="sd-metrics">
       <Link className="sd-panel sd-metric" to="/dashboard/products">
         <span><Package/>Catalog <ArrowUpRight/></span>
@@ -123,7 +129,7 @@ const navigation = [
   ["Customers",Users],["Website", Globe2],["Payments",Wallet],["Marketing",Megaphone],["Reviews",Star],["Analytics",ChartColumn],["AI Studio",Sparkles], ["Settings", Settings], ["Billing", CreditCard],
 ] as const;
 
-function Workspace({ id, email, logout }: { id: string; email: string; logout: () => void }) {
+function Workspace({ id, email, logout, mobileChrome }: { id: string; email: string; logout: () => void; mobileChrome?: React.ReactElement }) {
   const { pathname } = useLocation();
   const q = useSellerData("store", loadStore);
   const cache = useQueryClient();
@@ -158,6 +164,7 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
         </NavLink></Fragment>)}
       </nav>}
       <div className="sd-account">
+        {store && mobileChrome}
         <span aria-hidden>{email.slice(0,1).toUpperCase()}</span>
         <div title={email}><small>Signed in as</small><p>{email}</p></div>
         <button title="Sign out" aria-label="Sign out" onClick={logout}><LogOut size={18}/></button>
@@ -185,18 +192,19 @@ function Workspace({ id, email, logout }: { id: string; email: string; logout: (
           : store === null ? <section className="sd-panel sd-pad mx-auto max-w-xl">
               <PageGuide name="create"/>
               <PageTitle title="Create your store" subtitle="Choose a name and a shareable store link."/>
+              <FirstSteps/>
               <StoreForm store={null} onSaved={saved} onCancel={()=>{}} /></section>
-          : <Outlet context={{store,saved} satisfies SettingsContext} />}
+          : <SellerWebApp owner={id}><Outlet context={{store,saved} satisfies SettingsContext} /></SellerWebApp>}
       </main>
     </div>
   </div>;
 }
 
-export default function SellerDashboard() {
+export default function SellerDashboard({ mobileChrome }: { mobileChrome?: React.ReactElement }) {
   const { user, token, loading, logout } = useAuth();
   const { pathname, search } = useLocation();
   if (loading) return <p role="status">Loading account…</p>;
   const target = search && authDestination(pathname + search) !== "/" ? pathname + search : pathname.replace(/\/$/, "");
   if (!user || !token) return <Navigate to={authPage("/signin", target)} replace />;
-  return <SellerHelpProvider key={user.id}><Workspace id={user.id} email={user.email} logout={logout} /></SellerHelpProvider>;
+  return <SellerHelpProvider key={user.id}><Workspace id={user.id} email={user.email} logout={logout} mobileChrome={mobileChrome} /></SellerHelpProvider>;
 }

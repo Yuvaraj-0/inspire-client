@@ -15,7 +15,7 @@ export function Reminders() {
   const q = useData<{ consent: boolean;preview:boolean;delivery:boolean;verified:boolean }>("/recovery", store.slug, eligible && !!user);
   const { send, busy } = useAction(store.slug);
   const lines = JSON.stringify(
-    basket.lines.map(({ productId, quantity, color, size }) => ({ productId, quantity, color, size })),
+    basket.lines.map(({ productId, quantity, color, size,designId,designRevision }) => ({ productId, quantity, color, size,designId,designRevision })),
   );
   const active = q.data?.consent;
   const [off, set] = useState(false);
@@ -72,7 +72,7 @@ export function Reminders() {
                 result.items.filter(
                   (i) =>
                     !basket.lines.some(
-                      (b) => b.productId === i.productId && b.size === i.size && b.color === i.color,
+                      (b) => b.designId===i.designId && b.productId === i.productId && b.size === i.size && b.color === i.color,
                     ),
                 ),
               );

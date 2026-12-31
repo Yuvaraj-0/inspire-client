@@ -10,6 +10,7 @@ import { registry } from "@/components/storefront/templates/registry";
 import { authPage } from "@/lib/authDestination";
 import { apiEndpoint } from "@/lib/apiEndpoint";
 import { informationPages } from "@/lib/platformPages";
+import { CookieSettings } from "@/components/CookieConsent";
 import StoreIllustration from "./StoreIllustration";
 import haven from "./haven.webp";
 import relay from "./relay.webp";
@@ -40,7 +41,7 @@ const designs = Object.values(registry);
 const benefits = {
   free: ["Cash on delivery", "WhatsApp ordering", "Courier tracking", "Customer accounts", "Email support"],
   basic: ["Cash on delivery", "WhatsApp ordering", "Courier tracking", "WhatsApp support"],
-  premium: ["Unlimited customer accounts", "WhatsApp ordering", "Courier tracking", "Custom domain & branding removal", "Reviews, wishlists & coupons", "Phone support"],
+  premium: ["Personalized products & artwork", "Unlimited customer accounts", "WhatsApp ordering", "Courier tracking", "Custom domain & branding removal", "Reviews, wishlists & coupons", "Phone support"],
 };
 type PublicPlan = {
   id: string; name: string; tier: keyof typeof benefits;
@@ -292,6 +293,7 @@ export default function LandingPage({ pricingOnly = false }: { pricingOnly?: boo
             <strong>Policies</strong>
             <a href="/terms">{informationPages.terms}</a>
             <a href="/privacy">{informationPages.privacy}</a>
+            <CookieSettings />
             <a href="/seller-agreement">{informationPages["seller-agreement"]}</a>
           </div>
         </nav>

@@ -82,4 +82,5 @@ module.exports = async function manualCourier({ web, call, newContext, viewport,
   await page.getByText('Your order was delivered').first().waitFor();
   assert.equal((await call('/api/seller/orders',token))[0].status,'delivered');
   console.log('PASS Free WhatsApp receipt, photo sharing stub, seller login deep link, manual shipment and private guest tracking',viewport.width);
+  return {page,admin,token};
 };

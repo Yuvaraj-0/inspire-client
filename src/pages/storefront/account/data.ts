@@ -25,8 +25,12 @@ export type Purchase = Pick<
   items: (CartItemApi & { lineAmount?: number })[];
   history?: { status: Status; changedAt: string }[];
 };
-export type Overview = { total: number; active: number; delivered: number; recent: Purchase[] };
-export type OrderPage = { orders: Purchase[]; more: boolean };
+export type SavedShipment = Pick<Purchase, "id" | "status" | "shipping" | "history" | "createdAt" | "updatedAt"> & {
+  trackingOnly: true;
+};
+export type CustomerOrder = Purchase | SavedShipment;
+export type Overview = { total: number; active: number; delivered: number; recent: CustomerOrder[] };
+export type OrderPage = { orders: CustomerOrder[]; more: boolean };
 
 export function useCustomer() {
   const { store, root } = useShop();

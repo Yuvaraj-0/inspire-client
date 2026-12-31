@@ -1,3 +1,5 @@
+import { CookieSettings } from "@/components/CookieConsent";
+
 const Footer = () => {
   return (
     <footer className="bg-foreground text-background/70 px-6 md:px-12 lg:px-20 py-12">
@@ -17,6 +19,7 @@ const Footer = () => {
             <p className="text-background font-medium mb-3">Company</p>
             <a href="#" className="block hover:text-background transition-colors">About Us</a>
             <a href="#" className="block hover:text-background transition-colors">Contact</a>
+            <CookieSettings />
             <a href="#" className="block hover:text-background transition-colors">FAQ</a>
           </div>
           <div className="space-y-2">

@@ -1,8 +1,11 @@
+import {privateCheckout} from "@/returns/access";
+import {ItemPolicy} from "@/returns/policy";
 import { sessionToken } from "@/lib/sessionToken";
 import {pay,simulation} from "@/premium/pay";
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import TrackingPrompt from "./TrackingPrompt";
 import WhatsAppReceipt from "./WhatsAppReceipt";
 import { ArrowLeft, ArrowRight, Banknote, Check, ChevronDown, CircleUserRound, LoaderCircle, MapPin, Package, ShoppingBag } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -53,18 +56,21 @@ function restoreDelivery(key: string, email: string) {
   return values;
 }
 
-function Summary({ quote, confirmed,online }: {online?:string; quote: Pick<CheckoutQuote, "items" | "totalAmount"|"discount">; confirmed?: boolean }) {
-  const { website: { labels } } = useShop();
+function Summary({ quote, confirmed,online }: {online?:string; quote: Pick<CheckoutQuote, "items" | "totalAmount"|"discount"|"returns"|"windows">; confirmed?: boolean }) {
+  const { website, root } = useShop();
+  const {labels}=website;
   return <>
-    <h2><ShoppingBag size={20}/>{labels?.summaryTitle || "Order summary"}</h2>
-    <ul className="co-items">{quote.items.map(item =>
-      <li key={lineKey(item)}>
+    <h2 data-copy="summaryTitle"><ShoppingBag size={20}/>{labels?.summaryTitle || "Order summary"}</h2>
+    <ul className="co-items">{quote.items.map((item,i) =>
+      <li key={lineKey(item)+":"+i}>
         <div className="co-photo">{item.image ? <img src={item.image} alt=""/> : <Package size={22}/>}</div>
         <div><strong>{item.name}</strong>
+          {(item.designId||item.personalized)&&<small>Personalized · design {i+1}</small>}
           <small>{[item.color, item.size].filter(Boolean).join(" / ")}</small>
           <small>{item.quantity} × {money(item.price)}</small>
         </div>
         <strong>{money(item.lineAmount)}</strong>
+        {!confirmed&&<div className="col-span-full"><ItemPolicy website={{...website,returns:quote.returns}} root={root} windows={quote.windows?.[i]}/></div>}
       </li>)}</ul>
     {quote.discount&&<div><p>Subtotal {money(quote.discount.subtotal)}</p><p>{quote.discount.code} −{money(quote.discount.amount)}</p><p>Delivery ₹0</p></div>}
     <div className="co-total"><span>Total</span><strong>{money(quote.totalAmount)}</strong></div>
@@ -78,6 +84,7 @@ type Receipt = { signedIn: boolean; confirmation: Confirmation; delivery: Delive
 function OrderConfirmed({ receipt }: { receipt: Receipt }) {
   const { root, website: { labels } } = useShop();
   const { confirmation, delivery } = receipt;
+  const { user } = useAuth();
   const guestLink = confirmation.guestTrackingKey && root + "/track/" + confirmation.orderId + "#" + confirmation.guestTrackingKey;
   useEffect(() => { window.scrollTo(0,0); }, []);
   return <section className="co-wrap co-confirm">
@@ -89,12 +96,14 @@ function OrderConfirmed({ receipt }: { receipt: Receipt }) {
       <div className="co-reference">Order number <b>#{confirmation.orderId}</b>
         <span>{confirmation.status}</span>
       </div>
+      {!receipt.signedIn && !user && confirmation.guestTrackingKey &&
+        <TrackingPrompt id={confirmation.orderId} receiptKey={confirmation.guestTrackingKey} whatsapp={!!confirmation.whatsappNumber}/>}
       {confirmation.whatsappNumber && <WhatsAppReceipt confirmation={confirmation} delivery={delivery}/>}
       <h2><MapPin size={19}/>Delivery address</h2>
       <p>{[delivery.address,delivery.landmark,delivery.city,delivery.state,delivery.pincode].filter(v => v.trim()).join(", ")}</p>
       {guestLink && <>
         <p className="my-3 text-sm">Bookmark your private tracking page to check this delivery later. Anyone with the link can see shipment updates.</p>
-        <Link className="sf-button mr-2" to={guestLink}>{labels?.trackOrder || "Track order"}</Link>
+        <Link id="receipt-tracking" className="sf-button mr-2" to={guestLink}>{labels?.trackOrder || "Track order"}</Link>
       </>}
       {confirmation.status && receipt.signedIn && <Link className="sf-button mr-2" to={root+"/account/orders/"+confirmation.orderId+"/track"}>{labels?.trackOrder || "Track order"}</Link>}
       <Link className="sf-button" to={root}>{labels?.continueShopping || "Continue shopping"} <ArrowRight size={17}/></Link>
@@ -124,7 +133,7 @@ function DeliveryFields({ field, busy, location, pinControl, children, whatsapp 
   return (
     <fieldset className="co-form" disabled={busy}>
       <section className="co-panel">
-        <h2><CircleUserRound size={20}/>{labels?.contactDetails || "Contact details"}</h2>
+        <h2 data-copy="contactDetails"><CircleUserRound size={20}/>{labels?.contactDetails || "Contact details"}</h2>
         {children}
         {field("name","Full name",120,"name")}
         <div className="co-pair">
@@ -134,7 +143,7 @@ function DeliveryFields({ field, busy, location, pinControl, children, whatsapp 
         {whatsapp && field("email","Email address (optional)",254,"email")}
       </section>
       <section className="co-panel">
-        <h2><MapPin size={20}/>{labels?.deliveryDetails || "Delivery details"}</h2>
+        <h2 data-copy="deliveryDetails"><MapPin size={20}/>{labels?.deliveryDetails || "Delivery details"}</h2>
         {location}
         {field("address","Delivery address",1000,"street-address",true)}
         <div className="co-pair co-location">
@@ -217,7 +226,7 @@ export default function GuestCheckout() {
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
-  const lines = basket.lines.map(({ productId, color, size, quantity }) => ({ productId, color, size, quantity }));
+  const lines = basket.lines.map(({ productId, color, size, quantity, designId, designRevision }) => ({ productId, color, size, quantity,designId,designRevision }));
   const quote = useQuery({
     queryKey: ["checkout-quote", store.id, basket.requestId,coupon,user?.id],
     queryFn: ({ signal }) => checkoutQuote(store.slug, lines, signal,coupon),
@@ -260,13 +269,21 @@ export default function GuestCheckout() {
       setExpired(true);
       return;
     }
+    if(lines.some(l=>l.designId)){
+      try{
+        const current=JSON.parse(localStorage.getItem("public-store-cart:"+store.id)||"null");
+        if(current?.requestId!==basket.requestId){setError("Your cart changed in another tab. Refresh to review it before ordering.");return}
+      }catch{setError("Allow browser storage to review this cart before ordering.");return}
+    }
     submitting.current = true;
     setBusy(true);
     try {
       const destination = pin ? { ...delivery, deliveryPin: pin } : delivery;
+      const credential=user?undefined:await privateCheckout(store.id,basket.requestId);
       const confirmation = online
-        ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome, online)
-        : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, whatsapp);
+        ? await pay(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, outcome, online,credential?.proof)
+        : await placeGuestOrder(store.slug, basket.requestId, destination, lines, quote.data.quoteId, coupon, whatsapp,credential?.proof);
+      if(confirmation.guestTrackingKey)credential?.save(confirmation.orderId);
       setReceipt({ confirmation, delivery, signedIn: !!user });
       clear(basket.requestId);
     } catch (err) {
@@ -342,6 +359,7 @@ export default function GuestCheckout() {
           <p>Place your order here first. You can then review and send your contact details, address, items and order link to the seller in WhatsApp.</p>
           <Link className="underline" to={root+"/checkout"}>Use regular checkout</Link>
         </div>}
+        {!user&&<small>Keep your private tracking link and use this browser for returns. If you change devices, contact the seller.</small>}
         {(error || hasErrors) && <p role="alert" className="co-error">{error || "Check the highlighted fields before placing your order."}</p>}
         <button type="submit" className="sf-button" disabled={busy || locating || expired || !quote.data || quote.isFetching || quote.isError}>
           {busy ? <><LoaderCircle className="animate-spin" size={18}/>Placing order…</> : <>{whatsapp ? "Place WhatsApp order" : online==="razorpay"?"Pay with Razorpay":"Place order"} <ArrowRight size={18}/></>}

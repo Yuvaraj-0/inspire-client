@@ -6,7 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/AuthContext";
-import { dashboardRoutes } from "./dashboardRoutes";
+import { dashboardRoutes, sellerInstallRoute } from "./dashboardRoutes";
 import { PlanRefresh } from "@/lib/planRefresh";
 import { customHost } from "@/lib/domain";
 import SiteRouter from "./pages/storefront/DomainRouter";
@@ -29,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
       <SiteRouter>
         <Routes>
           {storeRoutes()}
+          {!customHost && sellerInstallRoute()}
           {!customHost && <>
             <Route path="/" element={<Suspense fallback={null}><LandingPage/></Suspense>}/>
             <Route path="/pricing" element={<Suspense fallback={<p role="status">Loading plans…</p>}><LandingPage pricingOnly/></Suspense>}/>

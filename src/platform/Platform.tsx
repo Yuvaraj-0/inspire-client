@@ -14,6 +14,7 @@ import {
   Headphones,
   Star,
   Megaphone,
+  BookOpen,
   Activity,
   ShieldCheck,
   ScrollText,
@@ -24,9 +25,10 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { authPage } from "@/lib/authDestination";
+import { authPage, platformDestination } from "@/lib/authDestination";
 import { Access, Session, root, platform, title, usePlatform } from "./data";
 import Records from "./Records";
+import Guides from "./Guides";
 import Plans from "./Plans";
 import Reports from "./Reports";
 import "./platform.css";
@@ -44,6 +46,7 @@ const icons = {
   tickets: Headphones,
   reviews: Star,
   announcements: Megaphone,
+  guides: BookOpen,
   operations: Activity,
   staff: ShieldCheck,
   audit: ScrollText,
@@ -51,6 +54,7 @@ const icons = {
 const names: Record<string, string> = {
   stores: "Sellers & stores",
   plans: "Billing plans",
+  guides: "Seller guides",
   tickets: "Support inbox",
   staff: "Staff access",
   audit: "Audit log",
@@ -58,9 +62,20 @@ const names: Record<string, string> = {
   operations: "Operations",
   users: "User accounts",
 };
+function useAdminLoginUrl() {
+  const { pathname } = useLocation();
+  return authPage("/signin", platformDestination(pathname) ? pathname : root);
+}
+
+function AdminLogin({ reason }: { reason?: "wrong-account" | "expired" }) {
+  const loginUrl = useAdminLoginUrl();
+  return <Navigate replace to={loginUrl} state={{ adminReason: reason }} />;
+}
+
 function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
-  const { data, error, retry } = usePlatform<{ enrolled?: boolean; recent?: boolean; access?: Access }>("/access");
+  const { data, error, status, retry } = usePlatform<{ enrolled?: boolean; recent?: boolean; access?: Access }>("/access");
   const { logout } = useAuth();
+  const loginUrl = useAdminLoginUrl();
   const [setup, setSetup] = useState<{ secret: string; enrollment: string }>();
   const [code, setCode] = useState("");
   const [issue, setIssue] = useState("");
@@ -68,10 +83,13 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
   useEffect(() => {
     if (data?.access) onGrant(data.access);
   }, [data, onGrant]);
-  if ((!data && !error) || data?.access) return <p role="status">Opening dashboard…</p>;
+  // Only the API can decide whether this account has platform access.
+  if (status === 403 && error === "Platform permission required") return <AdminLogin reason="wrong-account" />;
+  if (status === 401 || (!data?.access && data?.recent === false)) return <AdminLogin reason="expired" />;
+  if ((!data && error === undefined) || data?.access) return <p role="status">Opening dashboard…</p>;
   async function verify(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !data?.recent) return;
     setBusy(true);
     setIssue("");
     try {
@@ -89,15 +107,14 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
       <form onSubmit={verify}>
         <LockKeyhole size={28} />
         <h1>Platform access</h1>
-        {error ? (
+        {error || !data?.recent ? (
           <>
-            <p role="alert">{error}</p>
-            <button type="button" onClick={retry}>
-              Check again
+            <p role="alert">{status === 429 ? "Too many access checks. Wait a minute and try again." :
+              "We couldn’t check admin access. Check your connection and try again. Your sign-in is still saved."}</p>
+            <button className="go" type="button" onClick={retry}>
+              Retry
             </button>
           </>
-        ) : !data?.recent ? (
-          <p>Sign out and sign back in to open a new administrator session.</p>
         ) : (
           <>
             {setup && (
@@ -115,12 +132,14 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
                   required
                   autoComplete="one-time-code"
                   maxLength={24}
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                 />
               </label>
             ) : (
-              <p>Protect your platform account with an authenticator app.</p>
+              <p>This account requires two-step verification. Use an authenticator app to complete setup.</p>
             )}
             {issue && <p role="alert">{issue}</p>}
             <button className="go" disabled={busy}>
@@ -128,6 +147,7 @@ function Unlock({ onGrant }: { onGrant: (a: Access) => void }) {
             </button>
           </>
         )}
+        <Link to={loginUrl} replace>Sign in with another admin account</Link>
         <Link to="/dashboard">Seller dashboard</Link>
         <button type="button" onClick={logout}>
           Sign out
@@ -226,7 +246,7 @@ function Console() {
           </header>
           <main>
             <h1>{names[section] || title(section)}</h1>
-            {section === "plans" ? <Plans/> : ["overview", "revenue"].includes(section) ? (
+            {section === "guides" ? <Guides/> : section === "plans" ? <Plans/> : ["overview", "revenue"].includes(section) ? (
               <Reports key={section} overview={section === "overview"} />
             ) : (
               <Records key={section} section={section} />
@@ -240,5 +260,5 @@ function Console() {
 export default function Platform() {
   const { user, loading } = useAuth();
   if (loading) return <p role="status">Restoring session…</p>;
-  return user ? <Console key={user.id} /> : <Navigate replace to={authPage("/signin", root)} />;
+  return user ? <Console key={user.id} /> : <AdminLogin />;
 }

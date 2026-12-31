@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { storeRoutes } from "./pages/storefront/routes";
 import SiteRouter from "./pages/storefront/DomainRouter";
 import { Outlet, Route, Routes } from "react-router-dom";
-import { dashboardRoutes } from "./dashboardRoutes";
+import { dashboardRoutes, sellerInstallRoute } from "./dashboardRoutes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -46,6 +46,7 @@ const App = () => (
         <Routes>
           <Route path="/domain/:host" element={<MappedDomain/>}/>
           {storeRoutes()}
+          {sellerInstallRoute()}
           <Route element={<AuthProvider><Toaster /><Sonner /><Outlet /></AuthProvider>}>
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/account-access" element={<Suspense fallback={<p>Loading…</p>}><AccountAccess/></Suspense>} />

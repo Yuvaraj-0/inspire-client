@@ -23,6 +23,7 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.name));
   const button = (name) => page.getByRole('button', { name, exact: true });
+  await page.context().addCookies([{name:'techvstore_cookies',value:'rejected',url:web}]);
   await page.goto(web + '/super-admin');
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill(password);
@@ -35,6 +36,27 @@ module.exports = async ({ web, call, newContext, viewport, mongoose }) => {
   await page.getByText('Active stores', { exact: true }).waitFor();
   const visit = async (name) =>
     page.getByRole('navigation', { name: 'Platform navigation' }).getByRole('link', { name, exact: true }).click();
+  await visit('Seller guides');
+  const video = page.getByLabel('YouTube link for Add your first product');
+  const editor = page.locator('form').filter({ has: video });
+  await video.waitFor();
+  if (process.env.STYLE_CAPTURE) await page.screenshot({ path: process.env.STYLE_CAPTURE + '/guide-videos.png' });
+  await page.setViewportSize({width:320,height:840});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.setViewportSize(viewport);
+  await video.fill('https://example.test/watch?v=guideVideo1');
+  await editor.getByRole('button',{name:'Save link'}).click();
+  await editor.getByRole('alert').waitFor();
+  await video.fill('https://youtu.be/guideVideo1?si=discard');
+  await editor.getByRole('button',{name:'Save link'}).click();
+  await editor.getByText('Video saved').waitFor();
+  const tutorial = async () => (await call('/api/seller/guide',seller.token)).topics.find(t => t.id === 'product').video;
+  assert.equal(await tutorial(),'guideVideo1');
+  await video.fill('');
+  await editor.getByRole('button',{name:'Remove video'}).click();
+  await editor.getByText('Video removed').waitFor();
+  assert.equal(await tutorial(),undefined);
+  console.log('PASS owner guide videos, invalid links, seller visibility, removal');
   await visit('Sellers & stores');
   const billing = await (await newContext({ viewport })).newPage();
   billing.setDefaultTimeout(7000);

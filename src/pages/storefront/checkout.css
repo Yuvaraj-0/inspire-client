@@ -90,3 +90,52 @@
 .co-wa-actions button:disabled { opacity: .65; }
 .sf .co-wa .sf-button { margin: 0; }
 .co-reference b { overflow-wrap: anywhere; }
+
+/* This dialog is portalled outside the active storefront template. */
+[role="dialog"].co-tracking-dialog {
+  top:calc(var(--app-top) + var(--app-height) / 2);
+  left:calc(var(--app-left) + var(--app-width) / 2);
+  width:min(420px, calc(var(--app-width) - 28px));
+  max-height:calc(var(--app-height) - 28px);
+  overflow:auto; overscroll-behavior:contain; display:grid; gap:14px;
+  background:white; color:#102f2a; border:none; border-radius:24px;
+  padding:clamp(20px,5vw,28px); font:500 15px/1.5 system-ui,sans-serif;
+  box-shadow:0 24px 72px #062f2b30; z-index:90;
+}
+.co-tracking-dialog > button.absolute { top:10px; right:10px; width:44px; height:44px; display:grid; place-items:center; border-radius:50% }
+.co-tracking-dialog .co-track-icon { background:#def8ec; color:#08604a; display:grid; place-items:center; border-radius:18px; width:56px; height:56px }
+.co-tracking-dialog .co-track-icon[data-warning=true] { color:#914b08; background:#fff0ce }
+.co-track-status { display:flex; align-items:center; gap:6px; color:#08604a; font-size:14px; font-weight:650 }
+.co-tracking-dialog h2 { font-family:inherit; color:#102f2a; font-size:clamp(22px,5vw,26px); font-weight:700; line-height:1.2; letter-spacing:-.03em }
+.co-tracking-dialog p { color:#425753; font-size:15px; margin-top:9px; line-height:1.55 }
+.co-tracking-dialog .co-track-note { margin:0; font-size:13px; background:#f1f8f6; border-radius:10px; padding:9px 12px }
+.co-tracking-dialog [role=alert] { color:#934300 }
+.co-track-later { margin-top:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+:is(.co-tracking-dialog, .sf) :is(.co-track-action, .co-track-skip, .co-track-copy) {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:10px 16px;
+  font:600 15px/1.3 system-ui,sans-serif; border-radius:13px; text-decoration:none; cursor:pointer;
+}
+.co-tracking-dialog .co-track-action { width:100%; background:#0a5544; color:white }
+.co-tracking-dialog .co-track-action:hover { background:#063e32 }
+.co-tracking-dialog .co-track-copy { border:1px solid #cfded9; color:#164f42 }
+.co-tracking-dialog .co-track-skip { color:#485854 }
+.co-tracking-dialog :is(.co-track-skip,.co-track-copy):hover { background:#eff6f4 }
+.sf .co-track-action { background:var(--ink); color:var(--paper) }
+.sf .co-track-copy { border:1px solid var(--line) }
+@media (max-height:620px) {
+  [role="dialog"].co-tracking-dialog { gap:10px }
+  .co-tracking-dialog .co-track-icon { height:44px; width:44px; border-radius:13px }
+}
+@media (max-height:500px) {
+  [role="dialog"].co-tracking-dialog { padding:16px 20px; gap:8px }
+  .co-tracking-dialog .co-track-icon { display:none }
+  .co-tracking-dialog h2 { padding-right:24px; font-size:20px }
+  .co-tracking-dialog p { margin-top:5px; font-size:14px; line-height:1.4 }
+  .co-tracking-dialog .co-track-status { padding-right:32px }
+}
+@media (max-height:500px) and (min-width:660px) {
+  [role="dialog"].co-tracking-dialog { width:min(590px, calc(var(--app-width) - 28px)); max-width:590px; grid-template-columns:1fr 1fr }
+  .co-tracking-dialog > :not(.co-track-skip, .co-track-copy, button.absolute) { grid-column:1/-1 }
+  .co-tracking-dialog > .co-track-skip:not(.co-track-copy ~ .co-track-skip),
+  .co-tracking-dialog:has([role=status]) > :is(.co-track-skip,.co-track-copy) { grid-column:1/-1 }
+}

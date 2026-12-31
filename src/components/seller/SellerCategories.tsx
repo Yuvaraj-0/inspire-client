@@ -1,3 +1,4 @@
+import { Guided } from "./fields/Field";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
@@ -93,9 +94,9 @@ function CategoryList({
           <p className="break-words">Delete “{previous}” from your categories?</p>
         ) : (
           <>
-            <label className="block font-semibold" htmlFor="category-name">
+            <Guided inline guide="product.categoryName"><label className="block font-semibold" htmlFor="category-name">
               {action ? "Category name" : "New category"}
-            </label>
+            </label></Guided>
             <Input
               key={previous || ""}
               id="category-name"
@@ -215,7 +216,7 @@ export function CategoryManager({ onChange, inline = false }: { onChange?: Chang
             Manage categories
           </DialogTitle>
           <DialogDescription className="text-slate-600">
-            Changes apply only to your store. Move products out of a category before deleting it.
+            Group similar items so shoppers can filter products and browse collections. Add a name below or use the pencil to rename a group across all its products. Move products out before deleting a category.
           </DialogDescription>
         </div>
         <CategoryList
@@ -237,9 +238,9 @@ export function CategoryField({ initial = "" }: { initial?: string }) {
   const choices = categories.data ?? (initial ? [{ name: initial, count: 1 }] : []);
   const empty = categories.data?.length === 0;
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" data-help="category">
       <div className="flex items-center justify-between gap-1">
-        <label htmlFor="product-category">Category</label>
+        <Guided inline guide="product.category"><label htmlFor="product-category">Category</label></Guided>
         <CategoryManager
           inline
           onChange={(previous, next) =>
@@ -248,7 +249,7 @@ export function CategoryField({ initial = "" }: { initial?: string }) {
         />
       </div>
       <select
-        data-help="category" id="product-category"
+        id="product-category"
         className="mt-1.5 w-full"
         name="category"
         value={value}

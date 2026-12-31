@@ -1,3 +1,4 @@
+import { sellerApp } from "@/lib/sellerApp";
 import { useEffect, useState } from "react";
 import { Navigate, Link, useParams, useOutletContext } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -94,6 +95,7 @@ export function Domain() {
       setProblem("Couldn’t open automatic setup. Try again or use manual DNS setup.");
       return;
     }
+    if (sellerApp) return sellerApp.browse(result.connectUrl);
     window.location.assign(result.connectUrl);
   }
   function manual() {

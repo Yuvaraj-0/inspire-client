@@ -11,6 +11,8 @@ seller dashboard and legacy shop administration keep their original URLs.
 The client CI build uses an example HTTPS API domain. Rebuild for the exact
 approved host before deployment.
 
+See [TechVStore Seller web app](SELLER_PWA.md) for installation, Web Push configuration and phone checks.
+
 ## TechVStore deployment
 
 Use one Vercel deployment for `https://techvstore.vercel.app`. Run

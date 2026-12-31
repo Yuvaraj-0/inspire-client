@@ -1,0 +1,394 @@
+.pd,
+.pd-stack,
+.pd-field,
+.pd-shot,
+.pd-proof,
+.pd-prices,
+.pd-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.pd {
+  --ink: #192d3c;
+  --accent: #185d55;
+  --line: #d4dfdf;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.85rem 0;
+  padding: clamp(0.65rem, 2vw, 1.15rem);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  letter-spacing: normal;
+  line-height: 1.5;
+  isolation: isolate;
+  color-scheme: light;
+  text-transform: none;
+}
+.pd :is(label, strong, small, h3, p, summary, span, div, figure, figcaption, b) {
+  color: inherit;
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.5;
+}
+.pd :is(h3, strong) {
+  font-size: 1em;
+  font-weight: 680;
+  margin: 0;
+}
+.pd h3 {
+  font-size: 1.22em;
+}
+.pd p {
+  margin: 0;
+  font-size: 1em;
+}
+.pd small {
+  display: block;
+  font-size: 0.84em;
+  color: #526570;
+}
+.pd small svg {
+  display: inline;
+  vertical-align: text-bottom;
+  margin-right: 4px;
+}
+.pd :is(.pd-kicker),
+.pd-kicker {
+  font-size: 0.72rem;
+  color: #19695e;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font-weight: 700;
+}
+.pd .pd-actions,
+.pd .pd-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.pd .pd-actions > * {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.pd .pd-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.65rem;
+}
+.pd .pd-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+.pd input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  appearance: auto;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.pd label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 540;
+  font-size: 0.93em;
+}
+.pd :is(input:not([type="checkbox"], [type="file"], [type="range"]), textarea, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid #b9cbcd;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1em);
+  padding: 0.55rem;
+  border-radius: 0.55rem;
+  height: auto;
+  min-height: 42px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.pd input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  height: 26px;
+  padding: 0;
+}
+.pd :is(button, .pd-file) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  white-space: normal;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  cursor: pointer;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  height: auto;
+  padding: 0.5rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  font-weight: 600;
+  background: white;
+  color: var(--ink);
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pd button[aria-pressed="true"],
+.pd .pd-file {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.pd button:hover {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.pd button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pd .pd-file {
+  overflow: hidden;
+}
+.pd .pd-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pd :focus-visible,
+.pd .pd-file:focus-within {
+  outline: 3px solid #3184d3;
+  outline-offset: 2px;
+}
+.pd .pd-field,
+.pd .pd-shot {
+  padding: 0.7rem;
+  background: #f5f8f8;
+  border-radius: 0.85rem;
+  gap: 0.6rem;
+}
+.pd details,
+.pd summary {
+  margin: 0;
+  cursor: pointer;
+  font-size: inherit;
+}
+.pd summary {
+  padding: 0.55rem 0;
+  font-weight: 650;
+  display: list-item;
+}
+.pd details {
+  border-block-start: 1px solid var(--line);
+}
+.pd .pd-question {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+.pd summary + .pd-stack {
+  padding: 0.55rem 0;
+}
+.pd .pd-example,
+.pd canvas {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 0.55rem;
+  margin: auto;
+}
+.pd .pd-strip figure {
+  margin: 0;
+  flex: 0 1 7rem;
+  font-size: 0.86em;
+}
+.pd .pd-strip canvas {
+  max-height: 8rem;
+}
+.pd .pd-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+.pd .pd-dot {
+  background: currentColor;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #9aaeb2;
+  border-radius: 50%;
+}
+.pd .pd-prices {
+  gap: 0.35rem;
+  padding: 0.7rem;
+  background: #ecf5f1;
+  border-radius: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94em;
+}
+.pd .pd-prices > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.pd .pd-prices > div:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+.pd .pd-answer {
+  gap: 0.15rem;
+}
+.pd .pd-answer span,
+.pd .pd-answer figcaption {
+  white-space: pre-wrap;
+}
+.pd [role="alert"] {
+  color: #aa2e24;
+  font-weight: 600;
+}
+.pd a {
+  color: #155e58;
+  text-decoration: underline;
+}
+.pd .pd-surface {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  max-width: 430px;
+}
+.pd .pd-surface img {
+  width: 100%;
+  display: block;
+  height: auto;
+}
+.pd .pd-surface span {
+  position: absolute;
+  border: 2px dashed #284061;
+  background: #fff8;
+  pointer-events: none;
+}
+.pd .pd-surface [data-active="true"] {
+  border: 2px solid #00daca;
+  background: #00daca55;
+}
+.pd.pd-job {
+  flex: 1 0 100%;
+  grid-column: 1/-1;
+  display: block;
+}
+.pd.pd-cart {
+  font-size: 0.85rem;
+  padding: 0.5rem;
+}
+.pd.pd-cart .pd-canvas {
+  max-height: 10rem;
+}
+.pd-feature {
+  padding: clamp(1rem, 5vw, 5rem);
+  max-width: 1400px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.pd-feature > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+.pd-feature > div:first-child > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.pd-feature [data-personal="image"] {
+  flex: 1 1 14rem;
+  max-width: min(100%, 28rem);
+  min-width: 0;
+  max-height: 24rem;
+  object-fit: contain;
+}
+.pd-feature h2 {
+  font-size: clamp(1.5rem, 4vw, 3.5rem);
+  line-height: 1.05;
+}
+.pd-feature ol {
+  list-style: decimal;
+  padding: 1rem 1.2rem;
+}
+@media (max-width: 500px) {
+  .pd .pd-field,
+  .pd .pd-shot {
+    padding: 0.4rem;
+  }
+  .pd :is(button, .pd-file) {
+    min-height: 44px;
+  }
+  .pd {
+    padding: 0.6rem;
+  }
+}
+
+.pd-badge {
+  display: inline-block;
+  border: 1px solid currentColor;
+  padding: 0.2em 0.6em;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+  line-height: 1.3;
+  text-transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pd .pd-camera {
+    display: none;
+  }
+}
+.pd .pd-surface img {
+  pointer-events: none;
+}
+.pd [data-answer] {
+  scroll-margin: 6rem;
+}
+.pd.pd-job > summary {
+  cursor: pointer;
+}

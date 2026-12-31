@@ -1,3 +1,7 @@
+import {Collection} from "@/designs/Collection";
+import { Field } from "@/components/seller/fields/Field";
+import { FieldContext, useInspector } from "@/components/seller/fields/useInspector";
+import PageGuide, { type GuideHandle } from "@/components/seller/guide/PageGuide";
 import { destinationResolver } from "@/lib/storefrontLinks";
 import { WebsiteCopy, PageCopy, CatalogueDialog } from "@/components/seller/WebsiteTools";
 import type { CopyPage } from "@/lib/storefrontCopy";
@@ -7,7 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import DraftPreview from "@/components/storefront/templates/DraftPreview";
-import PageGuide from "@/components/seller/guide/PageGuide";
 import { Send, Save, ChevronDown, RotateCcw } from "lucide-react";
 import { useSellerData } from "@/components/seller/sellerData";
 import { Button } from "@/components/ui/button";
@@ -44,6 +47,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   const [page, selectPage] = useState<CopyPage>("home");
   const [catalogue, manage] = useState<ApiProduct | "new">();
   const tools = {
+    personal:"Personalized products",
     pageCopy: "Page text", hero: "Banner", copy: "Labels", "Homepage sections": "Order",
     "Featured selection": "Products & collections", "Slides & promotions": "Slides",
     about: "About and contact", "Story & social links": "Story & links",
@@ -51,10 +55,11 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   };
   function focusSection(key: string, item?: string) {
     if (busy) return;
+    inspector.clear();
     const product = item && products.find(p=>p.id===item);
     if (product) {manage(product); return;}
     const group = ({featuredProducts:"Featured selection",categories:"Featured selection",newArrivals:"Featured selection",contact:"about",promotionalBanners:"Slides & promotions"} as Record<string,string>)[key] || key;
-    if (["hero", "Homepage sections", "Slides & promotions"].includes(group)) selectPage("home");
+    if (["personal","hero", "Homepage sections", "Slides & promotions"].includes(group)) selectPage("home");
     setActive(group);
     requestAnimationFrame(()=>{
       const panel = settings.current?.querySelector<HTMLElement>('[data-editor="'+group+'"]');
@@ -73,22 +78,36 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
   }
   // A local choice can temporarily become locked while billing is open in another tab.
   const pendingTemplate = useRef<string>();
+  const inspector = useInspector(draft, products.length, selectPage);
   const settings = useRef<HTMLFieldSetElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
-  // Keep the assistant beside the pinned title, clear of form controls.
-  useEffect(() => {
-    const bar = toolbar.current;
-    if (!bar) return;
-    const pinned = () => bar.toggleAttribute("data-pinned",
-      bar.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bar).top) || 0) + 1);
+  const guide = useRef<GuideHandle>(null);
+  const jumpToReturns=useRef(new URLSearchParams(location.search).get("section")==="returns");
+  useEffect(()=>{
+    if(!jumpToReturns.current)return;
+    jumpToReturns.current=false;
+    setActive("FAQs & policies");
+    selectPage("return-policy");
+    requestAnimationFrame(()=>{
+      const policy=settings.current?.querySelector('[data-help="return-policy"]');
+      const group=policy?.closest("details");
+      if(group)group.open=true;
+      policy?.scrollIntoView({block:"center"});
+    });
+  },[]);
+  // Dock the floating help button in the sticky mobile toolbar while editing.
+  useEffect(()=>{
+    const bar=toolbar.current;
+    if(!bar) return;
+    const pinned=()=>bar.toggleAttribute("data-pinned",bar.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bar).top) || 0) + 1);
     pinned();
-    window.addEventListener("scroll", pinned, {passive:true});
-    window.addEventListener("resize", pinned);
-    return () => {
-      window.removeEventListener("scroll", pinned);
-      window.removeEventListener("resize", pinned);
+    window.addEventListener("scroll",pinned,{passive:true});
+    window.addEventListener("resize",pinned);
+    return ()=>{
+      window.removeEventListener("scroll",pinned);
+      window.removeEventListener("resize",pinned);
     };
-  }, []);
+  },[]);
   // Keep extra image selections through failed uploads, edits, and section reordering.
   const selections = useRef(new Map<string,{file:File; folder:Parameters<typeof uploadWebsiteImage>[1]}>());
   const files = useRef<Partial<Record<Banner, Selected>>>({});
@@ -142,7 +161,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     delete files.current[key];
   }
   useEffect(() => {
-    const active = new Set([draft.about.image,draft.seo.socialSharingImage,
+    const active = new Set([draft.customShop?.image,draft.about.image,draft.seo.socialSharingImage,
       ...draft.homepage.promotionalBanners.map(b=>b.image), ...draft.homepage.featuredCategorySections.map(c=>c.image)]);
     for (const local of selections.current.keys()) {
       if (active.has(local)) continue;
@@ -193,6 +212,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
         for (const section of [...next.homepage.promotionalBanners,...next.homepage.featuredCategorySections,next.about]) {
           if(section.image===local) section.image=url;
         }
+        if(next.customShop?.image===local)next.customShop.image=url;
         if(next.seo.socialSharingImage===local) next.seo.socialSharingImage=url;
         setDraft(structuredClone(next));
       }
@@ -212,9 +232,12 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     edit({ branding: { ...branding, primaryColor:"", secondaryColor:"",
       backgroundColor:"", textColor:"", headingFont:"", bodyFont:"" } });
   }
-  return <section className="sd-site space-y-5 text-slate-950">
-    <PageGuide name="website" visit={([,,,next])=>{ if (next) selectPage(next); }}/>
-    {catalogue && <CatalogueDialog product={catalogue==="new"?undefined:catalogue} close={()=>manage(undefined)} refresh={refreshProducts}/>}
+  return <FieldContext.Provider value={inspector.actions}><section className="sd-site space-y-5 text-slate-950">
+    <PageGuide ref={guide} name="website" visit={([target, , , nextPage]) => {
+      inspector.visit(target);
+      if (nextPage) selectPage(nextPage);
+    }}/>
+    {catalogue && <CatalogueDialog guided={guide.current?.active} product={catalogue==="new"?undefined:catalogue} close={()=>manage(undefined)} refresh={refreshProducts}/>}
     <WebsiteBrand store={store} preview={setPendingLogo} disabled={!!busy}
       primary={branding.primaryColor || template.primaryColor}/>
     <div ref={toolbar} data-editor-toolbar className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 bg-background/95 px-1 py-3 backdrop-blur">
@@ -224,7 +247,7 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
       </div>
       <div className="flex flex-wrap gap-2">
         <DraftPreview store={previewStore} website={website} products={products} page={page}
-          selectPage={selectPage} selectSection={focusSection}/>
+          selectPage={selectPage} selectSection={focusSection} beforeOpen={inspector.clear}/>
         <Button variant="outline" className="rounded-lg" disabled={!!busy || !dirty || conflict} onClick={() => save(false)}><Save/>Save draft</Button>
         <Button className="rounded-lg" disabled={!!busy || conflict || pendingLogo !== undefined} title={pendingLogo !== undefined ? "Save or cancel your logo change first" : undefined} onClick={() => save(true)}><Send/>Publish</Button>
       </div>
@@ -246,13 +269,18 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
     <div>
       <TemplateGallery saved={saved} busy={!!busy} store={previewStore} website={website} products={products}
         apply={(id,customize)=>{
+          inspector.clear();
           if (id !== draft.template) {
             pendingTemplate.current = id;
             edit({template:id});
           }
           if(customize) {
             selectPage("home");
-            requestAnimationFrame(()=>settings.current?.scrollIntoView({block:"start"}));
+            guide.current?.customize();
+            requestAnimationFrame(()=>{
+              if (!settings.current?.closest(".sd-site")?.querySelector(".swalk[data-open=true]"))
+                settings.current?.scrollIntoView({block:"start"});
+            });
           }
         }}/>
     </div>
@@ -268,12 +296,16 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
               <button type="button" onClick={() => focusSection("pageCopy")}>Edit page text</button>
             </div>
           </div>}
-          <p className="my-2 text-xs leading-5 text-slate-600">Choose a section or select it in the preview. Select a product to edit its listing.</p>
+          <div className="swalk-shortcuts">
+            <button type="button" onClick={() => guide.current?.design()}>Guide me through this design</button>
+            <button type="button" onClick={() => manage("new")}>+ Add a product here</button>
+          </div>
+          <p className="my-2 text-xs leading-5 text-slate-600">Use ? for tips or the eye to find a setting in your draft. Select a product in the preview to edit it.</p>
           <div className="flex flex-wrap gap-1">{Object.entries(tools).map(([key,label])=>
             <button key={key} type="button" className="rounded-lg border px-2 py-2 text-xs aria-pressed:bg-indigo-700 aria-pressed:text-white" aria-pressed={active===key} onClick={()=>focusSection(key)}>{label}</button>)}</div>
-          {!products.length && <button type="button" className="mt-3 underline" onClick={()=>manage("new")}>Add your first product</button>}
+
         </div>
-        <PageCopy draft={draft} edit={edit} page={page} select={selectPage} focus={focusSection}/>
+        <PageCopy draft={draft} edit={edit} page={page} select={next=>{ inspector.clear(); selectPage(next); }} focus={focusSection}/>
         <WebsiteCopy draft={draft} edit={edit}/>
         <div data-editor="style" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between"><strong className="text-base">{template.name}</strong>
@@ -283,33 +315,33 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
             <button type="button" className="flex items-center gap-1 text-xs text-indigo-700" onClick={reset}><RotateCcw size={13}/>Use recommended template styling</button></div>
           <div className="grid grid-cols-2 gap-3">{(Object.keys(colorFields) as Array<keyof typeof colorFields>).map(key => {
             const value = branding[key] || template[key];
-            return <label key={key} className="text-xs">{colorFields[key]}
+            return <Field guide={key} key={key} className="text-xs">{colorFields[key]}
               <span className="flex items-center gap-2 rounded-lg border p-2 font-mono">
                 <input type="color" aria-label={colorFields[key]} className="h-7 w-8 cursor-pointer" value={value}
                   onChange={e => edit({ branding: { ...branding, [key]: e.target.value } })}/>{value.toUpperCase()}
               </span>
-            </label>;
+            </Field>;
           })}</div>
           {readable(bg,ink) !== ink && <p className="text-xs">Text contrast adjusted automatically for readability.</p>}
           <div className="grid grid-cols-2 gap-3">{(Object.keys(fonts) as Array<keyof typeof fonts>).map(key =>
-            <label key={key} className="min-w-0 text-xs">{fonts[key]}
+            <Field guide={key} key={key} className="min-w-0 text-xs">{fonts[key]}
               <select className="min-w-0 text-sm" value={branding[key]} onChange={e => edit({ branding:{ ...branding,[key]:e.target.value } })}>
                 <option value="">Default · {template[key]}</option>
                 {saved.fonts.map(f => <option key={f}>{f}</option>)}
               </select>
-            </label>)}</div>
+            </Field>)}</div>
         </div>
         <div data-editor="hero" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <strong className="block text-base">Homepage banner</strong>
-          <label className="!flex items-center"><input type="checkbox" checked={hero.enabled}
-            onChange={e => edit({hero:{...hero,enabled:e.target.checked}})}/>Show banner</label>
-          <label>Headline<Input maxLength={150} placeholder="The latest collection" value={hero.heading}
-            onChange={e => edit({hero:{...hero,heading:e.target.value}})}/></label>
-          <label>Description<Textarea maxLength={500} value={hero.subheading} onChange={e => edit({hero:{...hero,subheading:e.target.value}})}/></label>
-          <label>Banner image description<Input maxLength={180} value={hero.alt || ""} onChange={e=>edit({hero:{...hero,alt:e.target.value}})}/></label>
-          <label>Button text<Input maxLength={60} placeholder="Shop all products" value={hero.buttonText}
-            onChange={e => edit({hero:{...hero,buttonText:e.target.value}})}/></label>
-          <label data-help="hero-button">Button destination<select value={hero.buttonLink} onChange={e => edit({hero:{...hero,buttonLink:e.target.value}})}>
+          <Field guide="hero.enabled" className="!flex items-center"><input type="checkbox" checked={hero.enabled}
+            onChange={e => edit({hero:{...hero,enabled:e.target.checked}})}/>Show banner</Field>
+          <Field guide="hero.heading">Headline<Input maxLength={150} placeholder="The latest collection" value={hero.heading}
+            onChange={e => edit({hero:{...hero,heading:e.target.value}})}/></Field>
+          <Field guide="hero.subheading">Description<Textarea maxLength={500} value={hero.subheading} onChange={e => edit({hero:{...hero,subheading:e.target.value}})}/></Field>
+          <Field guide="hero.alt">Banner image description<Input maxLength={180} value={hero.alt || ""} onChange={e=>edit({hero:{...hero,alt:e.target.value}})}/></Field>
+          <Field guide="hero.buttonText">Button text<Input maxLength={60} placeholder="Shop all products" value={hero.buttonText}
+            onChange={e => edit({hero:{...hero,buttonText:e.target.value}})}/></Field>
+          <Field guide="hero.buttonLink" data-help="hero-button">Button destination<select value={hero.buttonLink} onChange={e => edit({hero:{...hero,buttonLink:e.target.value}})}>
             <option value="">All products</option>
             {about.enabled && <option value="/about">About</option>}
             {contact.enabled && <option value="/contact">Contact</option>}
@@ -318,40 +350,45 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
             {hero.buttonLink.startsWith("/products?") && !products.some(p=>hero.buttonLink==="/products?category="+encodeURIComponent(p.category)) && <option value={hero.buttonLink}>Unavailable category</option>}
             {products.map(p => <option key={p.id} value={"/products/"+p.id}>{p.name}</option>)}
             {[...new Set(products.map(p=>p.category))].map(c => <option key={c} value={"/products?category="+encodeURIComponent(c)}>Category · {c}</option>)}
-          </select></label>
-          <label>Text alignment<select value={hero.textAlignment} onChange={e => edit({hero:{...hero,textAlignment:e.target.value as typeof hero.textAlignment}})}>
-            {["left","center","right"].map(x=><option key={x}>{x}</option>)}</select></label>
+          </select></Field>
+          <Field guide="hero.textAlignment">Text alignment<select value={hero.textAlignment} onChange={e => edit({hero:{...hero,textAlignment:e.target.value as typeof hero.textAlignment}})}>
+            {["left","center","right"].map(x=><option key={x}>{x}</option>)}</select></Field>
           {bannerKeys.map(key => <div key={key} className="space-y-2">
-            <label data-help="desktop-banner">{images[key]}<Input type="file" accept="image/png,image/jpeg,image/webp"
-              onChange={e => { const file=e.target.files?.[0]; if(file) selectFile(key,file); e.target.value=""; }}/></label>
+            <Field guide={`hero.${key}`} data-help={key === "desktopImage" ? "desktop-banner" : "mobile-banner"}>{images[key]}<Input type="file" accept="image/png,image/jpeg,image/webp"
+              onChange={e => { const file=e.target.files?.[0]; if(file) selectFile(key,file); e.target.value=""; }}/></Field>
             {hero[key] && <div className="flex items-center gap-3"><img className="h-14 w-20 rounded object-cover" src={hero[key]} alt={images[key]}/>
               <button type="button" className="underline" onClick={() => selectFile(key)}>Remove image</button></div>}
           </div>)}
           <p className="text-xs text-slate-600">PNG, JPEG or WebP up to 5 MB. Leave both empty to use a product photo.</p>
-          <label data-help="announcement">Announcement<Input maxLength={200} value={announcement.text} placeholder="Optional message above the header"
-            onChange={e => edit({announcement:{...announcement,text:e.target.value,enabled:!!e.target.value.trim()}})}/></label>
+          <Field guide="announcement.text" data-help="announcement">Announcement<Input maxLength={200} value={announcement.text} placeholder="Optional message above the header"
+            onChange={e => edit({announcement:{...announcement,text:e.target.value,enabled:!!e.target.value.trim()}})}/></Field>
           {announcement.text && <>
-            <label className="!flex items-center"><input type="checkbox" checked={announcement.enabled}
-              onChange={e => edit({announcement:{...announcement,enabled:e.target.checked}})}/>Show announcement</label>
+            <Field guide="announcement.enabled" className="!flex items-center"><input type="checkbox" checked={announcement.enabled}
+              onChange={e => edit({announcement:{...announcement,enabled:e.target.checked}})}/>Show announcement</Field>
             <div className="grid grid-cols-2 gap-3">
-              <label>Bar color<input type="color" value={announcement.backgroundColor || branding.primaryColor || template.primaryColor}
-                onChange={e=>edit({announcement:{...announcement,backgroundColor:e.target.value}})}/></label>
-              <label>Message color<input type="color" value={announcement.textColor || "#ffffff"}
-                onChange={e=>edit({announcement:{...announcement,textColor:e.target.value}})}/></label>
+              <Field guide="announcement.backgroundColor">Bar color<input type="color" value={announcement.backgroundColor || branding.primaryColor || template.primaryColor}
+                onChange={e=>edit({announcement:{...announcement,backgroundColor:e.target.value}})}/></Field>
+              <Field guide="announcement.textColor">Message color<input type="color" value={announcement.textColor || "#ffffff"}
+                onChange={e=>edit({announcement:{...announcement,textColor:e.target.value}})}/></Field>
             </div>
             <button type="button" className="text-xs underline" onClick={()=>edit({announcement:{...announcement,backgroundColor:"",textColor:""}})}>Use theme colors</button>
           </>}
         </div>
         <details data-editor="about" className="group space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <summary className="flex cursor-pointer items-center justify-between text-base font-semibold">About & contact<ChevronDown size={16} className="group-open:rotate-180"/></summary>
-          <label data-help="about">About heading<Input maxLength={150} value={about.heading} onChange={e => edit({about:{...about,heading:e.target.value}})}/></label>
-          <label>About your store<Textarea maxLength={2000} value={about.description} onChange={e => edit({about:{...about,description:e.target.value}})}/></label>
-          <label className="!flex items-center"><input type="checkbox" checked={about.enabled} onChange={e => edit({about:{...about,enabled:e.target.checked}})}/>Show About page</label>
-          <label data-help="contact">Public email<Input type="email" value={contact.email} onChange={e => edit({contact:{...contact,email:e.target.value}})}/></label>
-          <label>Public phone<Input type="tel" value={contact.phone} onChange={e => edit({contact:{...contact,phone:e.target.value}})}/></label>
-          <label>Business address<Textarea maxLength={600} value={contact.address} onChange={e => edit({contact:{...contact,address:e.target.value}})}/></label>
-          <label className="!flex items-center"><input type="checkbox" checked={contact.enabled} onChange={e => edit({contact:{...contact,enabled:e.target.checked}})}/>Show Contact page</label>
+          <Field guide="about.heading" data-help="about">About heading<Input maxLength={150} value={about.heading} onChange={e => edit({about:{...about,heading:e.target.value}})}/></Field>
+          <Field guide="about.description">About your store<Textarea placeholder="How did your store begin? What makes your products special?" maxLength={2000} value={about.description} onChange={e => edit({about:{...about,description:e.target.value}})}/></Field>
+          <Field guide="about.enabled" className="!flex items-center"><input type="checkbox" checked={about.enabled} onChange={e => edit({about:{...about,enabled:e.target.checked}})}/>Show About page</Field>
+          <Field guide="contact.email" data-help="contact">Public email<Input type="email" placeholder="support@example.com" value={contact.email} onChange={e => edit({contact:{...contact,email:e.target.value}})}/></Field>
+          <Field guide="contact.phone">Public phone<Input type="tel" value={contact.phone} onChange={e => edit({contact:{...contact,phone:e.target.value}})}/></Field>
+          <Field guide="contact.address">Business address<Textarea maxLength={600} value={contact.address} onChange={e => edit({contact:{...contact,address:e.target.value}})}/></Field>
+          <Field guide="contact.enabled" className="!flex items-center"><input type="checkbox" checked={contact.enabled} onChange={e => edit({contact:{...contact,enabled:e.target.checked}})}/>Show Contact page</Field>
         </details>
+        <Collection draft={draft} edit={edit} products={products} manage={manage} premium={premium} upload={file=>{
+          const local=URL.createObjectURL(file);
+          selections.current.set(local,{file,folder:"about"});
+          return local;
+        }}/>
         <StoreSections manage={p=>manage(p??"new")} draft={draft} edit={edit} products={products} upload={(file,folder,done)=>{
           if (busy) return;
           const local=URL.createObjectURL(file);
@@ -359,11 +396,14 @@ function Editor({ initial, store, products }: { initial: SellerWebsite; store: S
           done(local);
         }}/>
       </fieldset>
-      <div className={"hidden lg:block min-w-0 self-start lg:sticky lg:top-24"}>
-        <Preview page={page} selectPage={selectPage} selectSection={focusSection} store={previewStore} website={website} products={products}/>
+      <div ref={inspector.panel} className={inspector.quick ? "fe-quick" :
+          "hidden lg:block fe-pane min-w-0 self-start lg:sticky lg:top-24"}
+        role={inspector.quick ? "dialog" : undefined} aria-modal={inspector.quick || undefined}
+        aria-label={inspector.quick ? "Quick preview" : undefined}>
+        <Preview inspector={inspector} page={inspector.active?.page || page} selectPage={next=>{inspector.clear();selectPage(next);}} selectSection={focusSection} store={previewStore} website={website} products={products}/>
       </div>
     </div>
-  </section>;
+  </section></FieldContext.Provider>;
 }
 
 export default function SellerWebsitePage() {

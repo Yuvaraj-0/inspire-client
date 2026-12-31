@@ -1,4 +1,5 @@
 import { FurtherLinks, StoreMetadata } from "./Information";
+import { CookieSettings } from "@/components/CookieConsent";
 import { Announcement } from "@/components/storefront/templates/Motion";
 import { StoreIdentity } from "@/premium/Identity";
 import { HeartButton, RatingLabel } from "@/premium/Wishlist";
@@ -119,7 +120,7 @@ export function StoreFrame({
   const nav = (footer = false) => (
     <nav aria-label={footer ? "Footer navigation" : "Store navigation"}>
       {links.map(([name, path]) => (
-        <NavLink key={path} end={!path} to={root + path}>
+        <NavLink data-nav={preview ? path.slice(1) || "home" : undefined} key={path} end={!path} to={root + path}>
           {name}
         </NavLink>
       ))}
@@ -177,15 +178,16 @@ export function StoreFrame({
     directory,
     legal: (
       <div className="sf-legal">
-        {copy?.footer && <span>{copy.footer}</span>}
+        {copy?.footer && <span data-footer-note="">{copy.footer}</span>}
         {website.identity?.footer && <span>{website.identity.footer}</span>}
         <span>
           © {new Date().getFullYear()} {store.name}
         </span>
+        {!preview && <CookieSettings />}
       </div>
     ),
     contact: links.some(([, path]) => path === "/contact") ? (
-      <Link to={root + "/contact"}>
+      <Link data-invitation="" to={root + "/contact"}>
         {copy?.contactHeading || "Get in touch"} <ArrowUpRight size={16} />
       </Link>
     ) : null,
@@ -391,7 +393,7 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
               product={product}
               index={index}
               href={root + "/products/" + product.id}
-              title={<h3>{product.name}</h3>}
+              title={<h3>{product.name}{product.personalization&&product.personalization.mode!=="off"&&(product.personalization.mode==="paused"||product.personalization.badge!==false)&&<small className="pd-badge">{product.personalization.mode==="paused"?"Temporarily unavailable":product.personalization.button||"Personalize"}</small>}</h3>}
               price={
                 <p className="sf-price">
                   {from ? "From " : ""}
@@ -406,7 +408,7 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
                   className="sf-quick"
                   aria-haspopup="dialog"
                   type="button"
-                  disabled={preview}
+                  data-copy="quickView" disabled={preview}
                   aria-label={(labels?.quickView || label) + " · " + product.name}
                   onClick={() => quick?.({ product, color })}
                 >
@@ -423,8 +425,17 @@ export function ProductGrid({ products, root }: { products: ApiProduct[]; root: 
 }
 export function StoreHome(props: HomeProps) {
   const Home = useDesign().layout?.default;
-  return Home ? (
+  const c=props.website.customShop;
+  const selected=c?.enabled?props.products.filter(p=>c.productIds.includes(p.id)&&p.personalization&&["required","optional"].includes(p.personalization.mode)):[];
+  return Home ? (<>
     <Home {...props} />
+    {c&&selected.length>0&&<section className="pd-feature" data-section="personal">
+      <div>{c.image&&<img data-personal="image" alt="Personalized product example" src={c.image}/>}
+      <div><h2 data-personal="title">{c.title||"How customization works"}</h2>
+      <ol data-personal="steps">{c.steps.split("\n").filter(Boolean).map((step,i)=><li key={i}>{step}</li>)}</ol>
+      <strong data-personal="lead">{c.lead}</strong><p data-personal="instructions">{c.instructions}</p></div></div>
+      <ProductGrid products={selected} root={"/s/"+props.store.slug}/>
+    </section>}</>
   ) : (
     <LoadingDesign id={props.website.template.id} message="Loading collection…" />
   );

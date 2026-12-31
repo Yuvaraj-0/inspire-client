@@ -31,14 +31,14 @@ export function PagePreview({ page, product, store, website, products }: Preview
   const ignore = () => {};
   const context = {
     store: { ...store, id: "preview" }, website, products, root, basket: { requestId: "preview", lines },
-    setQuantity: ignore, clear: ignore, mergeItems: ignore,
+    setQuantity: ignore, clear: ignore, replaceDesign: ignore, mergeItems: ignore,
   };
   return (
     <ShopProvider value={context}>
       {page === "products" ? <AllProducts/> :
         page === "product" ? product ? (
           <>
-            <span className="underline">{website.labels?.backToShop || "Back to shop"}</span>
+            <span data-copy="backToShop" className="underline">{website.labels?.backToShop || "Back to shop"}</span>
             <ProductOptions key={product.id} product={product}/>
           </>
         ) : <p className="sf-empty">Add a product to preview its details.</p> :

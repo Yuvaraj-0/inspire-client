@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { InspectedSlide, previewRow } from "@/lib/previewRows";
+import { useContext, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useRotation } from "./useRotation";
@@ -45,7 +46,8 @@ export function HeroStage({
           buttonLink: "/products/" + p.id,
         }));
   const count = slides.length + 1;
-  const index = current % count;
+  const inspected = useContext(InspectedSlide);
+  const index = preview && inspected ? banners.findIndex(b => previewRow(b) === inspected) + 1 : current % count;
   const slide = slides[index - 1];
   const seconds = homepage?.slideSeconds ?? 6;
   const { ref, running, pause, toggle } = useRotation<HTMLElement>(

@@ -1,0 +1,89 @@
+/* Capacitor supplies CSS variables on Android. Some WebViews also report
+   these same pixels via env(), so use the larger value only once. */
+:root {
+  --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --app-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --app-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --app-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --app-height: calc(100dvh - var(--app-top) - var(--app-bottom));
+  --app-width: calc(100% - var(--app-left) - var(--app-right));
+}
+
+/* Keep the preview content scrollable between reachable controls. Native
+   dialogs live in the top layer and cannot inherit the body's padding. */
+html body :is(dialog.tg-modal[open], .fe-quick, .draft-preview) {
+  box-sizing: border-box;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  padding: var(--app-top) var(--app-right) var(--app-bottom) var(--app-left);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+}
+html .tg-modal[open] { grid-template-rows: auto minmax(min(30dvh, 132px), 1fr) auto }
+html .tg-modal[open] > :is(header, footer) { min-width: 0; gap: 6px; padding: 8px 10px }
+html .tg-modal[open] > :is(header, footer) :is(button, a, select) { min-height: 44px }
+html .tg-modal[open] > header :is(strong, .tg-picker) { min-width: 0; overflow-wrap: anywhere }
+html .tg-modal[open] > header .tg-tools:not(.tg-source) button { width: 44px }
+html .tg-modal[open] > .tg-screen { min-height: 0; overscroll-behavior: contain }
+html .draft-preview > :not(.tg-screen) { flex-shrink: 0 }
+html .draft-preview > .tg-screen { min-height: min(30dvh, 130px) }
+html .draft-preview .draft-controls .tg-tools button { width: 44px; height: 44px }
+html .draft-preview .draft-head .sg-robot { min-height: 44px }
+body:has(.draft-preview, .fe-quick, dialog[open], [role="dialog"][aria-modal="true"]) :is(.phone-tabs, .phone-banner) {
+  visibility: hidden;
+}
+body:has(.sd-shell) :is(.sd-dialog, .logo-editor, [role="alertdialog"]) {
+  top: calc(var(--app-top) + var(--app-height) / 2);
+  left: calc(var(--app-left) + var(--app-width) / 2);
+  max-height: calc(var(--app-height) - 24px);
+  width: min(calc(var(--app-width) - 24px), 96vw);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body:has(.sd-shell) .swalk-catalog { max-width: 740px }
+body:has(.sd-shell) .sd-dialog.sg-chat { max-height: calc(var(--app-height) - 24px) }
+body:has(.sd-shell) .sd-dialog > button.absolute { min-width: 40px; min-height: 40px; display: grid; place-items: center; top: 6px; right: 6px }
+@media (max-width: 1023px) {
+  html .sd-site [data-editor-toolbar] { top: var(--app-top) }
+  html body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-float {
+    top: calc(14px + var(--app-top)); right: calc(16px + var(--app-right)); bottom: auto;
+  }
+  .sd-shell :is(input, textarea, select, button, a) { scroll-margin-block: 12px }
+  .sd-shell .sd-site fieldset :is(input, textarea, select, button) { scroll-margin-top: 156px }
+  html .fe-quick .fe-status { max-height: min(48dvh, calc(var(--app-height) - 104px)) }
+}
+@media (max-width: 560px), (max-height: 500px) {
+  html .tg-modal[open] > header strong { order: -1; width: auto; flex: 1 1 90px; font-size: 13px }
+  html .tg-modal[open] > header > button[aria-label^="Close"] { order: -1; width: 44px; margin-left: auto }
+  html .tg-modal[open] > header .tg-picker { flex: 1 1 96px }
+  html .tg-modal[open] > footer { justify-content: center }
+  html .tg-modal[open] > footer span { font-size: 12px; line-height: 1.35 }
+  html .tg-modal[open] > footer :is(button, a) { flex: 1 1 auto; justify-content: center; padding-inline: 7px; font-size: 13px }
+}
+@media (max-width: 560px) and (min-height: 501px) {
+  html .tg-modal[open]:not(.tg-compare) > header { display: grid; grid-template-columns: minmax(0,1fr) auto }
+  html .tg-modal[open] > header > button[aria-label^="Close"] { grid-column: 2; grid-row: 1 }
+  html .tg-modal[open] > header .tg-source { grid-column: 1/-1; justify-content: center; order: 0 }
+  html .tg-modal[open] > header .tg-picker { width: 100%; order: 1 }
+  html .tg-modal[open] > header .tg-tools:not(.tg-source) { order: 2 }
+}
+@media (max-height: 500px) {
+  html .tg-modal[open] > footer span { display: none }
+  html .tg-modal[open] > :is(header,footer) { padding-block: 3px }
+  html .tg-modal[open] > header > button[aria-label^="Close"] { order: 4 }
+  html .tg-modal[open] > header strong { max-width: 26%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  html .tg-compare[open] .tg-pair { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr) }
+  html .draft-preview { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto minmax(108px,1fr) }
+  html .draft-preview > :is(.draft-head,.draft-controls) { padding: 3px 8px; gap: 6px; margin: 0 }
+  html .draft-preview .draft-head h2 { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
+  html .draft-preview > :is(.draft-item, .draft-hint, .draft-back, .tg-screen) { grid-column: 1/-1 }
+  html .draft-preview > .tg-screen { grid-row: 4; min-height: 0 }
+  html .sd-site [data-editor-toolbar] { position: relative; top: auto }
+}
+@media (max-height: 500px) and (max-width: 620px) {
+  html .draft-preview { display: flex }
+  html .draft-preview > .tg-screen { min-height: 122px }
+}

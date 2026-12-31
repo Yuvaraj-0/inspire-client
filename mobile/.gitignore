@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+android/app/google-services.json
+**/*.p8
+**/*.jks
+**/*.p12
+**/*.keystore
+**/*.mobileprovision
+**/GoogleService-Info.plist

@@ -34,6 +34,9 @@ export function publicDocument(page: Page) {
   <meta name="description" content="${intros[page]}">
   <link rel="canonical" href="${site}/${page}">
   <link rel="icon" href="/techvstore.svg">
+  <link rel="apple-touch-icon" href="/techvstore-touch.png">
+  <meta property="og:image" content="${site}/techvstore-share.png">
+  <meta name="twitter:image" content="${site}/techvstore-share.png">
   <link rel="stylesheet" href="/platform-info.css">
 </head>
 <body id="top">

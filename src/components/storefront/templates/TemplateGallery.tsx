@@ -30,6 +30,9 @@ import { Banner } from "@/premium/Campaign";
 import type { Campaign } from "@/premium/campaignData";
 import { useData } from "@/premium/api";
 import "./gallery.css";
+import { InspectedSlide } from "@/lib/previewRows";
+import { PreviewFocus } from "@/components/seller/fields/PreviewFocus";
+import type { Inspector } from "@/components/seller/fields/useInspector";
 
 const devices = [
   ["Desktop", 1200, Monitor],
@@ -68,9 +71,10 @@ export function Screen({
   width,
   mini = false,
   selectSection,
+  inspector,
   page = "home",
   product = products[0],
-}: { width: number; mini?: boolean; selectSection?: SelectSection; page?: CopyPage; product?: ApiProduct } & Props) {
+}: { width: number; mini?: boolean; inspector?: Inspector; selectSection?: SelectSection; page?: CopyPage; product?: ApiProduct } & Props) {
   const holder = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState(0);
   useLayoutEffect(() => { if (holder.current) holder.current.scrollTop = 0; }, [page, product?.id]);
@@ -95,8 +99,10 @@ export function Screen({
     <div
       className="tg-screen"
       data-selectable={!!selectSection}
+      data-page={page}
       onClick={(e) => {
-        if (!selectSection) return;
+        if (!selectSection || inspector?.quick || inspector?.reverse(e.currentTarget,e.clientX,e.clientY,width)) return;
+        inspector?.clear();
         // Keep the shop inert, including checkout and all third-party widgets.
         // Hit-test rendered regions in viewport coordinates, including preview zoom.
         const hit = (selector: string) =>
@@ -300,19 +306,29 @@ function Demo({
     </dialog>
   );
 }
-export function Preview({ selectSection, page, selectPage, ...props }: Props & {
+export function Preview({ inspector, selectSection, page, selectPage, ...props }: Props & {
+  inspector:Inspector;
   selectSection: SelectSection; page: CopyPage; selectPage: (page: CopyPage) => void;
 }) {
-  const [width, set] = useState(() => (matchMedia("(max-width:680px)").matches ? 390 : 1200));
+  const [width, set] = useState<number>();
   const [large, show] = useState(false);
+  const root=useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(()=>matchMedia("(max-width:680px)").matches);
+  useEffect(()=>{
+    const media=matchMedia("(max-width:680px)");
+    const update=()=>setCompact(media.matches);
+    media.addEventListener("change",update);
+    return ()=>media.removeEventListener("change",update);
+  },[]);
+  const device=inspector.active?.width || width || (compact ? 390 : inspector.quick && !matchMedia("(min-width:1024px)").matches ? 768 : 1200);
   const [productId, selectProduct] = useState("");
   const product = props.products.find(item => item.id === productId) || props.products[0];
   return (
-    <section className="tg-preview">
+    <section className="tg-preview" ref={root}>
       <header>
         <strong>Live preview</strong>
         <PagePicker page={page} select={selectPage}/>
-        <Controls width={width} set={set} />
+        <Controls width={device} set={next=>{inspector.clear(); set(next);}} />
         <button
           type="button"
           title="Full-screen preview"
@@ -334,11 +350,14 @@ export function Preview({ selectSection, page, selectPage, ...props }: Props & {
           </> : <button type="button" onClick={() => selectSection("featuredProducts")}>Add a product</button>}
         </div>
       )}
-      <Screen {...props} page={page} product={product} selectSection={selectSection} width={width} />
+      <PreviewFocus root={root} inspector={inspector} width={device} design={props.website.template.id}/>
+      <InspectedSlide.Provider value={inspector.active?.slide}>
+        <Screen {...props} page={page} product={product} selectSection={selectSection} width={device} inspector={inspector}/>
+      </InspectedSlide.Provider>
       <a href={storeUrl(props.store)} target="_blank" rel="noreferrer">
         Live store <ArrowUpRight size={16} />
       </a>
-      {large && <Demo {...props} initialPage={page} product={product} start={width} close={() => show(false)} apply={null} />}
+      {large && <Demo {...props} initialPage={page} product={product} start={device} close={() => show(false)} apply={null} />}
     </section>
   );
 }

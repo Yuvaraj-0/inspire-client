@@ -1,3 +1,4 @@
+import { sellerApp } from "./sellerApp";
 // Keep platform pages on explicit platform hosts. Everything else must resolve to one store.
 export function sellerHost(host: string, platforms = import.meta.env.VITE_PLATFORM_DOMAINS || "") {
   const known = ["localhost", "127.0.0.1", "[::1]", ...platforms.toLowerCase().split(",").map((s: string) => s.trim())];
@@ -10,7 +11,7 @@ export function storeUrl(store: {slug: string; customDomain?: string; publicUrl?
   if (store.publicUrl === "https://inspire-storefronts.vercel.app/s/" + store.slug) {
     return "https://techvstore.vercel.app/s/" + store.slug;
   }
-  return store.publicUrl || new URL("/s/" + store.slug, window.location.origin).href;
+  return store.publicUrl || new URL("/s/" + store.slug, sellerApp?.site || window.location.origin).href;
 }
 
 export function domainInput(value: string) {

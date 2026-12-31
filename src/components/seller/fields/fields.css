@@ -1,0 +1,353 @@
+.fe-field {
+  min-width: 0;
+  position: relative;
+  --fe-size: 32px;
+  --fe-space: var(--fe-size);
+}
+.fe-field:has(.fe-eye) {
+  --fe-space: calc(2 * var(--fe-size));
+}
+.fe-field > label {
+  min-width: 0;
+  display: block;
+  margin: 0;
+}
+.fe-field .fe-name,
+.fe-field > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: var(--fe-size);
+  padding-right: calc(var(--fe-space) + 5px);
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  font-weight: 550;
+}
+.fe-field > label > :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.fe-field > label > input[type="checkbox"] {
+  flex: none;
+}
+.fe-field > .fe-actions {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.fe-inline,
+.fe-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  --fe-size: 32px;
+}
+.fe-field[data-field="logoUrl"] {
+  padding-right: var(--fe-space);
+}
+.fe-field[data-field="logoUrl"] .fe-actions {
+  top: 10px;
+}
+.fe-actions button,
+.fe-card button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #555e77;
+  width: var(--fe-size);
+  height: var(--fe-size);
+  border-radius: 10px;
+  transition: background 0.15s;
+  touch-action: manipulation;
+}
+.fe-actions button.fe-eye {
+  color: #5740bd;
+}
+.fe-actions button:is(:hover, [data-state="open"]),
+.fe-card button:hover {
+  background: #eeebff;
+  color: #4831b3;
+}
+.fe-field[data-inspected] :is(.fe-eye, .fe-name) {
+  color: #4932be;
+}
+.fe-field[data-inspected] .fe-eye {
+  background: #ede9ff;
+}
+.fe-card {
+  z-index: 85;
+  background: white;
+  color: #182039;
+  font-size: 14px;
+  max-width: calc(100vw - 20px);
+  width: 320px;
+  padding: 14px 16px;
+  border: 1px solid #dbdfef;
+  border-radius: 18px;
+  box-shadow: 0 12px 44px #17205528;
+  overflow: auto;
+  max-height: var(--radix-popover-content-available-height);
+  overflow-wrap: anywhere;
+  --fe-size: 36px;
+}
+.fe-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.fe-card strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.fe-card small {
+  color: #5843c5;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fe-card p {
+  line-height: 1.48;
+  margin: 9px 0;
+}
+.fe-card .fe-example {
+  color: #404c68;
+  background: #f4f5fa;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.fe-card b {
+  display: block;
+  color: #3c4570;
+  font-size: 12px;
+}
+.fe-choices {
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+}
+.fe-choices button {
+  width: auto;
+  color: #4730af;
+  font-weight: 600;
+  font-size: 13px;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 42px;
+}
+.fe-choices button:first-child:not(:only-child),
+.fe-status .fe-back {
+  background: #5237c4;
+  color: white;
+}
+:is(.fe-actions, .fe-card, .fe-status) button:focus-visible {
+  outline: 3px solid #6646db;
+  outline-offset: 2px;
+}
+.fe-status {
+  flex: none;
+  background: #f0efff;
+  color: #443297;
+  border-block: 1px solid #dedbfa;
+  padding: 4px 12px;
+  line-height: 1.3;
+}
+.fe-status [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+.fe-status [role="status"] > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.fe-status [role="status"] strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.fe-status span {
+  font-size: 12px;
+  color: #625f83;
+}
+.fe-status svg {
+  flex: none;
+}
+.fe-status button:hover:not(.fe-back) {
+  background: white;
+}
+.fe-reason {
+  padding-bottom: 7px;
+  font-size: 13px;
+}
+.fe-reason button {
+  text-decoration: underline;
+}
+.tg-preview .tg-screen [data-field-active] {
+  outline: 3px solid #673bf5 !important;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 6px #fff,
+    0 0 0 9px #8658ff50 !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tg-preview .tg-screen [data-field-active] {
+    animation: fe-mark 0.38s ease-out;
+  }
+  @keyframes fe-mark {
+    from {
+      outline-offset: 7px;
+    }
+    to {
+      outline-offset: 2px;
+    }
+  }
+}
+.fe-quick {
+  position: fixed;
+  inset: 0;
+  margin: 0 !important;
+  z-index: 70;
+  height: 100dvh;
+  background: white;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.fe-quick .tg-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.fe-quick .tg-preview > :is(header, .tg-sample, a) {
+  display: none;
+}
+.fe-quick .tg-preview > .tg-screen {
+  flex: auto;
+  min-height: 0;
+  max-height: none;
+  cursor: default;
+  overscroll-behavior: contain;
+}
+.fe-quick .fe-status {
+  padding-top: 10px;
+  max-height: 48dvh;
+  overflow: auto;
+}
+.fe-quick .fe-status .fe-back {
+  padding: 10px 15px;
+  min-height: 44px;
+  gap: 8px;
+}
+body:has(.fe-quick) .sg-float {
+  visibility: hidden;
+}
+@media (min-width: 1024px) {
+  .fe-pane .tg-preview {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 112px);
+  }
+  .fe-pane .tg-preview > .tg-screen {
+    min-height: 110px;
+  }
+  .sd-site:has(.swalk[data-open="true"]) .fe-pane {
+    top: 178px;
+  }
+  .sd-site:has(.swalk[data-open="true"]) .fe-pane .tg-preview {
+    max-height: calc(100dvh - 188px);
+  }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .fe-actions,
+  .fe-inline,
+  .fe-field,
+  .fe-card {
+    --fe-size: 44px;
+  }
+  .fe-actions .fe-eye {
+    background: #f2f0ff;
+  }
+  .fe-actions svg {
+    width: 18px;
+    height: 18px;
+  }
+  .fe-field > label:has(.fe-name) {
+    gap: 4px;
+  }
+  .fe-field .fe-name {
+    min-height: 44px;
+  }
+  .fe-actions .fe-eye {
+    border: 1px solid #e8e4ff;
+    border-radius: 13px;
+  }
+}
+/* Keep whole setting names beside the two touch targets in a narrow editing column. */
+@media (max-width: 520px), (min-width: 1024px) and (pointer: coarse) {
+  .sd-site [data-editor] .grid-cols-2:has(> .fe-field) {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .sd-site [data-editor="Homepage sections"] > div:has(.fe-field) {
+    flex-wrap: wrap;
+  }
+  .sd-site [data-editor="Homepage sections"] .fe-field {
+    flex: 1 1 160px;
+  }
+  .fe-card {
+    padding: 10px 12px;
+  }
+  .fe-choices button {
+    padding-inline: 8px;
+  }
+}
+
+/* The picture can sit inside a rounded, clipped cover. Draw inside the edge. */
+.tg-preview .tg-screen img[data-field-active] {
+  outline-offset: -5px;
+  outline-width: 5px !important;
+}
+.fe-field > label > :is(input, textarea, select) {
+  scroll-margin-block: 180px 90px;
+}
+@media (max-width: 1023px) {
+  .sd-site [data-editor-toolbar] {
+    padding-right: 56px;
+  }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-float {
+    top: 14px;
+    bottom: auto;
+    right: 16px;
+  }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-robot {
+    height: 44px;
+    width: 44px;
+  }
+  body:has(.sd-site [data-editor-toolbar][data-pinned]) .sg-invite {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .sd-site [data-editor-toolbar] {
+    padding-right: 0;
+  }
+  .sd-site [data-editor-toolbar] > div:first-child {
+    width: 100%;
+    padding-right: 58px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fe-card[data-state] {
+    animation: none !important;
+  }
+  .fe-actions button {
+    transition: none;
+  }
+}

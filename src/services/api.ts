@@ -1,3 +1,5 @@
+import type {Config,CustomShop} from "@/designs/model";
+import type {Policy,Rule,Windows} from "@/returns/terms";
 import { sessionToken } from "@/lib/sessionToken";
 import { destinationResolver } from "@/lib/storefrontLinks";
 import { apiEndpoint } from "@/lib/apiEndpoint";
@@ -25,6 +27,8 @@ export interface ColorVariant {
 }
 
 export interface ApiProduct {
+  personalization?:Config|{mode:"paused"};
+  returnRule?:Rule;
   id: string;
   name: string;
   category: string;
@@ -49,6 +53,7 @@ export interface ApiAnalytics {
 }
 
 export interface CartItemApi {
+  lineAmount?:number; _id?:string; lineId?:string;designId?:string;designRevision?:number;personalized?:boolean;
   productId: string;
   name: string;
   price: number;
@@ -107,16 +112,32 @@ type Progress = (percent:number) => void;
 
 // XHR exposes request-body progress. The final response still goes through our
 // normal API error and expired-session handling, including 402 and 503.
-function uploadWithProgress(path:string, method:string, body:FormData, session:string|null, progress:Progress) {
+function designHeaders(path:string): Record<string,string> {
+  const match=path.match(/^\/api\/public\/([a-z0-9-]+)\/(products\/[a-f0-9]{24}\/designs(?:\/|$)|checkout\/quote$|orders$|premium\/(payments|recovery|restore)$)/);
+  if(!match)return {};
+  try{
+    const storage="private-design:"+match[1];
+    let key=sessionStorage.getItem(storage);
+    if(!key&&match[2].startsWith("products/")){
+      key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
+      sessionStorage.setItem(storage,key);
+    }
+    return key?{"X-Design-Key":key}:{};
+  }catch{return {}}
+}
+function uploadWithProgress(path:string, method:string, body:FormData, session:string|null, progress:Progress,signal?:AbortSignal) {
   return new Promise<Response>((resolve,reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, apiEndpoint(path));
+    for(const [name,value] of Object.entries(designHeaders(path)))xhr.setRequestHeader(name,value);
+    signal?.addEventListener("abort",()=>xhr.abort(),{once:true});
+    xhr.onabort=()=>reject(new Error("Upload cancelled."));
     if (session) xhr.setRequestHeader("Authorization", "Bearer " + session);
     xhr.upload.onprogress = e => {
       if(e.lengthComputable) progress(Math.floor(e.loaded * 100 / e.total));
     };
     xhr.onload = () => resolve(new Response(xhr.responseText, {status:xhr.status, statusText:xhr.statusText}));
-    xhr.onerror = () => reject(new Error("Connection lost while uploading. Check your products before retrying."));
+    xhr.onerror = () => reject(new Error(path.includes("/designs/")?"Connection lost during photo upload. Check your connection and retry.":"Connection lost while uploading. Check your products before retrying."));
     xhr.send(body);
   });
 }
@@ -124,12 +145,13 @@ function uploadWithProgress(path:string, method:string, body:FormData, session:s
 export async function request<T>(path: string, options?: RequestInit, progress?: Progress): Promise<T> {
   const session = customHost ? null : sessionToken();
   const res = progress && options?.body instanceof FormData
-    ? await uploadWithProgress(path,options.method || "POST",options.body,session,progress)
+    ? await uploadWithProgress(path,options.method || "POST",options.body,session,progress,options.signal||undefined)
     : await fetch(apiEndpoint(path), {
     ...options,
     headers: {
       ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...getAuthOnly(session),
+      ...designHeaders(path),
       ...(options?.headers || {}),
     },
   });
@@ -257,6 +279,8 @@ export interface StoreTemplate extends BrandStyle {
 export type HomeSection = "hero" | "categories" | "featuredProducts" | "newArrivals" | "promotionalBanners" | "about" | "contact";
 export type PolicyKey = "shippingPolicy" | "returnPolicy" | "privacyPolicy" | "termsAndConditions";
 export interface WebsiteDraft {
+  customShop?:CustomShop;
+  returns?:Policy;
   labels: Record<"home"|"products"|"about"|"contact"|"featured"|"categories"|"arrivals"|"footer"|"contactHeading"|"viewAll"|"storyLink", string>
     & Partial<Record<import("@/lib/storefrontCopy").CopyKey, string>>;
   accents: Record<string, { caption: string; benefits: string[] }>;
@@ -284,21 +308,23 @@ export interface WebsiteDraft {
   contact: { enabled: boolean; email: string; phone: string; address: string; workingHours: string; mapLink: string };
 }
 export interface SellerWebsite {
+  publishedReturns?:Policy;
   templateAccess?: Record<Plan, string[]>;
   revision: number; lastPublishedAt: string | null; usingFallback: boolean; plan: Plan;
   catalog: StoreTemplate[]; retainedTemplate?: string; publishedTemplate: string;
   templates: StoreTemplate[]; fonts: string[]; draft: WebsiteDraft;
 }
-export type PublicWebsite = Partial<Pick<WebsiteDraft, "labels" | "accents" | "homepage" | "socialLinks" | "seo">> & {
-  faq?: WebsiteDraft["faq"] | null; policies?: Partial<WebsiteDraft["policies"]>;
-  customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; online?: "simulation"|"razorpay_test"|"razorpay"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
+export type PublicWebsite = Partial<Pick<WebsiteDraft, "labels" | "accents" | "homepage" | "socialLinks" | "seo" | "customShop">> & {
+  returns?:Policy; faq?: WebsiteDraft["faq"] | null; policies?: Partial<WebsiteDraft["policies"]>;
+  customDomain?: string; identity?: import("@/premium/Identity").Brand; ratings?: Record<string,import("@/premium/api").Rating>; features?: { whatsappOrdering: boolean; premiumTools?: boolean; personalizedProducts?:boolean; online?: "simulation"|"razorpay_test"|"razorpay"|null }; template: StoreTemplate; branding: WebsiteDraft["branding"] } &
   { [K in "hero" | "announcement" | "about" | "contact"]: WebsiteDraft[K] | null };
-export interface StoreLine { productId: string; color: string; size: string; quantity: number }
+export interface StoreLine { designId?:string;designRevision?:number;personalized?:boolean;productId: string; color: string; size: string; quantity: number }
 export interface Delivery {
   name: string; phone: string; email: string; address: string; city: string; state: string; pincode: string;
   phone2: string; landmark: string; deliveryInstructions: string;
 }
 export interface CheckoutQuote {
+  returns?:Policy; windows?:Windows[];
   discount?:{code:string;amount:number;subtotal:number}; quoteId: string; totalAmount: number;
   items: (StoreLine & { name: string; image?: string; price: number; lineAmount: number })[];
 }
@@ -328,9 +354,9 @@ export const checkoutQuote = (slug: string, items: StoreLine[], signal: AbortSig
   });
 export type DeliveryPin = { consent: true; latitude: number; longitude: number; accuracy: number };
 export type OrderDelivery = Delivery & { deliveryPin?: DeliveryPin };
-export const placeGuestOrder = (slug: string, requestId: string, delivery: OrderDelivery, items: StoreLine[], quoteId: string,coupon?:string, viaWhatsApp = false) =>
+export const placeGuestOrder = (slug: string, requestId: string, delivery: OrderDelivery, items: StoreLine[], quoteId: string,coupon?:string, viaWhatsApp = false,returnProof?:string) =>
   request<Confirmation>(publicPath(slug) + "/orders", {
-    method: "POST", body: JSON.stringify({ requestId, delivery, items, quoteId,coupon, ...(viaWhatsApp && { viaWhatsApp }) }),
+    method: "POST", body: JSON.stringify({ requestId, delivery, items, quoteId,coupon,returnProof, ...(viaWhatsApp && { viaWhatsApp }) }),
   });
 
 export type Shipping = { courierName: string; trackingNumber: string; trackingUrl: string; estimatedDeliveryDate: string; customerNote: string };
@@ -402,6 +428,7 @@ export interface PlanOption {
   id: string; tier?: Plan; checkout?: boolean; name: string; price: number; productLimit: number | null; features: PlanFeatures;
 }
 export interface BillingState {
+  billingMode?: "off" | "sandbox" | "live";
   revision?: number; subscriptionPrice?: number; automaticPlan?: string; automaticStatus?: string;
   requestedTier?:string;basicCheckout?:boolean;premiumCheckout?:boolean;developmentSwitching: boolean; features: PlanFeatures; plans: PlanOption[];
   plan: string; status: string; currentPeriodEnd: string | null;

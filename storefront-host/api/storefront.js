@@ -1,7 +1,7 @@
 // Public storefront and sign-in proxy only. Custom hostnames keep their
 // direct, origin-checked Render requests. No seller or platform APIs here.
+import upstream from '../apiOrigin.js';
 const site = 'https://techvstore.vercel.app';
-const upstream = 'https://inspire-server-staging-hjn5.onrender.com';
 const allowed = new Map([
   ['/api/billing/plans', 'GET'],
   ['/auth/providers', 'GET'], ['/auth/me', 'GET'], ['/auth/email/config', 'GET'],
@@ -44,6 +44,11 @@ export default {
     const pass = new Headers({accept:'application/json'});
     const auth = headers.get('authorization');
     if (pathname !== '/api/billing/plans' && auth?.startsWith('Bearer ')) pass.set('authorization', auth);
+    if (shop && /\/orders\/[0-9a-f]{24}\/returns(?:\/|$)/.test(pathname) && /^Return [0-9a-f]{64}$/.test(auth || '')) {
+      pass.set('authorization', auth);
+    }
+    const designKey=headers.get('x-design-key');
+    if(shop&&/^\/api\/public\/[a-z0-9-]+\/(products\/[0-9a-f]{24}\/designs(?:\/|$)|checkout\/quote$|orders$|premium\/(payments|restore|recovery)$)/.test(pathname)&&/^[a-f0-9]{64}$/.test(designKey||''))pass.set('x-design-key',designKey);
     const type = headers.get('content-type');
     if (request.body && !/^(?:application\/json|multipart\/form-data)(?:;|$)/i.test(type || '')) {
       return error(415, 'Unsupported request format');

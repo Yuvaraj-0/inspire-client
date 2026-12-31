@@ -30,7 +30,7 @@ export function platform<T>(path: string, proof: string, body?: unknown, signal?
 export function usePlatform<T>(path: string) {
   const { proof } = useContext(Session);
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ path: string; data?: T; error?: string }>();
+  const [result, setResult] = useState<{ path: string; data?: T; error?: string; status?: number }>();
   useEffect(() => {
     const ctl = new AbortController();
     setResult(undefined);
@@ -39,7 +39,7 @@ export function usePlatform<T>(path: string) {
         if (!ctl.signal.aborted) setResult({ path, data });
       })
       .catch((e) => {
-        if (!ctl.signal.aborted) setResult({ path, error: e.message });
+        if (!ctl.signal.aborted) setResult({ path, error: e.message, status: e instanceof ApiError ? e.status : undefined });
       });
     return () => ctl.abort();
   }, [path, proof, revision]);

@@ -51,7 +51,7 @@ export default function Home(shop: HomeProps) {
       <Story shop={shop} />
       {!!shop.products.length && (
         <div className="lu-chapters" id="chapter-index">
-          <h2>{shop.website.labels?.browse || "Chapters"}</h2>
+          <h2 data-copy="browse">{shop.website.labels?.browse || "Chapters"}</h2>
           {shop.website.homepage?.featuredCategorySections.length ? (
             <Categories shop={shop} photos />
           ) : (
@@ -83,7 +83,7 @@ export function Mobile(c: Chrome) {
         {c.nav}
         {c.directory && (
           <details>
-            <summary>{c.website.labels?.menu || "Collections"}</summary>
+            <summary data-copy="menu">{c.website.labels?.menu || "Collections"}</summary>
             {c.directory}
           </details>
         )}

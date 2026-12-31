@@ -25,7 +25,7 @@ export function Face({ person, image = person?.avatar }: { person?: Profile; ima
 }
 
 export function AccountMenu() {
-  const { user } = useAuth();
+  const { user, resumeSession } = useAuth();
   const profile = useProfile();
   const signOut = useSignOut();
   const cache = useQueryClient();
@@ -38,6 +38,14 @@ export function AccountMenu() {
       if (event.key === "token" || event.key === null) {
         clear();
         sessionStorage.removeItem("store-checkout-sign-in");
+        sessionStorage.removeItem("guest-tracking-handoff");
+        // WhatsApp customers sign in on a separate tab. Keep their unsent
+        // message on the receipt. Sign-out and account switches still reload.
+        if (checkout && !user && event.key === "token" && !event.oldValue && event.newValue &&
+            resumeSession && document.getElementById("receipt-tracking")) {
+          resumeSession();
+          return;
+        }
         location.reload();
       }
     };
@@ -47,7 +55,7 @@ export function AccountMenu() {
       window.removeEventListener("account-signout", clear);
       window.removeEventListener("storage", sync);
     };
-  }, [cache]);
+  }, [cache, checkout, user, resumeSession]);
   if (!user)
     return (
       <Link

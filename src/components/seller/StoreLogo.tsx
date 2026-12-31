@@ -1,3 +1,4 @@
+import { Guided } from "./fields/Field";
 import { useEffect, useRef, useState } from "react";
 import { Crop, ImagePlus, Move, RotateCcw, Trash2, Upload, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ function CropDialog({
           />
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <ZoomIn size={18} />
+          <ZoomIn size={18} /><Guided inline guide="zoom"/>
           <input
             className="min-w-0 flex-1"
             type="range"
@@ -225,7 +226,7 @@ export default function StoreLogo({ url, draft, change, loading, onLoading, webs
           )}
         </div>
         <div className="min-w-0">
-          {website && <div className="sw-brand-name"><strong>{website.name}</strong><span>Store logo</span></div>}
+          {website && <div className="sw-brand-name"><strong>{website.name}</strong><Guided inline guide="logo"><span>Store logo</span></Guided></div>}
           <input
             type="file"
             hidden
@@ -298,7 +299,7 @@ export default function StoreLogo({ url, draft, change, loading, onLoading, webs
       ) : (
         <details>
           <summary className="text-sm text-primary">Use a logo URL</summary>
-          <Input
+          <Guided guide="logoUrl"><Input
             type="url"
             aria-label="Logo URL (optional)"
             className="mt-2"
@@ -308,7 +309,7 @@ export default function StoreLogo({ url, draft, change, loading, onLoading, webs
               change(e.target.value, null);
               setError("");
             }}
-          />
+          /></Guided>
         </details>
       )}
       {source && (

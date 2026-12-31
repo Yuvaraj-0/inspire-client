@@ -57,7 +57,7 @@ export function Mobile(c: Chrome) {
       <div className="ve-lanes">{c.nav}</div>
       {c.directory && (
         <details>
-          <summary>{c.website.labels?.menu || "Shop by category"}</summary>
+          <summary data-copy="menu">{c.website.labels?.menu || "Shop by category"}</summary>
           {c.directory}
         </details>
       )}
@@ -68,7 +68,7 @@ export function Footer(c: Chrome) {
   return (
     <>
       {c.mark}
-      <Link to={c.root + "/products"}>{c.website.labels?.viewAll || "Shop the line"} ↗</Link>
+      <Link data-browse-all="" to={c.root + "/products"}>{c.website.labels?.viewAll || "Shop the line"} ↗</Link>
       {c.nav}
       {c.legal}
       <BackTop />

@@ -31,6 +31,17 @@ describe("Vercel customer API", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
+  it("forwards private return sessions only to the scoped guest routes", async () => {
+    const send=vi.fn(async (_url:URL, _init:RequestInit)=>Response.json({}));
+    vi.stubGlobal("fetch",send);
+    const auth="Return "+"a".repeat(64);
+    const path="/api/public/techie/orders/"+"1".repeat(24);
+    for(const end of ["/returns","/tracking"]){
+      await call(path+end,{headers:{authorization:auth}});
+      expect(new Headers(send.mock.calls.at(-1)?.[1].headers).get("authorization")).toBe(end==="/returns"?auth:null);
+    }
+  });
+
   it("rejects other origins, untrusted destinations and private APIs before sending anything", async () => {
     const send = vi.fn();
     vi.stubGlobal("fetch", send);

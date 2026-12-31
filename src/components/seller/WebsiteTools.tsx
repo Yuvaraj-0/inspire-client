@@ -1,6 +1,8 @@
+import { Field } from "./fields/Field";
+import { benefit, navigation, pageField } from "./fields/registry";
+import { useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import PageGuide, { type GuideHandle } from "./guide/PageGuide";
-import { useRef } from "react";
 import type { ApiProduct, WebsiteDraft } from "@/services/api";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,25 +38,25 @@ export function WebsiteCopy({
       <summary className="cursor-pointer text-base font-semibold">Navigation & text</summary>
       <p className="text-xs text-slate-600">Leave a field blank to use the design default.</p>
       {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => (
-        <label key={key}>
+        <Field guide={navigation(key)} key={key}>
           {fields[key]}
           <Input
             value={labels[key]}
             maxLength={key === "footer" ? 160 : 50}
             onChange={(e) => edit({ labels: { ...labels, [key]: e.target.value } })}
           />
-        </label>
+        </Field>
       ))}
       <strong className="block border-t pt-3 capitalize">{template} only</strong>
-      <label>
+      <Field guide="caption">
         Banner caption
         <Input maxLength={60} value={current.caption} onChange={(e) => change({ caption: e.target.value })} />
-      </label>
+      </Field>
       <p className="text-xs text-slate-600">
         Optional details below your banner, saved separately for each design.
       </p>
       {[0, 1, 2].map((i) => (
-        <label key={i}>
+        <Field guide={benefit(i)} key={i}>
           Benefit {i + 1}
           <Input
             maxLength={100}
@@ -66,7 +68,7 @@ export function WebsiteCopy({
               change({ benefits });
             }}
           />
-        </label>
+        </Field>
       ))}
     </details>
   );
@@ -92,24 +94,24 @@ export function PageCopy({ draft, edit, page, select, focus }: {
   return (
     <details data-editor="pageCopy" className="space-y-4 rounded-2xl border bg-white p-5">
       <summary className="cursor-pointer text-base font-semibold">Page text & buttons</summary>
-      <label>
+      <Field guide="page">
         Edit page
         <select value={page} onChange={e => select(e.target.value as CopyPage)}>
           {Object.entries(copyPages).map(([value, title]) => <option value={value} key={value}>{title}</option>)}
         </select>
-      </label>
+      </Field>
       <p className="text-xs leading-5 text-slate-600">
         {isPolicyPage(page) ? "Enable this policy in FAQs & policies to show it in your store footer." :
           "Leave blank for the template default. Some labels appear only on certain designs."}
       </p>
       {link && <button type="button" className="font-medium text-indigo-700 underline" onClick={() => focus(link[0])}>{link[1]}</button>}
       {!isPolicyPage(page) && Object.entries(copyFields[page]).map(([key, [name, hint, limit = 50]]) => {
-        const Field = limit > 50 ? Textarea : Input;
-        return <label key={key}>
+        const Control = limit > 50 ? Textarea : Input;
+        return <Field guide={pageField(key)} key={key}>
           {name}
-          <Field maxLength={limit} placeholder={hint} value={draft.labels[key as CopyKey] ?? ""}
+          <Control maxLength={limit} placeholder={hint} value={draft.labels[key as CopyKey] ?? ""}
             onChange={e => edit({ labels: { ...draft.labels, [key]: e.target.value } })}/>
-        </label>;
+        </Field>;
       })}
     </details>
   );

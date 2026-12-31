@@ -28,6 +28,16 @@ if (process.env.FIXTURE_DOMAIN === 'true') {
     return Response.json({ name:'shop.florastore.in', verified:true });
   };
 }
+if (process.env.FIXTURE_GUIDE === 'true') {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    if (input !== 'https://api.openai.com/v1/responses') return previous(input, init);
+    const { question } = JSON.parse(JSON.parse(init.body).input);
+    if (question === 'Website offline') return new Response(null, {status:503});
+    const text = JSON.stringify({ id:'product', answer:'Use Manage to add a category.' });
+    return Response.json({ output:[{ content:[{ type:'output_text', text }] }] });
+  };
+}
 const { app } = await import(pathToFileURL(resolve('server.js')));
 await mongoose.connect(process.env.MONGODB_URI);
 await Promise.all(Object.values(mongoose.models).map(model => model.init()));

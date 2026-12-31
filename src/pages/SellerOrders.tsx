@@ -1,10 +1,14 @@
+import {OrderDesign} from "@/designs/OrderDesign";
+import SellerReturns from "@/returns/SellerReturns";
+import {OrderReturns} from "@/returns/OrderReturns";
 import PageGuide from "@/components/seller/guide/PageGuide";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ClipboardList, Copy, MapPin, Save, ShoppingBag, Truck, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageTitle, SearchBox, StatusBadge } from "@/components/seller/DashboardUI";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { OrderGuide } from "@/components/seller/guide/Guide";
 import { amount, useSellerData } from "@/components/seller/sellerData";
 import { saveShipment, type Shipping, sellerOrder, sellerOrders, setSellerOrderStatus, type SellerOrder } from "@/services/api";
 
@@ -98,6 +102,7 @@ function OrderDetail({ order, refresh }: { order: SellerOrder; refresh: () => Pr
   }
   return <div ref={panel} className="sd-detail space-y-4 scroll-mt-24">
     <h3 className="sd-subtitle"><ClipboardList size={18}/>Order details</h3>
+    <OrderGuide status={order.status}/>
     <p className="sd-hint">Order #{order.id}{order.viaWhatsApp && " · WhatsApp checkout"}</p>
     <div><p>{purchaser(order)}</p>{order.customer?.email && <p>{order.customer.email}</p>}
       <p>{[address?.address,address?.landmark,address?.city,address?.state,address?.pincode].filter(Boolean).join(", ") || "Address unavailable"}</p>
@@ -113,7 +118,8 @@ function OrderDetail({ order, refresh }: { order: SellerOrder; refresh: () => Pr
     <DeliveryMap id={order.id}/>
     <ul className="divide-y">{order.items.map((item,i)=><li key={i} className="flex flex-wrap justify-between gap-2 py-2">
       {item.image && <img src={item.image} alt="" loading="lazy" className="h-12 w-12 rounded object-cover"/>}
-      <span className="min-w-0 flex-1 break-words">{[item.name, [item.color,item.size].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}</span><span>{item.quantity} × {amount(item.price)}</span></li>)}</ul>
+      <span className="min-w-0 flex-1 break-words">{[item.name, [item.color,item.size].filter(Boolean).join(" / ")].filter(Boolean).join(" · ")}</span><span>{item.quantity} × {amount(item.price)}</span>
+      {item.designId&&<OrderDesign item={item} order={order.id} index={i} closed={["delivered","cancelled"].includes(order.status)}/>}</li>)}</ul>
     <div className="flex flex-wrap items-end gap-3">
       <label className="block">New status<select value={pending} disabled={busy} onChange={e=>setPending(e.target.value as SellerOrder["status"])} className="mt-1 block rounded border bg-background p-2">
         {statuses.map(s=><option key={s} value={s} disabled={s!==order.status && (s==="paid" || order.status==="delivered" ||
@@ -121,41 +127,58 @@ function OrderDetail({ order, refresh }: { order: SellerOrder; refresh: () => Pr
       <Button onClick={()=>save()} disabled={busy || pending===order.status}><Save/>{busy?"Saving…":"Update status"}</Button>
       {["shipped","out_for_delivery"].includes(order.status) && <Button disabled={busy} onClick={()=>save("delivered")}><CheckCircle2/>Mark delivered</Button>}
     </div>
+    {order.status==="delivered"&&<OrderReturns admin id={order.id}/>}
     <ShipmentForm order={order} refresh={refresh}/>
     {error && <p role="alert" className="text-destructive">{error}</p>}
   </div>;
 }
 
 export default function SellerOrders() {
-  const q=useSellerData("orders",sellerOrders);
+  const q=useSellerData("orders",sellerOrders, rows => rows.length === 0);
   const [params,setParams]=useSearchParams();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const orders = q.data || [];
-  const visible = orders.filter(o => (!status || o.status === status) &&
+  const [custom,filter]=useState(false);
+  const visible = orders.filter(o => (!custom||o.items.some(i=>i.designId)) && (!status || o.status === status) &&
     [purchaser(o), "#"+o.id, o.address?.phone1, o.address?.phone2, o.shipping?.trackingNumber].some(s => s?.toLowerCase().includes(search.trim().toLowerCase())));
   const selected = params.get("order");
+  const entry = useLocation();
+  useEffect(() => {
+    if (!selected || !entry.state?.fromAlert) return;
+    setSearch("");
+    setStatus("");
+    filter(false);
+  }, [entry.key, selected, entry.state]);
   return <section>
     <PageGuide name="orders"/>
     <PageTitle title="Orders" subtitle="Review purchases, check delivery details and update fulfillment."/>
+    <div className="rt-presets mb-4" aria-label="Order views">
+      <button aria-pressed={!params.has("returns")} onClick={()=>setParams({})}>All orders</button>
+      <button aria-pressed={params.has("returns")} onClick={()=>setParams({returns:"1"})}>Returns & exchanges</button>
+    </div>
+    {params.has("returns")?<SellerReturns/>:<>
+    {!selected && orders.some(o => !["delivered","cancelled"].includes(o.status)) &&
+      <p className="sg-tip mb-4">Choose <strong>View details</strong> for a step-by-step guide to packing, courier tracking and delivery.</p>}
     <div className="sd-panel">
       {!!orders.length && <div className="sd-tools">
         <SearchBox label="Search by customer, phone or order ID" value={search} change={setSearch}/>
+        <label><input type="checkbox" checked={custom} onChange={e=>filter(e.target.checked)}/> Personalized</label>
         <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {statuses.map(s => <option key={s} value={s}>{s[0].toUpperCase()+s.slice(1).replace(/_/g," ")}</option>)}
         </select>
       </div>}
-      {q.isError ? <p role="alert">Could not load orders. <Button onClick={()=>q.refetch()}>Retry</Button></p> :
+      {q.isError && !q.data ? <p role="alert">Could not load orders. <Button onClick={()=>q.refetch()}>Retry</Button></p> :
         !q.data ? <p className="sd-pad" role="status">Loading orders…</p> :
         !orders.length ? <EmptyState icon={ShoppingBag} title="No orders yet."><p>Customer orders will appear here after checkout.</p></EmptyState> :
         !visible.length ? <EmptyState icon={ClipboardList} title="No matching orders">
-          <Button variant="ghost" onClick={() => { setSearch(""); setStatus(""); }}>Clear filters</Button></EmptyState> :
+          <Button variant="ghost" onClick={() => { setSearch(""); setStatus("");filter(false); }}>Clear filters</Button></EmptyState> :
         <ul className="sd-list">{visible.map(o => {
           const expanded = selected === o.id;
           return <li key={o.id}>
             <div className="sd-record">
-              <div><h3>{purchaser(o)}</h3><p title={"#"+o.id}>#{o.id.slice(-8)} · {new Date(o.createdAt).toLocaleDateString()}</p></div>
+              <div><h3>{purchaser(o)}</h3>{o.items.some(i=>i.designId)&&<strong className="pd-kicker">Personalized</strong>}<p title={"#"+o.id}>#{o.id.slice(-8)} · {new Date(o.createdAt).toLocaleDateString()}</p></div>
               <div className="sd-price-cell">{amount(o.totalAmount)}<p>{payment(o)}</p></div>
               <StatusBadge status={o.status}/>
               <Button variant="outline" aria-expanded={expanded} onClick={()=>setParams(expanded ? {} : {order:o.id})}>
@@ -168,5 +191,6 @@ export default function SellerOrders() {
           </li>;
         })}</ul>}
     </div>
+    </>}
   </section>;
 }

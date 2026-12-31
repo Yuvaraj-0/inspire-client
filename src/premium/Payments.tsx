@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { sessionToken } from "@/lib/sessionToken";
 import RazorpaySetup from "./RazorpaySetup";
+import { sellerApp } from "@/lib/sellerApp";
 import { request } from "@/services/api";
 import { amount } from "@/components/seller/sellerData";
 import { useAction, useData } from "./api";
@@ -118,6 +119,7 @@ export default function Payments() {
   }, [cache]);
 
   async function connect(autoEnable: boolean) {
+    if (sellerApp) return sellerApp.browse(sellerApp.site + "/dashboard/payments");
     if (launching.current || !q.data?.partner?.available) return;
     launching.current = true;
     setMessage("");

@@ -83,7 +83,7 @@ export function Categories({
       {cats.map((category) => {
         const custom = choices.find((item) => item.category === category);
         return (
-          <Link to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
+          <Link data-collection={category} to={"/s/" + store.slug + "/products?category=" + encodeURIComponent(category)} key={category}>
             {(photos || custom?.image) && (
               <span>
                 <ProductImage alt={custom?.alt} src={custom?.image || imageOf(map.get(category)!)} />

@@ -25,6 +25,7 @@ export function orderMessage(store: string, storefront: string, platform: string
     d.email.trim() && "Email: " + clean(d.email),
     "Address: " + address,
     d.deliveryInstructions.trim() && "Delivery instructions: " + clean(d.deliveryInstructions),
+    receipt.items.some(i=>i.personalized||i.designId)&&"Personalization supplied. Open the seller order to view artwork.",
     ...receipt.items.map((item, i) => {
       const details = [item.name,item.color,item.size].filter(Boolean).map(clean).join(" / ");
       const photo = orderPhoto(item.image);

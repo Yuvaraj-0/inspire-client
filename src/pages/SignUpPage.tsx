@@ -1,4 +1,5 @@
 import GoogleSignIn from "@/components/GoogleSignIn";
+import { sellerApp } from "@/lib/sellerApp";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -136,7 +137,7 @@ export default function SignUpPage() {
 
             <GoogleSignIn
               disabled={loading}
-              onContinue={() => { setLoading(true); loginWithGoogle(destination); }}
+              onContinue={() => { if (!sellerApp) setLoading(true); loginWithGoogle(destination); }}
             />
 
             {import.meta.env.MODE === "storefront" && <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">

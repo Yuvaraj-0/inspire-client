@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { matchesOptions, displayLimit } from "./catalog";
 import { Refinements } from "./Refinements";
 import { Notices } from "@/platform/Notices";
@@ -25,7 +26,7 @@ import {
 
 export { money } from "@/components/storefront/templates/presentation";
 export const lineKey = (line: Omit<StoreLine, "quantity">) =>
-  JSON.stringify([line.productId, line.color, line.size]);
+  JSON.stringify([line.productId, line.color, line.size,...(line.designId?[line.designId]:[])]);
 export interface CartLine extends StoreLine {
   name: string;
   price: number;
@@ -65,6 +66,7 @@ interface Shop {
   root: string;
   basket: Basket;
   setQuantity: (line: Omit<CartLine, "quantity">, quantity: number) => void;
+  replaceDesign:(previous:CartLine,next:CartLine)=>void;
   mergeItems: (items: CartLine[]) => void;
   clear: (requestId: string) => void;
 }
@@ -103,7 +105,18 @@ function ShopShell({ store, products, website }: Pick<Shop, "store" | "products"
     localStorage.setItem(storageKey, JSON.stringify(next));
     setBasket(next);
   }
+  function replaceDesign(previous:CartLine,next:CartLine){
+    const stored=readBasket(storageKey);
+    if(stored.requestId!==basket.requestId)throw Error("This cart changed in another tab. Refresh it first.");
+    commit(stored.lines.map(item=>lineKey(item)===lineKey(previous)?next:item));
+  }
   function setQuantity(line: Omit<CartLine, "quantity">, quantity: number) {
+    if(line.designId||basket.lines.some(l=>l.designId)){
+      const current=readBasket(storageKey);
+      if((basket.lines.length||current.lines.length)&&current.requestId!==basket.requestId){
+        setBasket(current);toast.error("Your cart changed in another tab. Review it before continuing.");return;
+      }
+    }
     const others = basket.lines.filter((item) => lineKey(item) !== lineKey(line));
     commit(quantity > 0 ? [...others, { ...line, quantity }] : others);
   }
@@ -121,7 +134,7 @@ function ShopShell({ store, products, website }: Pick<Shop, "store" | "products"
     else setBasket(stored);
   }
   return (
-    <ShopContext.Provider value={{ store, website, products, root, basket, setQuantity, mergeItems, clear }}>
+    <ShopContext.Provider value={{ store, website, products, root, basket, setQuantity, replaceDesign, mergeItems, clear }}>
       <Extras>
         <StoreFrame
           products={products}
@@ -218,8 +231,8 @@ export function AllProducts() {
         shop={shop}
         heading={
           <div className="sf-row">
-            <div><h1>{labels?.catalogTitle || "All products"}</h1>
-              {labels?.catalogIntro && <p className="sf-page-note">{labels.catalogIntro}</p>}</div>
+            <div><h1 data-copy="catalogTitle">{labels?.catalogTitle || "All products"}</h1>
+              {labels?.catalogIntro && <p className="sf-page-note" data-copy="catalogIntro">{labels.catalogIntro}</p>}</div>
             <span>
               {visible.length} {visible.length === 1 ? "product" : "products"}
             </span>
@@ -228,7 +241,7 @@ export function AllProducts() {
         query={
           <input
             type="search"
-            placeholder={labels?.search || "Search products"}
+            data-copy="search" placeholder={labels?.search || "Search products"}
             aria-label="Search products"
             value={search}
             autoFocus={params.has("search")}
@@ -236,7 +249,7 @@ export function AllProducts() {
           />
         }
         select={
-          <select aria-label="Category" value={category} onChange={(e) => change("category", e.target.value)}>
+          <select data-copy="allCategories" aria-label="Category" value={category} onChange={(e) => change("category", e.target.value)}>
             <option value="">{labels?.allCategories || "All categories"}</option>
             {categories.map((c) => (
               <option key={c}>{c}</option>
@@ -247,7 +260,7 @@ export function AllProducts() {
           !!categories.length && (
             <div className="sf-list-tabs" role="group" aria-label="Categories">
               {["", ...categories].map((c) => (
-                <button key={c} aria-pressed={category === c} onClick={() => change("category", c)}>
+                <button data-copy={c?undefined:"allCategories"} key={c} aria-pressed={category === c} onClick={() => change("category", c)}>
                   {c || labels?.allCategories || "All categories"}
                 </button>
               ))}
@@ -268,7 +281,7 @@ export function AllProducts() {
               <ProductGrid root={root} products={visible.slice(0, displayLimit(params))} />
             ) : (
               <div className="sf-empty">
-                <p>{products.length ? labels?.noResults || "No matching products." : labels?.emptyCatalog || "No products are available yet."}</p>
+                <p data-copy={products.length ? "noResults":"emptyCatalog"}>{products.length ? labels?.noResults || "No matching products." : labels?.emptyCatalog || "No products are available yet."}</p>
                 {(search || category) && <button onClick={() => setParams({})}>Clear filters</button>}
               </div>
             )}

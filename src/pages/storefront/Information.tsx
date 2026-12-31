@@ -1,3 +1,4 @@
+import {PolicyDetails} from "@/returns/policy";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useEffect } from "react";
@@ -5,13 +6,14 @@ import type { HomeProps } from "@/components/storefront/templates/registry";
 import { imageOf, minimum } from "@/components/storefront/templates/presentation";
 import { useShop } from "./Storefront";
 
+import { previewRow } from "@/lib/previewRows";
 import { pages } from "./informationPages";
 export function FurtherLinks({ shop }: { shop: HomeProps }) {
   const { faq, policies, features, socialLinks } = shop.website;
   const root = "/s/" + shop.store.slug;
   return (
     <div className="sf-width sf-further">
-      {faq?.enabled && faq.items.length > 0 && <Link to={root + "/faq"}>{shop.website.labels?.faqLink || "FAQs"}</Link>}
+      {faq?.enabled && faq.items.length > 0 && <Link data-copy="faqLink" to={root + "/faq"}>{shop.website.labels?.faqLink || "FAQs"}</Link>}
       {pages.map(
         ([key, path, title]) =>
           policies?.[key]?.enabled &&
@@ -25,7 +27,7 @@ export function FurtherLinks({ shop }: { shop: HomeProps }) {
       {Object.entries(socialLinks || {}).map(
         ([label, url]) =>
           url && (
-            <a key={label} target="_blank" rel="noopener noreferrer" href={url}>
+            <a data-social={label} key={label} target="_blank" rel="noopener noreferrer" href={url}>
               {label} <ArrowUpRight size={14} />
             </a>
           ),
@@ -38,7 +40,7 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
   const {
     root,
     store,
-    website: { about, contact, faq, policies, labels },
+    website: { about, contact, faq, policies, labels, returns },
   } = useShop();
   const { pathname } = useLocation();
   const path = previewPath || pathname.split("/").filter(Boolean).pop();
@@ -51,19 +53,19 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
         <div className="sf-narrative">
           <div>
             <h1>{about.heading || "About us"}</h1>
-            {about.description && <p>{about.description}</p>}
+            {about.description && <p data-about="description">{about.description}</p>}
           </div>
           {about.image && <img src={about.image} alt={about.alt || ""} />}
           {about.brandStory && (
             <div>
-              <h2>{labels?.storyTitle || "Our story"}</h2>
-              <p>{about.brandStory}</p>
+              <h2 data-copy="storyTitle">{labels?.storyTitle || "Our story"}</h2>
+              <p data-about="brandStory">{about.brandStory}</p>
             </div>
           )}
           {about.mission && (
             <div>
-              <h2>{labels?.missionTitle || "Our mission"}</h2>
-              <p>{about.mission}</p>
+              <h2 data-copy="missionTitle">{labels?.missionTitle || "Our mission"}</h2>
+              <p data-about="mission">{about.mission}</p>
             </div>
           )}
         </div>
@@ -71,8 +73,8 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
         contact?.enabled &&
         (contact.phone || contact.email || contact.address || contact.mapLink || contact.workingHours) ? (
         <div className="sf-contact-page">
-          <h1>{labels?.contactTitle || "Contact us"}</h1>
-          {labels?.contactIntro && <p className="sf-page-note">{labels.contactIntro}</p>}
+          <h1 data-copy="contactTitle">{labels?.contactTitle || "Contact us"}</h1>
+          {labels?.contactIntro && <p className="sf-page-note" data-copy="contactIntro">{labels.contactIntro}</p>}
           <div>
             {contact.email && (
               <a href={"mailto:" + contact.email}>
@@ -84,10 +86,10 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
                 {contact.phone} <ArrowUpRight />
               </a>
             )}
-            {contact.address && <p>{contact.address}</p>}
-            {contact.workingHours && <p>{contact.workingHours}</p>}
+            {contact.address && <p data-contact="address">{contact.address}</p>}
+            {contact.workingHours && <p data-contact="hours">{contact.workingHours}</p>}
             {contact.mapLink && (
-              <a href={contact.mapLink} rel="noreferrer" target="_blank">
+              <a data-copy="mapLink" href={contact.mapLink} rel="noreferrer" target="_blank">
                 {labels?.mapLink || "View map"} <ArrowUpRight />
               </a>
             )}
@@ -95,10 +97,10 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
         </div>
       ) : path === "faq" && faq?.enabled && faq.items.length ? (
         <>
-          <h1>{labels?.faqTitle || "Frequently asked questions"}</h1>
-          {labels?.faqIntro && <p className="sf-page-note">{labels.faqIntro}</p>}
+          <h1 data-copy="faqTitle">{labels?.faqTitle || "Frequently asked questions"}</h1>
+          {labels?.faqIntro && <p className="sf-page-note" data-copy="faqIntro">{labels.faqIntro}</p>}
           {faq.items.map((item, i) => (
-            <details key={i}>
+            <details key={previewPath ? previewRow(item) : i} data-question={previewPath ? previewRow(item) : undefined}>
               <summary>
                 {item.question}
                 <Plus size={20} />
@@ -109,8 +111,9 @@ export function StoreDetails({ previewPath }: { previewPath?: string } = {}) {
         </>
       ) : policy?.enabled && policy.content ? (
         <>
-          <h1>{policy.heading || page?.[2]}</h1>
-          <p>{policy.content}</p>
+          <h1 data-policy="heading">{policy.heading || page?.[2]}</h1>
+          {path==="return-policy"&&<PolicyDetails policy={returns}/>}
+          <p data-policy="content">{policy.content}</p>
         </>
       ) : previewPath ? (
         <p className="sf-page-note">

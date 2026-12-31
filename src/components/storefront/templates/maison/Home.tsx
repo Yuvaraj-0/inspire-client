@@ -100,7 +100,7 @@ export function Listing(c: ListingProps) {
       {c.heading}
       <div className={"ma-index" + (list ? " ma-list" : "")}>
         <aside className="sf-sidebar">
-          <h2>{c.shop.website.labels?.browse || "Collection index"}</h2>
+          <h2 data-copy="browse">{c.shop.website.labels?.browse || "Collection index"}</h2>
           {c.tabs}
           {c.sort}
         </aside>

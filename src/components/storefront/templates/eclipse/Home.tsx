@@ -70,7 +70,7 @@ export default function Home(shop: HomeProps) {
             const Icon = [Boxes, Hexagon, Aperture, Layers, Component, Orbit][i % 6];
             return (
               <Link
-                key={category}
+                key={category} data-collection={category}
                 to={"/s/" + shop.store.slug + "/products?category=" + encodeURIComponent(category)}
               >
                 <Icon aria-hidden size={25} strokeWidth={1.4} />
@@ -124,7 +124,7 @@ export function Footer(c: Chrome) {
         {c.legal}
       </section>
       <section>
-        <small className="sf-overline">{c.website.labels?.menu || "Directory"}</small>
+        <small data-copy="menu" className="sf-overline">{c.website.labels?.menu || "Directory"}</small>
         {c.nav}
       </section>
       <BackTop />
